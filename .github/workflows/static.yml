@@ -29,8 +29,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
+      # This repository uses SHA-256 object names, which actions/checkout@v4 can't fetch.
+      # A plain clone works, and needs no credentials because the repository is public.
       - name: Checkout
-        uses: actions/checkout@v4
+        run: git clone --depth 1 --branch main "https://github.com/${GITHUB_REPOSITORY}.git" .
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload artifact
