@@ -1,0 +1,5 @@
+{
+  "name": "first-ninety-workbench",
+  "private": true,
+  "dependencies": { "jszip": "3.10.1", "pptxgenjs": "4.0.1", "docx": "9.5.1" }
+}

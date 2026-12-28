@@ -1,7 +1,9 @@
-import { vault } from "./vault.js?v=3";
-import { h, toast, hideToast, dialog, field, iso, parse, addDays, between, today, nice, uid } from "./ui.js?v=3";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=3";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING } from "./plan.js?v=3";
+import { vault } from "./vault.js?v=4";
+import { h, toast, hideToast, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=4";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=4";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=4";
+import { cloud, status } from "./cloud.js?v=4";
+import { prepKit, emptyPrep } from "./prep.js?v=4";
 
 const root = document.getElementById("app");
 let S = null;            // decrypted state, only ever in memory
@@ -12,16 +14,26 @@ let saveTimer = null;
 /* ---------- saving ---------- */
 function save(later) {
   clearTimeout(saveTimer);
-  const go = () => { saveTimer = null; return vault.save(S).catch(() => toast("Couldn't save. This browser's storage is full or blocked.")); };
+  const go = () => { saveTimer = null; return vault.save(S).then(() => cloud.changed("notebook")).catch(() => toast("Couldn't save. This browser's storage is full or blocked.")); };
   if (later) saveTimer = setTimeout(go, 400); else return go();
 }
-async function lock(message) {
-  if (!S) return;
-  if (saveTimer) save();
-  await vault.settled();
-  S = null; vault.lock(); clearInterval(tick); clearTimeout(idle);
+// Forget everything readable: the notes, the key, and Manager 360's window.
+function shut() {
+  S = null; vault.lock(); clearInterval(tick); clearTimeout(idle); clearTimeout(saveTimer); saveTimer = null; cloud.idle();
+  delete window.firstNinetyBridge; frame?.remove(); frame = null; document.body.classList.remove("in-m360");
   document.querySelectorAll("dialog").forEach(d => d.close());
-  gate(message);
+}
+let locking = false;
+async function lock(message) {
+  if (!S || locking) return;
+  locking = true;
+  try {
+    if (saveTimer) save();
+    await Promise.race([frame?.contentWindow?.M360?.saveNow?.(), new Promise(ok => setTimeout(ok, 4000))]).catch(() => {});
+    await vault.settled();
+    if (cloud.pending()) await Promise.race([cloud.sync(), new Promise(ok => setTimeout(ok, 4000))]);
+  } finally { locking = false; }
+  shut(); gate(message);
 }
 function touch() {
   if (!S) return;
@@ -34,12 +46,30 @@ function touch() {
 addEventListener("pagehide", () => { if (S && saveTimer) save(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && S && saveTimer) save(); });
 addEventListener("storage", e => {
-  if (e.key !== vault.slot || !S) return;
-  clearTimeout(saveTimer); saveTimer = null; // never overwrite the newer copy
-  S = null; vault.lock(); clearInterval(tick);
-  document.querySelectorAll("dialog").forEach(d => d.close());
-  gate("Your notes changed in another tab. Unlock again to see the latest.");
+  if (!S) return;
+  if (e.key === vault.slot) { shut(); gate("Your notes changed in another tab. Unlock again to see the latest."); } // never overwrite the newer copy
+  else if (e.key === vault.mark && frame) { frame.remove(); frame = null; route(); }
 });
+
+/* ---------- signing in ---------- */
+function plate(...body) {
+  hideToast(); document.title = "First Ninety"; root.className = "gate";
+  root.replaceChildren(h("div", { class: "gate-art", "aria-hidden": "true" }, agendaBlocks(MEETINGS["team-1"], null, 4)), h("main", { class: "gate-form" }, h("div", { class: "stack" }, body)));
+}
+async function start() {
+  plate(h("p", { role: "status" }, "Opening your notebook…"));
+  let user = null;
+  try { user = await cloud.user(); } catch { /* treated as signed out */ }
+  if (!user) return plate(h("h1", {}, "Run every meeting of your first 90 days as a manager"),
+    h("p", {}, "Timed agendas, the right questions, and a record of every promise. This notebook is private to its owner."),
+    vault.exists() && h("p", {}, "Your notes are still on this device. Sign in to open them."),
+    h("a", { class: "btn", href: "signin.html" }, "Sign in with Google"));
+  const found = await cloud.preflight();
+  if (found === "denied") return plate(h("h1", {}, "This account can't open the notebook"), h("p", {}, `You're signed in as ${cloud.email()}. Only the owner's Google account has access.`), h("button", { class: "btn", onclick: async () => { await cloud.signOut(); location.href = "signin.html"; } }, "Use another account"));
+  if (found === "signed-out") { await cloud.signOut(); return start(); }
+  if (!vault.exists() && found !== "empty") return plate(h("h1", {}, "Couldn't reach your notebook"), h("p", {}, "This device doesn't have a copy yet, so it needs a connection the first time."), h("button", { class: "btn", onclick: start }, "Try again"));
+  gate();
+}
 
 /* ---------- lock screen ---------- */
 function gate(message) {
@@ -63,16 +93,16 @@ function setupForm() {
     if (a.value.length < 10) return void (err.textContent = "Use at least 10 characters. A few unrelated words work well.");
     if (a.value !== b.value) return void (err.textContent = "The two passphrases don't match.");
     btn.disabled = true; btn.textContent = "Encrypting…";
-    S = { v: 1, start: start.value, weekend: "fri", autolock: 15, people: [], sessions: [], promises: [], checks: {}, dates: {} };
+    S = { v: 1, start: start.value, weekend: "fri", autolock: 15, people: [], sessions: [], promises: [], checks: {}, dates: {}, prep: emptyPrep() };
     try { await vault.create(a.value, S); enter(); }
     catch { S = null; btn.disabled = false; btn.textContent = "Create my notebook"; err.textContent = "This browser is blocking storage. Leave private browsing and try again."; }
   } },
     h("h1", {}, "Run every meeting of your first 90 days as a manager"),
-    h("p", {}, "Timed agendas, the right questions, and a record of every promise. Your notes are encrypted on this device and never leave it."),
+    h("p", {}, "Timed agendas, the right questions, and a record of every promise. Your notes are encrypted on this device with a passphrase only you know, before a copy is saved to your account."),
     field("Your first day in the job", start),
     field("Choose a passphrase", a, "At least 10 characters. It can't be recovered, so keep it somewhere safe."),
     field("Repeat the passphrase", b), err, btn,
-    h("p", { class: "aside" }, "Already have a notebook? ", h("button", { type: "button", class: "link", onclick: restoreDialog }, "Restore a backup")));
+    h("p", { class: "aside" }, `Signed in as ${cloud.email()}. `, h("button", { type: "button", class: "link", onclick: signOut }, "Sign out"), ". Already have a backup? ", h("button", { type: "button", class: "link", onclick: restoreDialog }, "Restore a backup")));
 }
 function unlockForm(message) {
   const a = pass("current-password"), err = h("p", { class: "error", role: "alert" }), btn = h("button", { class: "btn" }, "Unlock");
@@ -85,7 +115,8 @@ function unlockForm(message) {
     field("Passphrase", a), err, btn,
     h("p", { class: "aside" }, "Forgot it? The notes can't be recovered, but you can ",
       h("button", { type: "button", class: "link", onclick: restoreDialog }, "restore a backup"), " or ",
-      h("button", { type: "button", class: "link", onclick: eraseDialog }, "erase and start again"), "."));
+      h("button", { type: "button", class: "link", onclick: eraseDialog }, "erase and start again"), "."),
+    h("p", { class: "aside" }, `Signed in as ${cloud.email()}. `, h("button", { type: "button", class: "link", onclick: signOut }, "Sign out")));
 }
 function restoreDialog() {
   const file = h("input", { type: "file", accept: ".json,application/json", required: true }), p = pass("current-password"), err = h("p", { class: "error", role: "alert" });
@@ -96,19 +127,23 @@ function restoreDialog() {
       try {
         const text = await file.files[0].text();
         await vault.settled();
-        const next = await vault.restore(text, p.value);
-        clearTimeout(saveTimer); saveTimer = null; S = next; close(); enter(); toast("Backup restored");
+        const got = await vault.restore(text, p.value);
+        clearTimeout(saveTimer); saveTimer = null; frame?.remove(); frame = null; S = got.state; cloud.changed("notebook"); if (got.workbench) cloud.changed("workbench"); close(); enter(); toast("Backup restored");
       } catch { err.textContent = "That file and passphrase don't match. Check both and try again."; }
     } });
 }
 function eraseDialog() {
   const t = h("input", { type: "text", required: true, autocomplete: "off" }), err = h("p", { class: "error", role: "alert" });
-  dialog("Erase this notebook", [h("p", {}, "This permanently deletes every note, person and promise on this device. Only a backup file can bring them back."), field("Type ERASE to confirm", t), err], {
+  dialog("Erase this notebook", [h("p", {}, "This permanently deletes every note, person and promise, and all Manager 360 records, on this device and in your account. Only a backup file can bring them back."), field("Type ERASE to confirm", t), err], {
     label: "Erase notebook", danger: true, submit: async close => {
       if (t.value.trim() !== "ERASE") return void (err.textContent = "Type ERASE in capital letters.");
-      clearTimeout(saveTimer); saveTimer = null; S = null; clearInterval(tick); await vault.settled(); vault.erase(); close(); gate();
+      err.textContent = "";
+      try { await cloud.wipe(); } catch { return void (err.textContent = "Your account couldn't be reached, so nothing was erased. Check your connection and try again."); }
+      await vault.settled(); shut(); await vault.erase(); gate();
     } });
 }
+
+async function signOut() { if (S) await lock(); await cloud.signOut(); start(); }
 
 /* ---------- planning ---------- */
 const dayOf = date => between(S.start, date) + 1;
@@ -152,36 +187,98 @@ function next(track, pid) {
 }
 const upcoming = () => [next("manager"), next("team"), ...S.people.map(p => next("person", p.id))].sort((a, b) => !!b.live - !!a.live || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
+// Brings notebooks saved by earlier versions up to date.
+function upgrade(st) {
+  const base = emptyPrep(); st.prep = { ...base, ...st.prep, me: { ...base.me, ...st.prep?.me } };
+  for (const x of st.sessions) {
+    x.answers ||= {}; x.extra ||= []; x.picked ||= {};
+    // An answer whose question has since moved or changed keeps its own question.
+    for (const [k, a] of Object.entries(x.answers)) {
+      const m = /^(\d+)\.(\d+)$/.exec(k); if (!m) continue;
+      const segs = MEETINGS[x.tpl].segs; if (segs[m[1]]?.p[m[2]] === a.q) continue;
+      delete x.answers[k]; if (!a.a.trim()) continue;
+      let key = null; segs.forEach((g, i) => { const at = g.p.indexOf(a.q); if (at >= 0 && !x.answers[`${i}.${at}`]) key = `${i}.${at}`; });
+      if (!key) { key = uid(); x.extra.push({ id: key, seg: Math.min(+m[1], segs.length - 1), q: a.q }); }
+      x.answers[key] = a;
+    }
+    for (const k of Object.keys(x.notes)) if (+k >= MEETINGS[x.tpl].segs.length) { const last = MEETINGS[x.tpl].segs.length - 1; x.notes[last] = [x.notes[last], x.notes[k]].filter(Boolean).join("\n"); delete x.notes[k]; }
+    x.seg = Math.min(x.seg, MEETINGS[x.tpl].segs.length - 1);
+  }
+  return st;
+}
+const question = (x, key) => MEETINGS[x.tpl].segs.flatMap((_, i) => asks(x, i)).find(([k]) => k === key)?.[1];
+const prep = prepKit({ S: () => S, save: l => save(l), refresh: () => refresh(), go: p => go(p), day: () => dayOf(today()), question, newSession, setDate: (n, d) => { S.dates[trackKey(n.track, n.pid)] = d; save(); } });
+
+/* ---------- two devices ---------- */
+cloud.hook({
+  isOpen: () => !!S,
+  onStatus: () => document.querySelectorAll(".sync").forEach(el => { el.textContent = status.text; el.dataset.kind = status.kind; }),
+  async onRemote(name, text) {
+    if (name === "notebook") {
+      if (saveTimer) { await save(); throw Object.assign(new Error(), { kind: "changed" }); }
+      let next;
+      try { next = JSON.parse(await vault.read(text)); }
+      catch { await vault.setRaw(name, text); shut(); gate("The passphrase was changed on another device. Unlock with the new one."); throw Object.assign(new Error(), { kind: "other-passphrase" }); }
+      await vault.setRaw(name, text); S = upgrade(next); refresh();
+    } else { await vault.read(text); await vault.setRaw(name, text); if (frame) { frame.remove(); frame = null; route(); } }
+  },
+  onConflict: (name, h0) => new Promise(done => {
+    const what = name === "notebook" ? "your notes" : "your Manager 360 records", at = new Date(h0.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const sel = h("select", {}, h("option", { value: "theirs" }, `The copy saved on ${h0.device}, ${at}`), h("option", { value: "mine" }, "The copy on this device"));
+    let picked = null;
+    dialog(`Two versions of ${what}`, [h("p", {}, "Both changed since they last matched. Choose the one to keep. The other is saved to your downloads as an encrypted file."), field("Keep", sel)], { label: "Keep this version", submit: close => { picked = sel.value; close(); } }).addEventListener("close", () => done(picked));
+  }),
+  onLosing: (name, text) => saveFile(name === "notebook" ? text : JSON.stringify({ app: "first-ninety", kind: "backup", notebook: localStorage.getItem(vault.slot), workbench: text }), `first-ninety-backup-other-version-${today()}.json`)
+});
+addEventListener("online", () => S && cloud.sync());
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S) cloud.sync(); });
+
+/* ---------- Manager 360 ---------- */
+let frame = null;
+function openWorkbench() {
+  window.firstNinetyBridge = {
+    get: k => vault.getItem(k === "state" ? "workbench" : k),
+    set: async (k, v) => { await vault.setItem(k === "state" ? "workbench" : k, v); if (k === "state") cloud.changed("workbench"); return true; },
+    del: k => vault.delItem(k === "state" ? "workbench" : k), touch
+  };
+  if (!frame) { frame = h("iframe", { class: "m360", src: "workbench/index.html?v=4", title: "Manager 360 Workbench" }); document.body.append(frame); }
+}
+
 /* ---------- frame and routing ---------- */
-const NAV = [["today", "Today"], ["people", "People"], ["agendas", "Agendas"], ["promises", "Promises"], ["say", "What to say"]];
+const NAV = [["today", "Today"], ["people", "People"], ["prepare", "Prepare"], ["promises", "Promises"], ["agendas", "Agendas"], ["say", "What to say"], ["m360", "Manager 360"]];
 function enter() {
-  root.className = "shell"; touch();
+  root.className = "shell"; upgrade(S); touch();
   navigator.storage?.persist?.().catch(() => {});
-  route();
+  route(); cloud.sync();
 }
 function go(path) { if (location.hash === "#" + path) route(); else location.hash = path; }
 addEventListener("hashchange", () => { if (S) route(); });
 
 function route() {
   clearInterval(tick);
-  const [view, id] = (location.hash.slice(1) || "today").split("/");
-  const views = { today: todayView, people: peopleView, person: personView, agendas: agendasView, meeting: meetingView, promises: promisesView, say: sayView, settings: settingsView };
+  const [view, id, ...rest] = (location.hash.slice(1) || "today").split("/");
+  const views = { today: todayView, people: peopleView, person: personView, agendas: agendasView, meeting: meetingView, promises: promisesView, say: sayView, settings: settingsView, prepare: () => prep.view([id, ...rest]), more: moreView, m360: () => { openWorkbench(); return h("h1", { class: "sr" }, "Manager 360"); } };
+  document.body.classList.toggle("in-m360", view === "m360");
   const body = (views[view] || todayView)(id);
   if (!body) return go("today");
-  const tab = { person: "people", meeting: "today" }[view] || view;
+  const tab = { person: "people", meeting: S.sessions.find(q => q.id === id)?.pid ? "people" : "today" }[view] || view, extra = ["agendas", "say", "m360", "settings", "more"];
   const owed = S.promises.filter(p => !p.done && p.by === "me").length;
-  const link = ([k, label]) => h("a", { href: "#" + k, "aria-current": tab === k ? "page" : null }, label, k === "promises" && owed ? h("span", { class: "count", "aria-label": `, ${owed} open` }, owed) : null);
+  const link = ([k, label]) => h("a", { href: "#" + k, class: extra.includes(k) ? "wide" : null, "aria-current": tab === k ? "page" : null }, label, k === "promises" && owed ? h("span", { class: "count", "aria-label": `, ${owed} open` }, owed) : null);
   const main = h("main", { class: "view view-" + view, tabindex: "-1" }, body);
   root.replaceChildren(
     h("header", { class: "side" },
       h("a", { class: "brand", href: "#today" }, "First Ninety"),
-      h("nav", { "aria-label": "Main" }, NAV.map(link)),
-      h("div", { class: "side-end" }, h("a", { href: "#settings", "aria-current": tab === "settings" ? "page" : null }, "Settings"), h("button", { class: "lock", onclick: () => lock() }, "Lock"))),
+      h("nav", { "aria-label": "Main" }, NAV.map(link), h("a", { href: "#more", class: "narrow-only", "aria-current": extra.includes(tab) ? "page" : null }, "More")),
+      h("div", { class: "side-end" }, h("p", { class: "sync", role: "status", "data-kind": status.kind }, status.text), h("a", { href: "#settings", "aria-current": tab === "settings" ? "page" : null }, "Settings"), h("button", { class: "lock", onclick: () => lock() }, "Lock"))),
     main);
   document.title = (main.querySelector("h1")?.textContent || "First Ninety") + " | First Ninety";
   scrollTo(0, 0); main.focus({ preventScroll: true });
 }
 const refresh = () => { const y = scrollY; route(); scrollTo(0, y); };
+
+function moreView() {
+  return [h("h1", {}, "More"), h("ul", { class: "list more" }, [["agendas", "Agendas", "Every meeting in the plan"], ["say", "What to say", "Wording for hard moments"], ["m360", "Manager 360", "Reviews, skills, leave, leadership view and exports"], ["settings", "Settings", "Account, privacy and backup"]].map(([k, t, d]) => h("li", {}, h("a", { href: "#" + k }, h("strong", {}, t), h("span", {}, d))))), h("p", { class: "sync", "data-kind": status.kind }, status.text)];
+}
 
 /* ---------- shared pieces ---------- */
 function agendaBlocks(tpl, onpick, px = 7) {
@@ -203,11 +300,15 @@ function dateDialog(n) {
   const i = h("input", { type: "date", required: true, value: n.date, min: today() });
   dialog(`When do you meet ${n.track === "person" ? who(n) : n.track === "manager" ? "your manager" : "the team"}?`, field("Date", i), { label: "Save date", submit: close => { S.dates[trackKey(n.track, n.pid)] = i.value; save(); close(); refresh(); } });
 }
+function newSession(track, pid, tpl, date) {
+  const picked = {};
+  if (tpl === "person-1") MEETINGS[tpl].segs.forEach((g, i) => g.p.forEach((q, k) => { if (PREREAD.includes(q)) picked[`${i}.${k}`] = true; }));
+  return { id: uid(), track, pid: pid || null, tpl, date, seg: 0, notes: {}, answers: {}, extra: [], picked, ticks: {}, spent: 0, startedAt: null, done: false };
+}
 function openMeeting(n) {
   let x = n.draft;
   if (!x) {
-    x = { id: uid(), track: n.track, pid: n.pid || null, tpl: n.tpl.id, date: n.date, seg: 0, notes: {}, answers: {}, extra: [], ticks: {}, spent: 0, startedAt: null, done: false };
-    S.sessions.push(x); save();
+    S.sessions.push(x = newSession(n.track, n.pid, n.tpl.id, n.date)); save();
   }
   go("meeting/" + x.id);
 }
@@ -225,7 +326,7 @@ function promiseRow(p, showWho = true) {
   const late = !p.done && p.due && p.due < today();
   const face = h("div", { class: "face" },
     h("label", {}, h("input", { type: "checkbox", checked: p.done, onchange: e => keepPromise(p, e.target.checked) }), h("span", { dir: "auto" }, p.text)),
-    h("span", { class: late ? "late" : "meta" }, [showWho && p.who, p.due && (late ? `was due ${nice(p.due)}` : `due ${nice(p.due)}`)].filter(Boolean).join(", ")),
+    h("span", { class: late ? "late" : "meta" }, [showWho && p.who, p.due && (late ? `was due ${soft(p.due)}` : `due ${soft(p.due)}`)].filter(Boolean).join(", ")),
     h("button", { class: "x", "aria-label": `Delete promise: ${p.text}`, onclick: () => dropPromise(p) }, "×"));
   const li = h("li", { class: "promise" + (p.done ? " kept" : "") },
     h("div", { class: "under", "aria-hidden": "true" }, h("span", { class: "yes" }, p.done ? "Reopen" : "Kept"), h("span", { class: "no" }, "Delete")), face);
@@ -257,7 +358,7 @@ function series(track, pid) {
     const held = t.day && past(track, pid).findLast(x => x.tpl === t.id), open = drafts(track, pid).find(x => x.tpl === t.id), x = held || open;
     const total = x ? asked(x) : t.segs.reduce((n, g) => n + g.p.length, 0), n = x ? answered(x) : 0;
     return h("li", {}, h("i", { class: held ? "done" : "", "aria-hidden": "true" }),
-      h("div", {}, h("strong", {}, t.name), h("span", {}, `${held ? "Held " + nice(held.date) : t.day ? "About day " + t.day : "Between key meetings"}, ${t.total} min`)),
+      h("div", {}, h("strong", {}, t.name), h("span", {}, `${held ? "Held " + soft(held.date) : t.day ? "About day " + t.day : "Between key meetings"}, ${t.total} min`)),
       h("span", { class: "tally" }, n ? `${n} of ${total} answered` : `${total} questions`),
       h("button", { class: "btn small quiet", "aria-label": `${held ? "Review" : open && begun(open) ? "Continue" : "Open"} ${t.name}`, onclick: () => held ? go("meeting/" + held.id) : openTemplate(track, pid, t) }, held ? "Review" : open && begun(open) ? "Continue" : "Open"));
   }));
@@ -334,12 +435,13 @@ function ninety(d) {
 /* ---------- people ---------- */
 function personDialog(p) {
   const name = h("input", { type: "text", required: true, value: p?.name || "", dir: "auto", maxlength: 80, autocomplete: "off" }), role = h("input", { type: "text", value: p?.role || "", dir: "auto", maxlength: 120, autocomplete: "off" });
+  const email = h("input", { type: "email", value: p?.email || "", maxlength: 120, autocomplete: "off" }), tenure = h("input", { type: "text", value: p?.tenure || "", placeholder: "3 years", dir: "auto", maxlength: 80, autocomplete: "off" }), joiner = h("input", { type: "checkbox", checked: !!p?.joiner });
   const kind = h("select", {}, Object.entries(SITUATIONS).map(([k, v]) => h("option", { value: k, selected: (p?.kind || "none") === k }, v[0])));
   const every = h("select", {}, h("option", { value: 7, selected: p?.every !== 14 }, "Every week"), h("option", { value: 14, selected: p?.every === 14 }, "Every two weeks"));
-  dialog(p ? "Edit person" : "Add a person", [field("Name", name), field("Role", role), field("How often you meet", every), field("What to keep in mind", kind, "Changes the advice you see. You can update it as you learn more.")], {
+  dialog(p ? "Edit person" : "Add a person", [field("Name", name), field("Role", role), field("Email", email, "Only used to fill in messages and invites."), field("Time in the team", tenure), h("label", { class: "tickline" }, joiner, h("span", {}, "New joiner. Adds a first-month checklist and an onboarding buddy.")), field("How often you meet", every), field("What to keep in mind", kind, "Changes the advice you see. You can update it as you learn more.")], {
     label: p ? "Save changes" : "Add person", submit: close => {
       if (!name.value.trim()) return;
-      const v = { name: name.value.trim(), role: role.value.trim(), kind: kind.value, every: +every.value };
+      const v = { name: name.value.trim(), role: role.value.trim(), kind: kind.value, every: +every.value, email: email.value.trim(), tenure: tenure.value.trim(), joiner: joiner.checked };
       if (p) { S.promises.forEach(q => { if (q.who === p.name) q.who = v.name; }); Object.assign(p, v); } else S.people.push({ id: uid(), ...v });
       save(); close(); toast(p ? "Changes saved" : "Person added"); refresh();
     } });
@@ -357,17 +459,18 @@ function peopleView() {
 function personView(id) {
   const p = person(id); if (!p) return null;
   const n = next("person", id), done = past("person", id).reverse(), prom = S.promises.filter(q => q.who === p.name);
-  return [h("div", { class: "head" }, h("div", {}, h("h1", { dir: "auto" }, p.name), p.role && h("p", { class: "sub", dir: "auto" }, p.role)),
+  return [h("div", { class: "head" }, h("div", {}, h("h1", { dir: "auto" }, p.name), (p.role || p.tenure) && h("p", { class: "sub", dir: "auto" }, [p.role, p.tenure].filter(Boolean).join(", "))),
     h("div", { class: "row" }, h("button", { class: "btn quiet", onclick: () => personDialog(p) }, "Edit"), h("button", { class: "btn quiet", onclick: () => removePerson(p) }, "Remove"))),
     h("p", { class: "advice" }, h("b", {}, SITUATIONS[p.kind || "none"][0] + ". "), SITUATIONS[p.kind || "none"][1]),
-    h("h2", {}, "Next 1:1"), h("ul", { class: "list" }, meetingRow(n)),
+    h("h2", {}, "Next 1:1"), h("ul", { class: "list" }, meetingRow(n)), h("div", { class: "row" }, h("button", { class: "btn small quiet", onclick: () => prep.invite(n, p.name, p.email) }, "Save a calendar invite"), h("a", { class: "btn small quiet", href: "#prepare/messages/d4/" + p.id }, "Write the invitation")),
+    prep.personParts(p),
     h("h2", {}, "All 1:1s"), series("person", id),
     h("h2", {}, "Promises"), prom.length ? h("ul", { class: "list" }, prom.map(q => promiseRow(q, false))) : null, promiseForm(p.name, null, refresh),
     h("h2", {}, "Past 1:1s"), done.length ? done.map(record) : h("p", { class: "empty" }, "Your answers from each 1:1 will appear here.")];
 }
 function removePerson(p) {
   dialog(`Remove ${p.name}?`, h("p", {}, "This also deletes the notes and promises you recorded for them. It can't be undone."), { label: "Remove person", danger: true, submit: close => {
-    S.people = S.people.filter(q => q !== p); S.sessions = S.sessions.filter(x => x.pid !== p.id); S.promises = S.promises.filter(q => q.who !== p.name); delete S.dates[p.id];
+    S.people = S.people.filter(q => q !== p); S.sessions = S.sessions.filter(x => x.pid !== p.id); S.promises = S.promises.filter(q => q.who !== p.name); delete S.dates[p.id]; delete S.prep.topics[p.id];
     save(); close(); go("people"); toast("Person removed");
   } });
 }
@@ -421,29 +524,29 @@ function meetingView(id) {
     const msg = !sec ? "" : min >= t.total ? "Time is up. Agree the next steps and close." : k > x.seg ? `The plan says it's time for “${t.segs[k].t}”.` : "";
     if (hint.textContent !== msg) hint.textContent = msg;
   }
-  x.answers ||= {}; x.extra ||= [];
   const filled = i => !!x.notes[i]?.trim() || asks(x, i).some(([k]) => x.answers[k]?.a.trim());
   const tally = h("p", { class: "sub tally", role: "status" });
-  const count = () => { tally.textContent = `${answered(x)} of ${asked(x)} answered`; };
+  const count = () => { const n = Object.keys(x.picked).length; tally.textContent = `${answered(x)} of ${asked(x)} answered${n ? `, ${n} picked` : ""}`; };
   const grow = el => { el.style.height = "auto"; el.style.height = Math.max(el.scrollHeight + 2, 48) + "px"; };
   const fit = node => node.querySelectorAll("textarea").forEach(grow);
   const box = (i, value, label, placeholder, write) => h("textarea", { rows: 1, dir: "auto", "aria-label": label, placeholder, value, oninput: e => { write(e.target.value); grow(e.target); lis[i].classList.toggle("noted", filled(i)); count(); save(true); } });
   function panelFor(i, all) {
-    const g = t.segs[i], reload = () => { save(); count(); all ? drawAll(i) : draw(); };
+    const g = t.segs[i], only = S.layout === "picked", shown = asks(x, i).filter(([k]) => !only || x.picked[k]), reload = () => { save(); count(); all ? drawAll(i) : draw(); };
     const own = h("input", { type: "text", list: "bank", dir: "auto", maxlength: 300, placeholder: "Add your own question", "aria-label": `Add a question to ${g.t}`, autocomplete: "off" });
     return h("section", { class: "panel", "data-seg": i },
       h("div", { class: "panel-head" }, h("h2", { tabindex: "-1" }, g.t), h("span", {}, `${g.m} min`)),
       g.tip && h("p", { class: "advice" }, g.tip),
-      h("ol", { class: "asks" }, asks(x, i).map(([k, q]) => {
+      !shown.length && h("p", { class: "sub" }, "Nothing picked here."),
+      h("ol", { class: "asks" }, shown.map(([k, q]) => {
         const extra = x.extra.find(e => e.id === k);
-        return h("li", {}, h("div", { class: "ask" }, h("span", { dir: "auto" }, q),
+        return h("li", {}, h("div", { class: "ask" }, h("span", { dir: "auto" }, q), h("button", { class: "pick", "aria-pressed": String(!!x.picked[k]), "aria-label": `Pick: ${q}`, onclick: e => { x.picked[k] ? delete x.picked[k] : x.picked[k] = true; e.currentTarget.setAttribute("aria-pressed", String(!!x.picked[k])); e.currentTarget.textContent = x.picked[k] ? "Picked" : "Pick"; count(); save(); } }, x.picked[k] ? "Picked" : "Pick"),
           extra && h("button", { class: "x", "aria-label": `Remove question: ${q}`, onclick: () => {
-            const old = x.answers[k]; x.extra = x.extra.filter(e => e !== extra); delete x.answers[k]; reload();
+            const old = x.answers[k]; x.extra = x.extra.filter(e => e !== extra); delete x.answers[k]; delete x.picked[k]; reload();
             toast("Question removed", () => { x.extra.push(extra); if (old) x.answers[k] = old; save(); refresh(); });
           } }, "×")),
           box(i, x.answers[k]?.a || "", `Answer: ${q}`, q.includes("?") ? "Answer" : "Notes", v => { x.answers[k] = { q, a: v }; }));
       })),
-      h("form", { class: "own", onsubmit: e => { e.preventDefault(); const q = own.value.trim(); if (!q) return; x.extra.push({ id: uid(), seg: i, q }); reload(); } }, own, h("button", { class: "btn small quiet" }, "Add question")),
+      h("form", { class: "own", onsubmit: e => { e.preventDefault(); const q = own.value.trim(); if (!q) return; const id = uid(); x.extra.push({ id, seg: i, q }); x.picked[id] = true; reload(); } }, own, h("button", { class: "btn small quiet" }, "Add question")),
       box(i, x.notes[i] || "", `Other notes on ${g.t}`, "Other notes", v => { x.notes[i] = v; }),
       !all && h("div", { class: "row between" }, h("button", { class: "btn quiet", disabled: i === 0, onclick: () => slide.go(-1) }, "Back"),
         i < t.segs.length - 1 ? h("button", { class: "btn quiet", onclick: () => slide.go(1) }, `Next: ${t.segs[i + 1].t}`) : null));
@@ -468,7 +571,7 @@ function meetingView(id) {
     if (i !== x.seg) { x.seg = i; mark(); }
   };
   addEventListener("scroll", follow, { passive: true });
-  const layout = h("div", { class: "phases", role: "group", "aria-label": "Layout" }, [["all", "All questions"], ["steps", "One step at a time"]].map(([k, l]) => h("button", { class: "phase", "aria-pressed": String((k === "all") === listed()), onclick: e => { S.layout = k; save(); [...layout.children].forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))); stage.style.removeProperty("--tall"); show(); if (!listed()) level(); } }, l)));
+  const layout = h("div", { class: "phases", role: "group", "aria-label": "Layout" }, [["all", "All questions"], ["picked", "Picked"], ["steps", "One step"]].map(([k, l]) => h("button", { class: "phase", "aria-pressed": String(k === (S.layout || "all")), onclick: e => { S.layout = k; save(); [...layout.children].forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))); stage.style.removeProperty("--tall"); show(); if (!listed()) level(); } }, l)));
 
   // On a phone the steps sit side by side, in the same order as the agenda bar. Swipe between them.
   const slide = (() => {
@@ -524,10 +627,11 @@ function meetingView(id) {
   const out = [h("div", { class: "head" }, h("div", {}, h("h1", { dir: "auto" }, name), h("p", { class: "sub" }, `${t.name}. ${t.goal}`)),
       !x.done && h("div", { class: "row" }, time, toggle)),
     p && p.kind && p.kind !== "none" && h("p", { class: "advice" }, SITUATIONS[p.kind][1]), hint,
-    h("div", { class: "head bar" }, tally, layout), h("datalist", { id: "bank" }, BANK.map(q => h("option", { value: q }))),
+    h("div", { class: "head bar" }, tally, layout), h("datalist", { id: "bank" }, [...new Set([...BANK, ...(LIBRARY[x.track] || []).flatMap(g => g.qs)])].filter(q => !t.segs.some(g => g.p.includes(q))).map(q => h("option", { value: q }))),
+    x.track !== "team" && (S.prep.topics[trackKey(x.track, x.pid)] || []).some(q => !q.done) && h("section", { class: "saved" }, h("h2", {}, "Topics you saved for this meeting"), prep.topics(trackKey(x.track, x.pid))),
     h("div", { class: "run" }, strip, stage),
     h("section", { class: "after" }, h("h2", {}, "Promises"), mine.length ? h("ul", { class: "list" }, mine.map(q => promiseRow(q, false))) : h("p", { class: "sub" }, "Write down who will do what before you leave the room."), promiseForm(name, x.id, refresh)),
-    h("div", { class: "row end" }, h("button", { class: "btn quiet", onclick: () => dialog("Delete this meeting?", h("p", {}, "Its answers are deleted for good. Promises stay on your list."), { label: "Delete meeting", danger: true, submit: close => { S.sessions = S.sessions.filter(q => q !== x); save(); close(); go("today"); toast("Meeting deleted"); } }) }, "Delete"), finish)];
+    h("div", { class: "row end" }, h("button", { class: "btn quiet", onclick: () => print() }, "Print"), h("button", { class: "btn quiet", onclick: () => dialog("Delete this meeting?", h("p", {}, "Its answers are deleted for good. Promises stay on your list."), { label: "Delete meeting", danger: true, submit: close => { S.sessions = S.sessions.filter(q => q !== x); save(); close(); go("today"); toast("Meeting deleted"); } }) }, "Delete"), finish)];
   show();
   new ResizeObserver(() => { if (stage.isConnected && stage.offsetWidth !== level.width) { level.width = stage.offsetWidth; fit(stage); if (!listed()) level(); paint(); } }).observe(stage);
   return out;
@@ -563,20 +667,44 @@ function settingsView() {
     h("section", { class: "narrow" }, h("h2", {}, "Your plan"),
       field("Your first day in the job", h("input", { type: "date", value: S.start, onchange: set("start") })),
       field("Weekend", opt("weekend", [["fri", "Friday and Saturday"], ["sat", "Saturday and Sunday"]]), "Suggested dates skip these days.")),
+    h("section", { class: "narrow" }, h("h2", {}, "Account"), h("p", {}, `Signed in as ${cloud.email()}.`), h("p", { class: "sync", "data-kind": status.kind }, status.text),
+      h("div", { class: "row" }, h("button", { class: "btn quiet", onclick: () => cloud.sync() }, "Sync now"), h("button", { class: "btn quiet", onclick: signOut }, "Sign out"))),
     h("section", { class: "narrow" }, h("h2", {}, "Privacy"),
-      h("p", {}, "Anyone can open this website, but they only ever see an empty notebook of their own. Your notes stay in this browser, encrypted with your passphrase. The app has no server, no accounts and no keys."),
+      h("p", {}, "Your notes are encrypted with your passphrase in this browser. The copy in your account is encrypted too, so Google stores it but can't read it. Only your Google account can download it."),
       field("Lock after", opt("autolock", [[5, "5 minutes without activity"], [15, "15 minutes without activity"], [60, "1 hour without activity"]], true), "During a running meeting it waits two hours."),
       h("button", { class: "btn quiet", onclick: changePass }, "Change passphrase")),
     h("section", { class: "narrow" }, h("h2", {}, "Backup"),
-      h("p", {}, "Clearing your browser data deletes the notebook. Save a backup regularly, and use it to move to another device. The file is encrypted with your passphrase."),
+      h("p", {}, "Save a backup now and then, and before any big change. It holds your notes and your Manager 360 records, encrypted with your passphrase. Company templates uploaded to Manager 360 stay on each device."),
       h("div", { class: "row" }, h("button", { class: "btn", onclick: backup }, "Save a backup"), h("button", { class: "btn quiet", onclick: restoreDialog }, "Restore a backup"))),
+    h("section", { class: "narrow" }, h("h2", {}, "Bring in your prep"), h("p", {}, "Add a backup from the New Role 1:1 Prep app. It fills in what's empty and never replaces what you've written here."), h("button", { class: "btn quiet", onclick: importDialog }, "Import a prep backup")),
+    h("section", { class: "narrow" }, h("h2", {}, "Copy your notes"), h("p", {}, "A plain-text summary to paste somewhere else. It isn't encrypted once you copy it."), h("button", { class: "btn quiet", onclick: () => prep.copy(summary(), "Summary") }, "Copy a summary")),
     h("section", { class: "narrow" }, h("h2", {}, "Start again"), h("button", { class: "btn danger", onclick: eraseDialog }, "Erase notebook"))];
 }
+function saveFile(text, name) {
+  const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+  h("a", { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
 async function backup() {
-  await save();
-  const url = URL.createObjectURL(new Blob([vault.raw()], { type: "application/json" }));
-  h("a", { href: url, download: `first-ninety-backup-${today()}.json` }).click();
-  setTimeout(() => URL.revokeObjectURL(url), 5000); toast("Backup saved");
+  await save(); await frame?.contentWindow?.M360?.saveNow?.();
+  saveFile(await vault.backup(), `first-ninety-backup-${today()}.json`); toast("Backup saved");
+}
+function importDialog() {
+  const file = h("input", { type: "file", accept: ".json,application/json", required: true }), err = h("p", { class: "error", role: "alert" });
+  dialog("Import a prep backup", [h("p", {}, "In the New Role 1:1 Prep app, open Backup and print, choose Download backup, then select that file here."), field("Prep backup file", file), err], { label: "Import", submit: async close => {
+    err.textContent = ""; const before = JSON.stringify(S);
+    try { const n = prep.importPrep(JSON.parse(await file.files[0].text())); save(); close(); refresh(); toast(n ? `Imported, with ${n} ${n === 1 ? "person" : "people"} added` : "Imported", () => { S = JSON.parse(before); save(); refresh(); }); }
+    catch { S = JSON.parse(before); err.textContent = "That file isn't a backup from the New Role 1:1 Prep app."; }
+  } });
+}
+function summary() {
+  const out = [`First Ninety summary, ${nice(today())}`], say = t => out.push(t), P = S.prep;
+  const qa = x => MEETINGS[x.tpl].segs.forEach((_, i) => { asks(x, i).forEach(([k, q]) => x.answers[k]?.a.trim() && say(`  ${q}\n    ${prep.line(x.answers[k].a)}`)); if (x.notes[i]?.trim()) say(`  Notes: ${prep.line(x.notes[i])}`); });
+  const meetings = (track, pid) => S.sessions.filter(x => x.track === track && (x.pid || null) === (pid || null) && (answered(x) || Object.values(x.notes).some(n => n.trim()))).forEach(x => { say(`\n${MEETINGS[x.tpl].name}, ${x.done ? nice(x.date) : "in progress"}`); qa(x); });
+  say("\nYOUR MANAGER"); P.agreements.filter(a => a.agreed?.trim()).forEach(a => say(`- ${a.label}: ${prep.line(a.agreed)}`)); meetings("manager");
+  for (const p of S.people) { say(`\n${p.name.toUpperCase()}${p.role ? `, ${p.role}` : ""}`); meetings("person", p.id); }
+  say("\nTEAM"); P.themes.filter(t => t.theme?.trim()).forEach(t => say(`- ${t.theme}${t.action ? ": " + prep.line(t.action) : ""}`)); meetings("team");
+  say("\nOPEN PROMISES"); S.promises.filter(p => !p.done).forEach(p => say(`- ${p.by === "me" ? "Mine" : "Theirs"}, ${p.who}: ${p.text}${p.due ? `, due ${nice(p.due)}` : ""}`));
+  return out.join("\n");
 }
 function changePass() {
   const old = pass("current-password"), a = pass("new-password", { minlength: 10 }), b = pass("new-password"), err = h("p", { class: "error", role: "alert" });
@@ -585,11 +713,13 @@ function changePass() {
     if (a.value.length < 10) return void (err.textContent = "Use at least 10 characters.");
     if (a.value !== b.value) return void (err.textContent = "The two new passphrases don't match.");
     if (!await vault.verify(old.value)) return void (err.textContent = "The current passphrase is wrong.");
-    await vault.create(a.value, S); close(); toast("Passphrase changed");
+    await frame?.contentWindow?.M360?.saveNow?.();
+    try { await vault.changePassphrase(a.value, S); } catch { return void (err.textContent = "Couldn't re-encrypt your records, so the passphrase wasn't changed. Try again."); }
+    cloud.changed("notebook"); cloud.changed("workbench"); close(); toast("Passphrase changed");
   } });
 }
 
 /* ---------- start ---------- */
 if (!globalThis.crypto?.subtle) root.append(h("p", { class: "unsupported" }, "Open this app over https. Browsers only allow encryption on secure pages."));
-else gate();
+else start();
 if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});

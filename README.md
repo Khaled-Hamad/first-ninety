@@ -1,21 +1,23 @@
 # First Ninety
 
-A meeting companion for a new manager's first 90 days: timed agendas for 1:1s with your manager, 1:1s with direct reports and team meetings, with notes and a record of every promise.
+A private workbench for a new manager: every 1:1 with its questions and room for answers, team meetings, a 90-day plan, ready-to-send messages, a record of every promise, and the full Manager 360 workbench for reviews, skills, leave and leadership reporting.
 
 **App:** https://khaled-hamad.github.io/first-ninety/
 
 ## Privacy
 
-The code is public. The notes are not.
+The code is public. The notebook is not.
 
-- Everything you type is encrypted in your browser with AES-256-GCM. The key is derived from your passphrase (PBKDF2, SHA-256, 600,000 rounds) and is never stored.
-- There is no server, account, analytics, API key or third-party request. The page's security policy blocks it from sending data anywhere (`connect-src 'none'`).
-- Anyone can open the website, but they only get an empty notebook in their own browser.
-- The app locks itself when you stop using it.
+- **Sign-in:** Google sign-in through Firebase. The database rules only allow the owner's verified account (`firestore.rules` shows their shape).
+- **Encryption:** everything is encrypted in the browser with AES-256-GCM before it is stored or synced. The key comes from a passphrase (PBKDF2, SHA-256, 600,000 rounds) that is never stored or sent. The database only holds encrypted text.
+- **Isolation:** Google's sign-in script runs only on `signin.html`, which never holds any notes. The app itself loads no third-party scripts, and its security policy only lets it contact Firebase.
+- **Manager 360** saves through the same encryption. It only opens inside the unlocked app.
 
-What this doesn't cover: a weak passphrase, a compromised device or browser extension, or someone using the notebook while it is unlocked. A forgotten passphrase can't be recovered.
+`js/config.js` holds the Firebase project's identifiers. They are public by design and grant no access.
 
-**Never commit a backup file.** `.gitignore` excludes them by name. Clearing browser data deletes the notebook, so save backups from Settings and keep them somewhere private.
+What this doesn't cover: a weak passphrase, a compromised device or browser extension, someone using the app while it is unlocked, and files you export or copy out, which are not encrypted. A forgotten passphrase can't be recovered.
+
+**Never commit a backup or an export.** Real people's records may also be covered by your employer's rules, so check those first.
 
 ## Run it locally
 
@@ -23,24 +25,31 @@ What this doesn't cover: a weak passphrase, a compromised device or browser exte
 python3 -m http.server 8000
 ```
 
-Then open http://localhost:8000. There is nothing to install or build.
+Then open http://localhost:8000.
 
 ## Change the content
 
-Every agenda, question and piece of wording is in `js/plan.js`. Answers are stored with their question, so changing the list doesn't mix up old notes.
+- `js/plan.js`: meetings, agendas and wording
+- `js/prep-data.js`: checklists, messages, the 90-day plan and the first 1:1 questions
 
-After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 3 to 4):
+Answers are stored with their question, so changing the lists doesn't mix up old notes.
+
+After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 4 to 5):
 
 ```sh
-sed -i 's/?v=3/?v=4/g' index.html sw.js js/*.js && sed -i 's/first-ninety-v3/first-ninety-v4/' sw.js
+sed -i 's/?v=4/?v=5/g' index.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v4/first-ninety-v5/' sw.js
 ```
+
+Manager 360 is built from `workbench-src/`: run `npm install` there, then `python3 build.py`. `vendor/` holds Firebase's authentication library, bundled with esbuild.
 
 ## Touch gestures
 
 - Drag a sheet down by its handle to dismiss it. You can catch it mid-flight and pull it back.
-- In "One step at a time", swipe left and right between steps.
+- In "One step", swipe left and right between steps.
 - Swipe a promise right to mark it kept, or left to delete it. Both can be undone.
 
-Every gesture also has a button. The physics are in `js/motion.js`, and the reduced motion setting is respected.
+Every gesture also has a button, and the reduced motion setting is respected.
 
-The typeface is Schibsted Grotesk, under the SIL Open Font License (`fonts/OFL.txt`).
+## Licences
+
+Manager 360: MIT (`workbench-src/LICENSE`). JSZip, PptxGenJS and docx: MIT. Firebase JS SDK: Apache 2.0. Schibsted Grotesk: SIL Open Font License (`fonts/OFL.txt`).

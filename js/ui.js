@@ -1,4 +1,4 @@
-import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=3";
+import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=4";
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -55,7 +55,7 @@ export function dialog(title, body, actions) {
       grab: () => { if (!motion?.running) return false; motion.stop(); return true; },
       begin: () => { motion?.stop(); base = p * size; },
       move: dy => { const y = base + dy; put((y < 0 ? rubber(y, size) : y) / size); },
-      end: (dy, v, cancelled) => run(!cancelled && p * size + project(v) > size / 2 ? 1 : 0, v, true)
+      end: (dy, v, cancelled) => run(!cancelled && p * size + project(v) > Math.min(size / 2, 260) ? 1 : 0, v, true)
     });
   }
   // Keep the sheet above the on-screen keyboard.
@@ -77,4 +77,6 @@ export function nice(s) {
   if (n === 0) return "Today"; if (n === 1) return "Tomorrow"; if (n === -1) return "Yesterday";
   return parse(s).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
 }
+// For the middle of a sentence: "due tomorrow", not "due Tomorrow".
+export const soft = s => nice(s).replace(/^(Today|Tomorrow|Yesterday)$/, w => w.toLowerCase());
 export const uid = () => crypto.randomUUID();

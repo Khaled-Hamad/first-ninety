@@ -1,5 +1,12 @@
 // The plan itself: meetings, timed agendas and wording. Edit this file to change the content.
+import { MGR_QGROUPS, TEAM_QGROUPS } from "./prep-data.js?v=4";
 const s = (m, t, p, extra) => ({ m, t, p, ...extra });
+
+// Questions from the prep pack, by group and number.
+const pick = groups => (id, ...n) => { const g = groups.find(x => x.id === id).qs; return n.length ? n.map(i => g[i - 1]) : g; };
+const mq = pick(MGR_QGROUPS), tq = pick(TEAM_QGROUPS);
+export const LIBRARY = { manager: MGR_QGROUPS, person: TEAM_QGROUPS };
+export const PREREAD = TEAM_QGROUPS[0].qs;
 
 export const TRACKS = {
   manager: { name: "Your manager", short: "Manager", purpose: "Direction, decisions and support" },
@@ -15,12 +22,13 @@ export const PHASES = [
 ];
 
 const M = {
-  "manager-1": { track: "manager", day: 1, name: "Expectations", goal: "Know what success looks like and what you can decide alone.", segs: [
-    s(10, "What is urgent", ["What is urgent now, and what can wait?"]),
-    s(20, "Success", ["Which two or three results matter most this year, and how are they measured?", "What would make you say, at 90 days, that hiring me was the right choice?"]),
-    s(15, "Authority", ["What can I decide alone on people, spending and priorities?", "What needs your approval?"]),
-    s(10, "Working together", ["How do you like to receive updates?", "How do you want to hear bad news?"]),
-    s(5, "Close", ["Repeat what you agreed.", "Offer to send a short written summary today."])] },
+  "manager-1": { track: "manager", day: 1, name: "Expectations", goal: "Know what success looks like, what matters first and what you can decide alone. Pick the questions that matter most.", segs: [
+    s(10, "Working styles", mq("together", 4, 5, 6, 7)),
+    s(15, "The role and what success looks like", [...mq("success", 1, 2, 4, 5), ...mq("biz")]),
+    s(10, "The team you inherit", [...mq("team"), ...mq("context")], { tip: "Treat opinions about individuals as input. Form your own view from their work." }),
+    s(10, "First priorities and quick wins", ["What is urgent now, and what can wait?", ...mq("success", 3, 6), ...mq("rhythm")]),
+    s(10, "How we work together", mq("together", 1, 2, 3, 8)),
+    s(5, "Support and next steps", [...mq("people"), ...mq("dev")])] },
   "manager-2": { track: "manager", day: 4, name: "The team and its history", goal: "Learn what happened before you arrived.", segs: [
     s(10, "Reputation", ["What does this team do well?", "Where has it disappointed people?"]),
     s(15, "History", ["What happened with the previous manager?", "What has been tried before, and why did it not last?"]),
@@ -49,14 +57,13 @@ const M = {
     s(5, "People", ["Hiring, performance, workload and recognition."]),
     s(5, "Feedback", ["What should I do more of or less of?"])] },
 
-  "person-1": { track: "person", day: 2, name: "Getting to know each other", goal: "Listen. Leave with one promise you can keep quickly.", segs: [
-    s(5, "Open", ["I'm here to listen. I'll take notes so that I remember what you tell me."], { tip: "Be honest about confidentiality: you will keep this private unless it concerns safety, misconduct or something you must report." }),
-    s(10, "Their role", ["What are you responsible for?", "Which part do you enjoy most?"]),
-    s(15, "The work", ["What works well?", "What slows you down?", "What would you fix first?"]),
-    s(10, "Working together", ["How do you like to get feedback?", "What did your best manager do?"]),
-    s(5, "Growth", ["What would you like to be doing in a year or two?"]),
-    s(5, "Their questions", ["What would you like to know about me?"]),
-    s(5, "Close", ["Here is what I heard, and here is what I will do."])] },
+  "person-1": { track: "person", day: 2, name: "Getting to know each other", goal: "Listen. Pick eight to ten questions, and leave with one promise you can keep quickly.", segs: [
+    s(5, "Welcome", ["I'm here to listen. I'll take notes so that I remember what you tell me."], { tip: "Be honest about confidentiality: you will keep this private unless it concerns safety, misconduct or something you must report." }),
+    s(10, "Getting to know them", [...tq("know"), ...tq("pre", 1, 4)]),
+    s(10, "Their role and current work", [...tq("pre", 2), ...tq("work")]),
+    s(10, "The team and ways of working", [...tq("pre", 3, 5), ...tq("team"), ...tq("together", 1)]),
+    s(5, "Growth", tq("growth")),
+    s(5, "Working rhythm and next steps", [...tq("together", 2, 3, 4), "What would you like to know about me?", "Here is what I heard, and here is what I will do."])] },
   "person-2": { track: "person", day: 10, name: "Their current work", goal: "See the work up close and remove one obstacle.", segs: [
     s(5, "What I promised", ["Report back on every promise from last time."]),
     s(15, "The work", ["Show me what you are working on now.", "Which part is harder than it should be?"]),
