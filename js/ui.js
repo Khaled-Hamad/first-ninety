@@ -1,3 +1,4 @@
+import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=3";
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -12,21 +13,57 @@ export function h(tag, props, ...kids) {
   return el;
 }
 let timer;
-export function toast(text) {
-  const t = document.getElementById("toast");
-  t.textContent = text; t.classList.add("on");
-  clearTimeout(timer); timer = setTimeout(() => t.classList.remove("on"), 3200);
+const toastEl = () => document.getElementById("toast");
+export function hideToast() { clearTimeout(timer); const t = toastEl(); t.classList.remove("on"); t.replaceChildren(); }
+export function toast(text, undo) {
+  const t = toastEl();
+  t.replaceChildren(h("span", {}, text), undo ? h("button", { onclick: () => { hideToast(); undo(); } }, "Undo") : "");
+  t.classList.add("on");
+  clearTimeout(timer); timer = setTimeout(() => t.classList.remove("on"), undo ? 7000 : 3200);
 }
+// On a phone this is a sheet that can be dragged away. On larger screens it is a centered dialog.
 export function dialog(title, body, actions) {
-  const d = h("dialog", { "aria-label": title });
-  const close = () => d.close();
-  d.append(h("form", { method: "dialog", onsubmit: e => { e.preventDefault(); actions.submit(close); } },
-    h("h2", {}, title), body,
+  const sheet = phone(), calm = reduced();
+  const titleId = "d" + uid(), scrim = h("div", { class: "scrim" }), handle = h("div", { class: "handle" }, h("h2", { id: titleId, tabindex: "-1", autofocus: sheet }, title));
+  const d = h("dialog", { "aria-labelledby": titleId, class: sheet ? "as-sheet" : "" });
+  let p = 1, motion = null, size = 1, committed = false; // p: 0 is open, 1 is gone
+  const put = v => {
+    p = v; scrim.style.opacity = String(1 - Math.min(1, Math.max(0, v)));
+    if (calm) card.style.opacity = String(1 - v);
+    else if (sheet) card.style.transform = `translateY(${v * size}px)`;
+    else { card.style.opacity = String(1 - v); card.style.transform = `scale(${1 - .03 * v})`; }
+  };
+  const run = (to, velocity = 0, thrown = false) => {
+    motion?.stop();
+    const px = sheet && !calm ? size : 400;
+    motion = spring({ from: p * px, to: to * px, velocity, damping: thrown ? .8 : 1, response: sheet && !calm ? .32 : .2, onframe: x => put(x / px), done: () => { if (to === 1) d.close(); } });
+  };
+  const dismiss = () => run(1);
+  const commit = () => { committed = true; card.inert = true; run(1); };
+  const card = h("form", { class: "card", method: "dialog", onsubmit: e => { e.preventDefault(); if (!committed) actions.submit(commit); } },
+    handle, body,
     h("div", { class: "row end" },
-      h("button", { type: "button", class: "btn quiet", onclick: close }, "Cancel"),
-      h("button", { type: "submit", class: "btn" + (actions.danger ? " danger" : "") }, actions.label))));
-  d.addEventListener("close", () => d.remove());
-  document.body.append(d); d.showModal();
+      h("button", { type: "button", class: "btn quiet", onclick: dismiss }, "Cancel"),
+      h("button", { type: "submit", class: "btn" + (actions.danger ? " danger" : "") }, actions.label)));
+  d.append(scrim, card);
+  scrim.addEventListener("click", dismiss);
+  d.addEventListener("cancel", e => { e.preventDefault(); dismiss(); });
+  if (sheet) {
+    let base = 0;
+    drag(handle, "y", {
+      can: () => !committed,
+      grab: () => { if (!motion?.running) return false; motion.stop(); return true; },
+      begin: () => { motion?.stop(); base = p * size; },
+      move: dy => { const y = base + dy; put((y < 0 ? rubber(y, size) : y) / size); },
+      end: (dy, v, cancelled) => run(!cancelled && p * size + project(v) > size / 2 ? 1 : 0, v, true)
+    });
+  }
+  // Keep the sheet above the on-screen keyboard.
+  const vv = window.visualViewport, fit = () => { d.style.height = vv.height + "px"; d.style.top = vv.offsetTop + "px"; };
+  if (vv && sheet) { vv.addEventListener("resize", fit); vv.addEventListener("scroll", fit); }
+  d.addEventListener("close", () => { motion?.stop(); vv?.removeEventListener("resize", fit); vv?.removeEventListener("scroll", fit); d.remove(); });
+  document.body.append(d); d.showModal(); if (vv && sheet) fit();
+  size = card.offsetHeight || 1; put(1); run(0);
   return d;
 }
 export const field = (label, input, hint) => h("label", { class: "field" }, h("span", {}, label), input, hint && h("small", {}, hint));

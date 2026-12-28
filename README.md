@@ -27,6 +27,20 @@ Then open http://localhost:8000. There is nothing to install or build.
 
 ## Change the content
 
-Every agenda, question and piece of wording is in `js/plan.js`. After changing any file, raise the version in `sw.js` so installed copies update cleanly.
+Every agenda, question and piece of wording is in `js/plan.js`. Answers are stored with their question, so changing the list doesn't mix up old notes.
+
+After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 3 to 4):
+
+```sh
+sed -i 's/?v=3/?v=4/g' index.html sw.js js/*.js && sed -i 's/first-ninety-v3/first-ninety-v4/' sw.js
+```
+
+## Touch gestures
+
+- Drag a sheet down by its handle to dismiss it. You can catch it mid-flight and pull it back.
+- In "One step at a time", swipe left and right between steps.
+- Swipe a promise right to mark it kept, or left to delete it. Both can be undone.
+
+Every gesture also has a button. The physics are in `js/motion.js`, and the reduced motion setting is respected.
 
 The typeface is Schibsted Grotesk, under the SIL Open Font License (`fonts/OFL.txt`).

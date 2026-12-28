@@ -1,6 +1,7 @@
-import { vault } from "./vault.js";
-import { h, toast, dialog, field, iso, parse, addDays, between, today, nice, uid } from "./ui.js";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING } from "./plan.js";
+import { vault } from "./vault.js?v=3";
+import { h, toast, hideToast, dialog, field, iso, parse, addDays, between, today, nice, uid } from "./ui.js?v=3";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=3";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING } from "./plan.js?v=3";
 
 const root = document.getElementById("app");
 let S = null;            // decrypted state, only ever in memory
@@ -42,6 +43,7 @@ addEventListener("storage", e => {
 
 /* ---------- lock screen ---------- */
 function gate(message) {
+  hideToast(); // an undo button must not outlive the unlocked notebook
   document.title = "First Ninety";
   root.className = "gate";
   const isNew = !vault.exists();
@@ -120,15 +122,19 @@ const trackKey = (track, pid) => track === "person" ? pid : track;
 const person = id => S.people.find(p => p.id === id);
 const who = x => x.track === "person" ? person(x.pid)?.name || "Former team member" : TRACKS[x.track].name;
 const past = (track, pid) => S.sessions.filter(x => x.done && x.track === track && (x.pid || null) === (pid || null)).sort((a, b) => a.date < b.date ? -1 : 1);
-const draft = (track, pid) => S.sessions.find(x => !x.done && x.track === track && (x.pid || null) === (pid || null));
+const drafts = (track, pid) => S.sessions.filter(x => !x.done && x.track === track && (x.pid || null) === (pid || null));
 
+// Every question in a meeting: the planned ones, then any the user added.
+const asks = (x, i) => [...MEETINGS[x.tpl].segs[i].p.map((q, k) => [`${i}.${k}`, q]), ...(x.extra || []).filter(e => e.seg === i).map(e => [e.id, e.q])];
+const answered = x => MEETINGS[x.tpl].segs.reduce((n, _, i) => n + asks(x, i).filter(([k]) => x.answers?.[k]?.a.trim()).length, 0);
+const asked = x => MEETINGS[x.tpl].segs.reduce((n, _, i) => n + asks(x, i).length, 0);
 // Opening an agenda to look at it doesn't count as starting the meeting.
-const begun = x => !!(x.startedAt || x.spent || Object.values(x.notes).some(n => n.trim()) || Object.values(x.ticks).some(Boolean));
+const begun = x => !!(x.startedAt || x.spent || Object.values(x.notes).some(n => n.trim()) || Object.values(x.answers || {}).some(a => a.a.trim()) || Object.values(x.ticks).some(Boolean));
 // The next meeting is the next milestone, or a regular meeting if the milestone is more than a rhythm away.
 function next(track, pid) {
-  const d = draft(track, pid), picked = S.dates[trackKey(track, pid)];
+  const mine = drafts(track, pid), busy = mine.find(begun), picked = S.dates[trackKey(track, pid)];
   const own = picked >= today() ? picked : null;
-  if (d) return { track, pid, tpl: MEETINGS[d.tpl], date: own || (d.date < today() ? workday(today()) : d.date), draft: d, live: begun(d) };
+  if (busy) return { track, pid, tpl: MEETINGS[busy.tpl], date: own || today(), draft: busy, live: true };
   const done = past(track, pid), held = new Set(done.map(x => x.tpl));
   const m = milestones(track).find(t => !held.has(t.id));
   const every = track === "person" ? (person(pid)?.every || 7) : 7;
@@ -142,7 +148,7 @@ function next(track, pid) {
   date = workday(date);
   // Spread key 1:1s out, two people a day, instead of putting everyone on the same date.
   if (track === "person" && tpl.day) for (let i = Math.floor(S.people.findIndex(p => p.id === pid) / 2); i > 0; i--) date = workday(addDays(date, 1));
-  return { track, pid, tpl, date: own || date };
+  return { track, pid, tpl, date: own || date, draft: mine.find(x => x.tpl === tpl.id) };
 }
 const upcoming = () => [next("manager"), next("team"), ...S.people.map(p => next("person", p.id))].sort((a, b) => !!b.live - !!a.live || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
@@ -200,18 +206,61 @@ function dateDialog(n) {
 function openMeeting(n) {
   let x = n.draft;
   if (!x) {
-    x = { id: uid(), track: n.track, pid: n.pid || null, tpl: n.tpl.id, date: n.date, seg: 0, notes: {}, ticks: {}, spent: 0, startedAt: null, done: false };
+    x = { id: uid(), track: n.track, pid: n.pid || null, tpl: n.tpl.id, date: n.date, seg: 0, notes: {}, answers: {}, extra: [], ticks: {}, spent: 0, startedAt: null, done: false };
     S.sessions.push(x); save();
   }
   go("meeting/" + x.id);
 }
+function keepPromise(p, done) {
+  p.done = done; save(); refresh();
+  toast(done ? "Marked as kept" : "Reopened", () => { p.done = !done; save(); refresh(); });
+}
+function dropPromise(p) {
+  const at = S.promises.indexOf(p); if (at < 0) return;
+  S.promises.splice(at, 1); save(); refresh();
+  toast("Promise deleted", () => { S.promises.splice(at, 0, p); save(); refresh(); });
+}
+// Swipe right to keep, left to delete. The checkbox and × do the same without a gesture.
 function promiseRow(p, showWho = true) {
   const late = !p.done && p.due && p.due < today();
-  return h("li", { class: "promise" + (p.done ? " kept" : "") },
-    h("label", {}, h("input", { type: "checkbox", checked: p.done, onchange: e => { p.done = e.target.checked; save(); toast(p.done ? "Marked as kept" : "Reopened"); refresh(); } }),
-      h("span", { dir: "auto" }, p.text)),
+  const face = h("div", { class: "face" },
+    h("label", {}, h("input", { type: "checkbox", checked: p.done, onchange: e => keepPromise(p, e.target.checked) }), h("span", { dir: "auto" }, p.text)),
     h("span", { class: late ? "late" : "meta" }, [showWho && p.who, p.due && (late ? `was due ${nice(p.due)}` : `due ${nice(p.due)}`)].filter(Boolean).join(", ")),
-    h("button", { class: "x", "aria-label": `Delete promise: ${p.text}`, onclick: () => { S.promises = S.promises.filter(q => q !== p); save(); toast("Promise deleted"); refresh(); } }, "×"));
+    h("button", { class: "x", "aria-label": `Delete promise: ${p.text}`, onclick: () => dropPromise(p) }, "×"));
+  const li = h("li", { class: "promise" + (p.done ? " kept" : "") },
+    h("div", { class: "under", "aria-hidden": "true" }, h("span", { class: "yes" }, p.done ? "Reopen" : "Kept"), h("span", { class: "no" }, "Delete")), face);
+  let x = 0, base = 0, motion = null, armed = 0, leaving = false;
+  const put = v => { x = v; face.style.transform = v ? `translateX(${v}px)` : ""; li.classList.toggle("to-keep", v > 0); li.classList.toggle("to-drop", v < 0); };
+  drag(face, "x", {
+    can: e => !leaving && e.clientX > 24 && e.clientX < innerWidth - 24, // leave the screen edges to the browser's own back gesture
+    grab: () => { if (!motion?.running) return false; motion.stop(); return true; },
+    begin: () => { motion?.stop(); base = x; },
+    move: dx => {
+      put(base + dx);
+      const now = Math.abs(x) > li.offsetWidth * .4 ? Math.sign(x) : 0;
+      if (now !== armed) { armed = now; li.classList.toggle("armed", !!now); if (now) tap(); }
+    },
+    end: (dx, v, cancelled) => {
+      const w = li.offsetWidth, rest = x + project(v, .995), go = !cancelled && Math.sign(rest) === Math.sign(x) && Math.abs(rest) > w * .4 ? Math.sign(x) : 0;
+      armed = 0; li.classList.toggle("armed", !!go);
+      const act = () => go > 0 ? keepPromise(p, !p.done) : dropPromise(p);
+      if (reduced()) { if (go) act(); else put(0); return; }
+      leaving = !!go;
+      motion = spring({ from: x, to: go * w, velocity: v, damping: go ? 1 : .8, response: .3, onframe: put, done: go ? act : null });
+    }
+  });
+  return li;
+}
+const openTemplate = (track, pid, tpl) => openMeeting({ track, pid, tpl, date: today(), draft: drafts(track, pid).find(x => x.tpl === tpl.id) });
+function series(track, pid) {
+  return h("ul", { class: "list series t-" + track }, [...milestones(track), MEETINGS[track + "-w"]].map(t => {
+    const held = t.day && past(track, pid).findLast(x => x.tpl === t.id), open = drafts(track, pid).find(x => x.tpl === t.id), x = held || open;
+    const total = x ? asked(x) : t.segs.reduce((n, g) => n + g.p.length, 0), n = x ? answered(x) : 0;
+    return h("li", {}, h("i", { class: held ? "done" : "", "aria-hidden": "true" }),
+      h("div", {}, h("strong", {}, t.name), h("span", {}, `${held ? "Held " + nice(held.date) : t.day ? "About day " + t.day : "Between key meetings"}, ${t.total} min`)),
+      h("span", { class: "tally" }, n ? `${n} of ${total} answered` : `${total} questions`),
+      h("button", { class: "btn small quiet", "aria-label": `${held ? "Review" : open && begun(open) ? "Continue" : "Open"} ${t.name}`, onclick: () => held ? go("meeting/" + held.id) : openTemplate(track, pid, t) }, held ? "Review" : open && begun(open) ? "Continue" : "Open"));
+  }));
 }
 function promiseForm(whoName, sid, after) {
   const text = h("input", { type: "text", required: true, placeholder: "What was promised", "aria-label": "What was promised", dir: "auto", maxlength: 300 });
@@ -312,8 +361,9 @@ function personView(id) {
     h("div", { class: "row" }, h("button", { class: "btn quiet", onclick: () => personDialog(p) }, "Edit"), h("button", { class: "btn quiet", onclick: () => removePerson(p) }, "Remove"))),
     h("p", { class: "advice" }, h("b", {}, SITUATIONS[p.kind || "none"][0] + ". "), SITUATIONS[p.kind || "none"][1]),
     h("h2", {}, "Next 1:1"), h("ul", { class: "list" }, meetingRow(n)),
+    h("h2", {}, "All 1:1s"), series("person", id),
     h("h2", {}, "Promises"), prom.length ? h("ul", { class: "list" }, prom.map(q => promiseRow(q, false))) : null, promiseForm(p.name, null, refresh),
-    h("h2", {}, "Past 1:1s"), done.length ? done.map(record) : h("p", { class: "empty" }, "Your notes from each 1:1 will appear here.")];
+    h("h2", {}, "Past 1:1s"), done.length ? done.map(record) : h("p", { class: "empty" }, "Your answers from each 1:1 will appear here.")];
 }
 function removePerson(p) {
   dialog(`Remove ${p.name}?`, h("p", {}, "This also deletes the notes and promises you recorded for them. It can't be undone."), { label: "Remove person", danger: true, submit: close => {
@@ -322,9 +372,12 @@ function removePerson(p) {
   } });
 }
 function record(x) {
-  const t = MEETINGS[x.tpl], notes = t.segs.map((g, i) => x.notes[i]?.trim() && [h("dt", {}, g.t), h("dd", { dir: "auto" }, x.notes[i])]).filter(Boolean);
+  const t = MEETINGS[x.tpl], rows = t.segs.map((g, i) => {
+    const qa = asks(x, i).filter(([k]) => x.answers?.[k]?.a.trim()), more = x.notes[i]?.trim();
+    return (qa.length || more) && [h("h3", {}, g.t), h("dl", {}, qa.map(([k]) => [h("dt", { dir: "auto" }, x.answers[k].q), h("dd", { dir: "auto" }, x.answers[k].a)]), more && [h("dt", {}, "Other notes"), h("dd", { dir: "auto" }, more)])];
+  }).filter(Boolean);
   return h("details", { class: `record t-${x.track}` }, h("summary", {}, h("strong", {}, t.name), h("span", {}, nice(x.date))),
-    notes.length ? h("dl", {}, notes) : h("p", {}, "No notes were taken."), h("a", { href: "#meeting/" + x.id }, "Open and edit"));
+    rows.length ? rows : h("p", {}, "No answers were written down."), h("a", { href: "#meeting/" + x.id }, "Open and edit"));
 }
 
 /* ---------- agendas ---------- */
@@ -332,7 +385,8 @@ function agendasView() {
   const block = t => h("section", { class: "t-" + t }, h("h2", {}, TRACKS[t].name), h("p", { class: "sub" }, TRACKS[t].purpose),
     h("div", { class: "shelf" }, [...milestones(t), MEETINGS[t + "-w"]].map(m => h("details", { class: "plan t-" + t },
       h("summary", {}, h("strong", {}, m.name), h("span", {}, m.day ? `About day ${m.day}` : "Between key meetings"), h("div", { class: "mini", "aria-label": `${m.total} minutes` }, m.segs.map(g => h("i", { css: { "--m": g.m } })), h("em", {}, `${m.total} min`))),
-      h("p", {}, m.goal), h("ol", {}, m.segs.map(g => h("li", {}, h("b", {}, g.t), h("span", {}, `${g.m} min`), h("ul", {}, g.p.map(q => h("li", {}, q))))))))),
+      h("p", {}, m.goal), h("ol", {}, m.segs.map(g => h("li", {}, h("b", {}, g.t), h("span", {}, `${g.m} min`), h("ul", {}, g.p.map(q => h("li", {}, q)))))),
+      t === "person" ? h("p", {}, h("a", { href: "#people" }, "Choose a person to answer these questions")) : h("p", {}, h("button", { class: "btn small", onclick: () => openTemplate(t, null, m) }, "Open and answer"))))),
     t !== "person" && past(t).length ? [h("h3", {}, "Your notes"), past(t).reverse().map(record)] : null);
   return [h("h1", {}, "Agendas"), h("p", { class: "sub" }, "Every meeting in the plan. Bar widths show how the time is split."), ["manager", "person", "team"].map(block)];
 }
@@ -343,10 +397,15 @@ function meetingView(id) {
   const x = S.sessions.find(q => q.id === id); if (!x) return null;
   const t = MEETINGS[x.tpl], p = x.pid && person(x.pid), starts = []; t.segs.reduce((a, g) => (starts.push(a), a + g.m), 0);
   const spent = () => x.spent + (x.startedAt ? (Date.now() - x.startedAt) / 1000 : 0);
-  const panel = h("section", { class: "panel" }), time = h("span", { class: "clock", role: "timer" }), hint = h("p", { class: "hint", role: "status" });
+  const stage = h("div", { class: "stage" }), time = h("span", { class: "clock", role: "timer" }), hint = h("p", { class: "hint", role: "status" });
   const line = h("div", { class: "nowline", "aria-hidden": "true" });
   const toggle = h("button", { class: "btn", onclick: () => { if (x.startedAt) { x.spent = spent(); x.startedAt = null; } else x.startedAt = Date.now(); save(); touch(); paint(); } });
-  const strip = agendaBlocks(t, i => { x.seg = i; save(true); draw(); }, Math.max(5, Math.min(12, 460 / t.total)));
+  const strip = agendaBlocks(t, i => { if (listed()) {
+      x.seg = i; save(true); mark(); const c = stage.children[i];
+      scrollTo({ top: scrollY + c.getBoundingClientRect().top - (phone() ? 84 : 24), behavior: reduced() ? "auto" : "smooth" });
+      c.querySelector("h2").focus({ preventScroll: true }); return;
+    }
+    if (i === x.seg) return; slide.settle(); x.seg = i; save(true); draw(); }, Math.max(5, Math.min(12, 460 / t.total)));
   strip.append(line);
   const lis = [...strip.querySelectorAll("li")];
 
@@ -362,17 +421,100 @@ function meetingView(id) {
     const msg = !sec ? "" : min >= t.total ? "Time is up. Agree the next steps and close." : k > x.seg ? `The plan says it's time for “${t.segs[k].t}”.` : "";
     if (hint.textContent !== msg) hint.textContent = msg;
   }
-  function draw() {
-    lis.forEach((li, i) => { li.firstChild.setAttribute("aria-current", i === x.seg ? "step" : "false"); li.classList.toggle("noted", !!x.notes[i]?.trim()); });
-    const g = t.segs[x.seg], bank = h("p", { class: "bank", "aria-live": "polite" });
-    const note = h("textarea", { rows: 7, dir: "auto", "aria-label": `Notes on ${g.t}`, placeholder: "Notes", value: x.notes[x.seg] || "", oninput: e => { x.notes[x.seg] = e.target.value; lis[x.seg].classList.toggle("noted", !!e.target.value.trim()); save(true); } });
-    panel.replaceChildren(...[h("h2", {}, g.t),
-      h("ul", { class: "asks" }, g.p.map((q, i) => { const key = `${x.seg}.${i}`; return h("li", {}, h("label", {}, h("input", { type: "checkbox", checked: !!x.ticks[key], onchange: e => { x.ticks[key] = e.target.checked; save(true); } }), h("span", {}, q))); })),
-      g.bank && h("div", {}, bank, h("button", { class: "btn small quiet", onclick: () => { const rest = BANK.filter(q => q !== bank.textContent); bank.textContent = rest[Math.floor(Math.random() * rest.length)]; } }, "Suggest a question")),
-      g.tip && h("p", { class: "advice" }, g.tip), note,
-      h("div", { class: "row between" }, h("button", { class: "btn quiet", disabled: x.seg === 0, onclick: () => { x.seg--; save(true); draw(); } }, "Back"),
-        x.seg < t.segs.length - 1 ? h("button", { class: "btn quiet", onclick: () => { x.seg++; save(true); draw(); } }, `Next: ${t.segs[x.seg + 1].t}`) : null)].filter(Boolean));
-    paint();
+  x.answers ||= {}; x.extra ||= [];
+  const filled = i => !!x.notes[i]?.trim() || asks(x, i).some(([k]) => x.answers[k]?.a.trim());
+  const tally = h("p", { class: "sub tally", role: "status" });
+  const count = () => { tally.textContent = `${answered(x)} of ${asked(x)} answered`; };
+  const grow = el => { el.style.height = "auto"; el.style.height = Math.max(el.scrollHeight + 2, 48) + "px"; };
+  const fit = node => node.querySelectorAll("textarea").forEach(grow);
+  const box = (i, value, label, placeholder, write) => h("textarea", { rows: 1, dir: "auto", "aria-label": label, placeholder, value, oninput: e => { write(e.target.value); grow(e.target); lis[i].classList.toggle("noted", filled(i)); count(); save(true); } });
+  function panelFor(i, all) {
+    const g = t.segs[i], reload = () => { save(); count(); all ? drawAll(i) : draw(); };
+    const own = h("input", { type: "text", list: "bank", dir: "auto", maxlength: 300, placeholder: "Add your own question", "aria-label": `Add a question to ${g.t}`, autocomplete: "off" });
+    return h("section", { class: "panel", "data-seg": i },
+      h("div", { class: "panel-head" }, h("h2", { tabindex: "-1" }, g.t), h("span", {}, `${g.m} min`)),
+      g.tip && h("p", { class: "advice" }, g.tip),
+      h("ol", { class: "asks" }, asks(x, i).map(([k, q]) => {
+        const extra = x.extra.find(e => e.id === k);
+        return h("li", {}, h("div", { class: "ask" }, h("span", { dir: "auto" }, q),
+          extra && h("button", { class: "x", "aria-label": `Remove question: ${q}`, onclick: () => {
+            const old = x.answers[k]; x.extra = x.extra.filter(e => e !== extra); delete x.answers[k]; reload();
+            toast("Question removed", () => { x.extra.push(extra); if (old) x.answers[k] = old; save(); refresh(); });
+          } }, "×")),
+          box(i, x.answers[k]?.a || "", `Answer: ${q}`, q.includes("?") ? "Answer" : "Notes", v => { x.answers[k] = { q, a: v }; }));
+      })),
+      h("form", { class: "own", onsubmit: e => { e.preventDefault(); const q = own.value.trim(); if (!q) return; x.extra.push({ id: uid(), seg: i, q }); reload(); } }, own, h("button", { class: "btn small quiet" }, "Add question")),
+      box(i, x.notes[i] || "", `Other notes on ${g.t}`, "Other notes", v => { x.notes[i] = v; }),
+      !all && h("div", { class: "row between" }, h("button", { class: "btn quiet", disabled: i === 0, onclick: () => slide.go(-1) }, "Back"),
+        i < t.segs.length - 1 ? h("button", { class: "btn quiet", onclick: () => slide.go(1) }, `Next: ${t.segs[i + 1].t}`) : null));
+  }
+  let panel = null;
+  function mark() {
+    lis.forEach((li, i) => { li.firstChild.setAttribute("aria-current", i === x.seg ? "step" : "false"); li.classList.toggle("noted", filled(i)); });
+    count(); paint();
+  }
+  const listed = () => S.layout !== "steps";
+  function draw() { stage.classList.remove("all"); panel = panelFor(x.seg); stage.replaceChildren(panel); fit(stage); mark(); }
+  function drawAll(focus) {
+    stage.classList.add("all"); stage.replaceChildren(...t.segs.map((_, i) => panelFor(i, true))); fit(stage); mark();
+    if (focus != null) stage.children[focus].querySelector(".own input").focus({ preventScroll: true });
+  }
+  const show = () => { slide.settle(); listed() ? drawAll() : draw(); };
+  // In the full list, the agenda follows the section being read.
+  const follow = () => {
+    if (!stage.isConnected) return removeEventListener("scroll", follow);
+    if (!listed()) return;
+    const line = innerHeight * .35, k = [...stage.children].findLastIndex(c => c.getBoundingClientRect().top < line), i = scrollY + innerHeight > document.documentElement.scrollHeight - 4 && k < 0 ? 0 : Math.max(0, k);
+    if (i !== x.seg) { x.seg = i; mark(); }
+  };
+  addEventListener("scroll", follow, { passive: true });
+  const layout = h("div", { class: "phases", role: "group", "aria-label": "Layout" }, [["all", "All questions"], ["steps", "One step at a time"]].map(([k, l]) => h("button", { class: "phase", "aria-pressed": String((k === "all") === listed()), onclick: e => { S.layout = k; save(); [...layout.children].forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))); stage.style.removeProperty("--tall"); show(); if (!listed()) level(); } }, l)));
+
+  // On a phone the steps sit side by side, in the same order as the agenda bar. Swipe between them.
+  const slide = (() => {
+    let at = 0, base = 0, caught = false, motion = null, side = 0, near = null;
+    const gap = 24, width = () => stage.offsetWidth + gap, has = d => x.seg + d >= 0 && x.seg + d < t.segs.length;
+    const clear = () => { near?.remove(); near = null; side = 0; };
+    const put = v => {
+      at = v; const want = v > 0 ? -1 : v < 0 ? 1 : 0;
+      if (want !== side) { clear(); side = want; if (want && has(want)) { near = panelFor(x.seg + want); near.inert = true; near.classList.add("near"); stage.append(near); fit(near); } }
+      panel.style.transform = v ? `translateX(${v}px)` : "";
+      if (near) near.style.transform = `translateX(${v + side * width()}px)`;
+    };
+    const rest = (v, thrown) => { motion = spring({ from: at, to: 0, velocity: v, damping: thrown ? .86 : 1, response: .34, onframe: put, done: clear }); };
+    // The new step becomes the current one straight away, so a second swipe can catch it mid-flight.
+    const commit = d => {
+      const offset = at + d * width();
+      document.activeElement?.blur?.(); clear();
+      x.seg += d; save(true); panel = panelFor(x.seg); stage.replaceChildren(panel); fit(panel); mark(); put(offset);
+    };
+    const settle = () => { motion?.stop(); clear(); at = 0; if (panel) panel.style.transform = ""; };
+    drag(stage, "x", {
+      can: e => !listed() && phone() && e.clientX > 24 && e.clientX < innerWidth - 24 && !document.activeElement?.matches("textarea, input"),
+      grab: () => { caught = !!motion?.running; if (caught) motion.stop(); return caught; },
+      begin: () => { motion?.stop(); base = at; },
+      move: dx => { const v = base + dx; put(has(v > 0 ? -1 : 1) ? v : rubber(v, stage.offsetWidth)); },
+      end: (dx, v, cancelled) => {
+        // Catching a moving step and flicking again means "one more", so speed decides, not distance.
+        const again = caught && Math.abs(dx) > 40 && Math.abs(v) > 400;
+        const land = at + project(v, .995), d = (again ? v : land) > 0 ? -1 : 1;
+        const go = !cancelled && has(d) && (again || (Math.abs(land) > stage.offsetWidth * .4 && Math.sign(land) === Math.sign(at)));
+        if (go) { commit(d); tap(); }
+        if (reduced()) settle(); else rest(v, true);
+      }
+    });
+    return { settle, go(d) {
+      if (!has(d)) return;
+      motion?.stop();
+      if (phone() && !reduced()) { commit(d); rest(0); } else { settle(); x.seg += d; save(true); draw(); }
+      panel.querySelector("h2").focus({ preventScroll: true });
+    } };
+  })();
+  // Every step gets the height of the tallest, so nothing below the notes jumps between steps.
+  function level() {
+    const probe = h("div", { class: "stage probe", "aria-hidden": "true" }, t.segs.map((_, i) => panelFor(i)));
+    probe.inert = true; probe.style.width = stage.offsetWidth + "px"; stage.parentNode.append(probe); fit(probe);
+    stage.style.setProperty("--tall", Math.max(...[...probe.children].map(c => c.offsetHeight)) + "px"); probe.remove();
   }
   const name = who(x), mine = S.promises.filter(q => q.who === name && (!q.done || q.sid === x.id));
   const finish = x.done
@@ -382,10 +524,12 @@ function meetingView(id) {
   const out = [h("div", { class: "head" }, h("div", {}, h("h1", { dir: "auto" }, name), h("p", { class: "sub" }, `${t.name}. ${t.goal}`)),
       !x.done && h("div", { class: "row" }, time, toggle)),
     p && p.kind && p.kind !== "none" && h("p", { class: "advice" }, SITUATIONS[p.kind][1]), hint,
-    h("div", { class: "run" }, strip, panel),
+    h("div", { class: "head bar" }, tally, layout), h("datalist", { id: "bank" }, BANK.map(q => h("option", { value: q }))),
+    h("div", { class: "run" }, strip, stage),
     h("section", { class: "after" }, h("h2", {}, "Promises"), mine.length ? h("ul", { class: "list" }, mine.map(q => promiseRow(q, false))) : h("p", { class: "sub" }, "Write down who will do what before you leave the room."), promiseForm(name, x.id, refresh)),
-    h("div", { class: "row end" }, h("button", { class: "btn quiet", onclick: () => dialog("Delete this meeting?", h("p", {}, "Its notes are deleted for good. Promises stay on your list."), { label: "Delete meeting", danger: true, submit: close => { S.sessions = S.sessions.filter(q => q !== x); save(); close(); go("today"); toast("Meeting deleted"); } }) }, "Delete"), finish)];
-  requestAnimationFrame(draw); draw();
+    h("div", { class: "row end" }, h("button", { class: "btn quiet", onclick: () => dialog("Delete this meeting?", h("p", {}, "Its answers are deleted for good. Promises stay on your list."), { label: "Delete meeting", danger: true, submit: close => { S.sessions = S.sessions.filter(q => q !== x); save(); close(); go("today"); toast("Meeting deleted"); } }) }, "Delete"), finish)];
+  show();
+  new ResizeObserver(() => { if (stage.isConnected && stage.offsetWidth !== level.width) { level.width = stage.offsetWidth; fit(stage); if (!listed()) level(); paint(); } }).observe(stage);
   return out;
 }
 
