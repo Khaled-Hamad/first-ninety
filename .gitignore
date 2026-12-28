@@ -1,0 +1,4 @@
+first-ninety-backup*
+*.backup.json
+.env*
+.DS_Store
