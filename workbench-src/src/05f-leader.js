@@ -63,7 +63,7 @@ function ldProg(p, x, toneK) {
 }
 function ldBrandLine() {
   const b = S.brand || {};
-  if (!b.on) return '<span class="muted small">' + icon('spark') + 'Standard Manager 360 look · <button type="button" class="link-btn" data-act="ld-tab" data-tab="brand">add your company brand</button></span>';
+  if (!b.on) return '<span class="muted small">' + icon('spark') + 'Standard Manager360 look · <button type="button" class="link-btn" data-act="ld-tab" data-tab="brand">add your company brand</button></span>';
   const kinds = ['pptx', 'docx'].filter(k => b.src && b.src[k] && (k === 'pptx' ? b.usePptx : b.useDocx));
   return '<span class="muted small ld-brandline">' + '<i class="sw" style="background:' + esc(brandHex(b.primary, '#0F2A44')) + '"></i><i class="sw" style="background:' + esc(brandHex(b.accent1, '#1B4F72')) + '"></i><i class="sw" style="background:' + esc(brandHex(b.accent2, '#E8833A')) + '"></i>' +
     esc((b.name || 'Your brand') + (kinds.length ? ' · built on your ' + kinds.map(k => k === 'pptx' ? 'PowerPoint' : 'Word').join(' and ') + ' template' : ' · colours, fonts' + (b.logo ? ' and logo' : ''))) + ' · <button type="button" class="link-btn" data-act="ld-tab" data-tab="brand">change</button></span>';

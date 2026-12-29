@@ -1,15 +1,15 @@
-import { vault } from "./vault.js?v=18";
-import { quick } from "./quick.js?v=18";
-import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=18";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=18";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=18";
-import { cloud, status } from "./cloud.js?v=18";
-import { prepKit, emptyPrep } from "./prep.js?v=18";
-import { merge } from "./merge.js?v=18";
-import { merge3, graft, describe, show, same } from "./merge3.js?v=18";
-import { history as versions, cover } from "./history.js?v=18";
-import { backups } from "./backups.js?v=18";
-import { msKit } from "./ms.js?v=18";
+import { vault } from "./vault.js?v=19";
+import { quick } from "./quick.js?v=19";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=19";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=19";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=19";
+import { cloud, status } from "./cloud.js?v=19";
+import { prepKit, emptyPrep } from "./prep.js?v=19";
+import { merge } from "./merge.js?v=19";
+import { merge3, graft, describe, show, same } from "./merge3.js?v=19";
+import { history as versions, cover } from "./history.js?v=19";
+import { backups } from "./backups.js?v=19";
+import { msKit } from "./ms.js?v=19";
 
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
@@ -79,8 +79,8 @@ function tidy() {
 /* ---------- signing in ---------- */
 const root = document.getElementById("app");
 function plate(...body) {
-  hideToast(); document.title = "Manager 360"; document.body.classList.remove("open");
-  root.replaceChildren(h("main", { class: "card gate" }, h("div", { class: "gate-brand" }, logo(), h("span", {}, "Manager 360")), body));
+  hideToast(); document.title = "Manager360"; document.body.classList.remove("open");
+  root.replaceChildren(h("main", { class: "card gate" }, h("div", { class: "gate-brand" }, logo(), h("span", {}, "Manager360")), body));
 }
 async function start(message) {
   plate(h("p", { class: "muted", role: "status" }, "Opening…"));
@@ -102,7 +102,7 @@ async function start(message) {
 }
 const refused = () => plate(h("h1", {}, "Sign in again"), h("p", {}, `You're signed in as ${cloud.email()}, but that isn't enough to open these records. They need the owner's Google account, and a code from the authenticator app if one is set up.`),
   h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: async () => { await cloud.signOut(); location.href = "signin.html"; } }, "Sign in again")));
-const about = () => h("p", { class: "aside" }, h("a", { href: "./?home" }, "About Manager 360"));
+const about = () => h("p", { class: "aside" }, h("a", { href: "./?home" }, "About Manager360"));
 
 /* ---------- lock screen ---------- */
 function gate(message) {
@@ -124,7 +124,7 @@ function setupForm() {
     try { await vault.create(a.value, S); enter(); }
     catch { S = null; btn.disabled = false; btn.textContent = "Create"; err.textContent = "This browser is blocking storage. Leave private browsing and try again."; }
   } },
-    h("h1", {}, "Set up Manager 360"),
+    h("h1", {}, "Set up Manager360"),
     h("p", {}, "Everything is encrypted on this device with a passphrase only you know, before a copy is saved to your account."),
     field("Your first day in the job", start),
     field("Choose a passphrase", a, "At least 10 characters. It can't be recovered, so keep it somewhere safe."),
@@ -149,7 +149,7 @@ function unlockForm(message, typed = false) {
     try { S = await vault.unlock(a.value); if (quick.stale()) quick.off(); quick.typed(); enter(); if (!fetched) offerQuick(); }
     catch { if (fetched) { await vault.forget(); cloud.unlink(); } btn.disabled = false; btn.textContent = "Unlock"; err.textContent = "That passphrase isn't right."; a.select(); }
   } },
-    h("h1", {}, hello("Welcome back", cloud.me().name)), h("p", {}, "Manager 360 is locked. " + (message || "Type your passphrase to open it.")),
+    h("h1", {}, hello("Welcome back", cloud.me().name)), h("p", {}, "Manager360 is locked. " + (message || "Type your passphrase to open it.")),
     field("Passphrase", a), err, h("div", { class: "gate-foot" }, btn),
     h("p", { class: "aside" }, "Forgot it? Your records can't be recovered, but you can ",
       h("button", { type: "button", class: "link-btn", onclick: restoreDialog }, "restore a backup"), " or ",
@@ -164,7 +164,7 @@ function deviceForm(message) {
     try { S = await quick.unlock(); enter(); }
     catch (e) { btn.disabled = false; err.textContent = e.name === "NotAllowedError" ? "That was cancelled. Try again, or use your passphrase." : "That didn't work here. Use your passphrase."; }
   } }, "Unlock");
-  return h("div", {}, h("h1", {}, hello("Welcome back", cloud.me().name)), h("p", {}, "Manager 360 is locked. " + (message || `Use ${quick.name} to open it.`)), err,
+  return h("div", {}, h("h1", {}, hello("Welcome back", cloud.me().name)), h("p", {}, "Manager360 is locked. " + (message || `Use ${quick.name} to open it.`)), err,
     h("div", { class: "gate-foot" }, h("button", { type: "button", class: "btn", onclick: other }, "Use passphrase"), btn),
     h("p", { class: "aside" }, "Signed in as ", h("bdi", { title: cloud.email() }, owner(cloud.me().name) || cloud.email()), ". ", h("button", { type: "button", class: "link-btn", onclick: signOut }, "Sign out")), about());
 }
@@ -175,7 +175,7 @@ async function offerQuick() {
 }
 function quickDialog(done) {
   const p = pass("current-password"), err = h("p", { class: "error", role: "alert" }), kit = quick.setup(cloud.email());
-  dialog("Unlock with your device", [h("p", {}, `Open Manager 360 with ${quick.name} instead of typing your passphrase. Anyone who can unlock this device that way can open your records, so use it only on your own device.`),
+  dialog("Unlock with your device", [h("p", {}, `Open Manager360 with ${quick.name} instead of typing your passphrase. Anyone who can unlock this device that way can open your records, so use it only on your own device.`),
     h("p", { class: "muted" }, "You still need the passphrase on a new device, and once a month here."), field("Your passphrase", p), err], { label: "Turn on", submit: async close => {
     err.textContent = "";
     try { await kit.check(p.value); } catch { return void (err.textContent = "That passphrase isn't right."); }
@@ -353,7 +353,7 @@ addEventListener("online", () => S && cloud.sync());
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S) cloud.sync(); });
 setInterval(() => { if (S && !document.hidden && !document.querySelector("dialog[open]")) cloud.look(); }, 30000);
 
-/* ---------- the Manager 360 window ---------- */
+/* ---------- the Manager360 window ---------- */
 // It draws the whole app. The 90-day screens below are built here, next to the decrypted notes, and placed inside it.
 let frame = null, team = null, opening = false;
 const W = () => frame?.contentWindow || window;
@@ -399,8 +399,8 @@ function openTeam() {
     keep: why => versions.add(all(), why).catch(() => {}),
     rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=18", title: "Manager 360" }); document.body.append(frame);
-  const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager 360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=19", title: "Manager360" }); document.body.append(frame);
+  const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
 // Same theme and accent color for the sign-in, dialogs and lock screen.
 function look(theme, accent = "blue") {
@@ -457,7 +457,7 @@ function go(path) { if (location.hash === "#" + path) route(); else location.has
 addEventListener("hashchange", () => { if (S) route(); });
 function route() { if (!team) return; opening = true; try { team.open(pathOf(location.hash)); } finally { opening = false; } }
 
-/* ---------- building blocks, in Manager 360's own classes ---------- */
+/* ---------- building blocks, in Manager360's own classes ---------- */
 const page = (title, sub, actions, ...body) => ({ title, sub, actions: [actions].flat().filter(Boolean), body: body.flat(Infinity).filter(Boolean) });
 const sec = (title, icon, meta, ...body) => h("section", { class: "card" }, h("header", { class: "sec-head" }, h("h3", {}, icon && ic(icon), title), meta && (typeof meta === "string" ? h("span", { class: "muted small" }, meta) : meta)), body);
 const none = text => h("p", { class: "empty-mini" }, text);
@@ -629,7 +629,7 @@ function personDialog(p) {
 function peopleView() {
   const left = S.people.filter(p => p.gone), sample = team.sample();
   return page("People & 1:1s", here().length ? `${here().length} ${here().length === 1 ? "person" : "people"}, each with their own series of 1:1s` : "Each person gets their own series of 1:1s", [h("a", { class: "btn", href: "#m360/import" }, ic("upload"), "Import"), btn("Add a person", () => personDialog(), "primary", "plus")],
-    sample && h("div", { class: "banner info" }, ic("spark"), h("div", {}, "The rest of Manager 360 still shows the fictional sample team. Choose ", h("b", {}, "Use my people"), " on Today to replace it with these.")),
+    sample && h("div", { class: "banner info" }, ic("spark"), h("div", {}, "The rest of Manager360 still shows the fictional sample team. Choose ", h("b", {}, "Use my people"), " on Today to replace it with these.")),
     h("section", { class: "card" }, here().length ? h("ul", { class: "wk-list people" }, here().map(p => {
       const n = next("person", p.id), done = past("person", p.id).length;
       return h("li", { class: "wk-row" }, h("a", { class: "wk-who", href: "#person/" + p.id }, face(p), h("span", { class: "wk-txt" }, h("span", { class: "wk-name", dir: "auto" }, p.name), h("span", { class: "wk-sub", dir: "auto" }, p.role || "Role not added"))),

@@ -15,7 +15,7 @@ sidebarHTML = function () {
   const h = _sidebarSh(), a = h.indexOf('<nav class="nav"'), b = h.indexOf('</nav>', a) + 6;
   const nav = h.slice(a, b).replace('<div class="nav-group"><span class="nl">Everyday</span></div>', '');
   const me = S.settings.managerName || 'Your profile', acc = fnMe(), small = PREFS.collapsed;
-  return '<div class="sd-brand"><button type="button" class="sd-home" data-act="nav" data-view="today" aria-label="Manager 360, go to Today">' + M360_MARK + '<span class="nl"><b>Manager 360</b>' +
+  return '<div class="sd-brand"><button type="button" class="sd-home" data-act="nav" data-view="today" aria-label="Manager360, go to Today">' + M360_MARK + '<span class="nl"><b>Manager360</b>' +
       '<span>' + (S.meta.sample ? 'Sample team' : esc(S.settings.teamName || 'My team')) + '</span></span></button>' +
     '<button type="button" class="icon-btn sd-fold" data-act="side-collapse" aria-expanded="' + !small + '" aria-label="' + (small ? 'Expand the menu' : 'Collapse the menu') + '" title="' + (small ? 'Expand the menu' : 'Collapse the menu') + '">' + icon('sidebar') + '</button>' +
     '<button type="button" class="icon-btn sd-close" data-act="nav-toggle" aria-label="Close menu">' + icon('x') + '</button></div>' +

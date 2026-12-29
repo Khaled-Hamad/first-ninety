@@ -1,5 +1,5 @@
 /* =====================================================================
-   First 90 days: the notebook lives inside Manager 360 as ordinary screens.
+   First 90 days: the notebook lives inside Manager360 as ordinary screens.
    The app around this window (js/app.js) holds the key, encrypts and stores
    the records, and keeps people, 1:1s and promises the same on both sides
    (js/merge.js). This file adds its screens to the menu, search and tabs.

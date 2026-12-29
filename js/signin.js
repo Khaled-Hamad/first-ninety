@@ -1,8 +1,8 @@
 // Signs in with Google, then asks for the authenticator code if one is set up.
 // "signin.html#authenticator" sets that up. It always starts with a fresh sign-in, so an open session can't change it.
-import { connect, qr } from "../vendor/firebase-popup.js?v=18";
-import { FIREBASE } from "./config.js?v=18";
-import { h, field, hello, owner } from "./ui.js?v=18";
+import { connect, qr } from "../vendor/firebase-popup.js?v=19";
+import { FIREBASE } from "./config.js?v=19";
+import { h, field, hello, owner } from "./ui.js?v=19";
 const auth = connect(FIREBASE), box = document.getElementById("step"); let setup = location.hash === "#authenticator";
 const WHY = {
   "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again.",
@@ -23,7 +23,7 @@ const WHY = {
 const why = e => WHY[e.code] || `That didn't work (${e.code || "unknown reason"}). Try again.`;
 try { const t = JSON.parse(localStorage.getItem("manager360.ui") || "{}").theme; if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); const a = localStorage.getItem("first-ninety.look"); if (a && a !== "blue") document.documentElement.setAttribute("data-accent", a); } catch { /* default theme */ }
 
-const show = (title, ...body) => { document.title = `${title} | Manager 360`; box.replaceChildren(h("h1", { tabindex: "-1" }, title === "Sign in" ? hello("Welcome") : title), ...body.flat().filter(Boolean)); (box.querySelector("[autofocus]") || box.querySelector("h1")).focus(); };
+const show = (title, ...body) => { document.title = `${title} | Manager360`; box.replaceChildren(h("h1", { tabindex: "-1" }, title === "Sign in" ? hello("Welcome") : title), ...body.flat().filter(Boolean)); (box.querySelector("[autofocus]") || box.querySelector("h1")).focus(); };
 const foot = (...b) => h("div", { class: "gate-foot" }, b);
 const alert = () => h("p", { class: "error", role: "alert" });
 // Runs one step with its button switched off, and puts any problem into words.
@@ -53,7 +53,7 @@ function askCode(send) {
     if (bad) { code.value = ""; code.focus(); }
   } }, field("Six-digit code", code), err, foot(h("button", { type: "button", class: "btn", onclick: first }, "Start again"), btn));
   code.addEventListener("input", () => { if (digits(code).length === 6) form.requestSubmit(); });
-  show("Enter your code", h("p", {}, "Open your authenticator app and find Manager 360."), form, h("p", { class: "aside" }, "Lost your phone? ", h("button", { type: "button", class: "link-btn", onclick: () => askKey(send) }, "Use your recovery key"), "."));
+  show("Enter your code", h("p", {}, "Open your authenticator app and find Manager360. An older entry may say Manager 360."), form, h("p", { class: "aside" }, "Lost your phone? ", h("button", { type: "button", class: "link-btn", onclick: () => askKey(send) }, "Use your recovery key"), "."));
 }
 function askKey(send) {
   const err = alert(), key = h("input", { type: "text", class: "key", autocomplete: "off", autocapitalize: "characters", spellcheck: false, required: true, autofocus: true, maxlength: 90 }), btn = h("button", { class: "btn primary" }, "Continue");
@@ -70,7 +70,7 @@ function askKey(send) {
 function manage(note) {
   const f = auth.factors()[0], err = alert();
   if (!f) {
-    const add = h("button", { type: "button", class: "btn primary", autofocus: true, onclick: () => work(add, err, "One moment…", async () => enrol(await auth.begin("Manager 360"))) }, "Set up");
+    const add = h("button", { type: "button", class: "btn primary", autofocus: true, onclick: () => work(add, err, "One moment…", async () => enrol(await auth.begin("Manager360"))) }, "Set up");
     return show("Authenticator app", note && h("p", { class: "banner" }, note), h("p", {}, "After Google, sign-in will also ask for a six-digit code from an app such as Google Authenticator or Microsoft Authenticator."), err,
       foot(h("a", { class: "btn", href: "app.html#account" }, "Back to the app"), add));
   }
@@ -83,10 +83,10 @@ function replace(f) {
   const err = alert(), btn = h("button", { type: "button", class: "btn primary", autofocus: true, onclick: () => work(btn, err, "One moment…", async () => {
     await auth.remove(f.id);
     // Google may end the session here. Signing in again carries on with the setup.
-    let s; try { s = await auth.begin("Manager 360"); } catch { setup = true; return first(); }
+    let s; try { s = await auth.begin("Manager360"); } catch { setup = true; return first(); }
     enrol(s);
   }) }, "Replace");
-  show(`Replace ${f.name}?`, h("p", {}, "Its codes stop working, then you scan a new QR code and get a new recovery key. Have your phone ready and finish it in one go. Afterwards, delete the old Manager 360 entry from your authenticator app."), err, foot(h("button", { type: "button", class: "btn", onclick: () => manage() }, "Cancel"), btn));
+  show(`Replace ${f.name}?`, h("p", {}, "Its codes stop working, then you scan a new QR code and get a new recovery key. Have your phone ready and finish it in one go. Afterwards, delete the old Manager360 entry from your authenticator app."), err, foot(h("button", { type: "button", class: "btn", onclick: () => manage() }, "Cancel"), btn));
 }
 function keep(key) {
   const spaced = key.match(/.{1,4}/g).join(" "), copy = h("button", { type: "button", class: "btn", onclick: async () => { try { await navigator.clipboard.writeText(spaced); copy.textContent = "Copied"; } catch { copy.textContent = "Select it and copy"; } } }, "Copy");

@@ -169,7 +169,7 @@ function icsLocal(iso, hhmm, addMin) {
 }
 function buildIcs(name, events) {
   const st = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z');
-  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Manager 360 Workbench//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + icsEsc(name)];
+  const L = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Manager360 Workbench//EN', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH', 'X-WR-CALNAME:' + icsEsc(name)];
   events.forEach(ev => {
     L.push('BEGIN:VEVENT', 'UID:' + String(ev.uid).replace(/[^\w.-]/g, '') + '@manager360.local', 'DTSTAMP:' + st);
     if (ev.time != null) L.push('DTSTART:' + icsLocal(ev.from, ev.time), 'DTEND:' + icsLocal(ev.from, ev.time, ev.mins || 30));

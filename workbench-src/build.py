@@ -1,4 +1,4 @@
-"""Builds workbench/ (Manager 360 inside First Ninety) from workbench-src/src.
+"""Builds workbench/ (Manager360 inside First Ninety) from workbench-src/src.
 Run `npm install` here once, then `python3 build.py`."""
 import pathlib, re, shutil
 root = pathlib.Path(__file__).resolve().parent
@@ -17,10 +17,10 @@ for name, path in {"jszip.js": "jszip/dist/jszip.min.js", "pptxgen.js": "pptxgen
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark">
-<title>Manager 360</title>
-<link rel="stylesheet" href="app.css?v=18">
-<link rel="stylesheet" href="../css/app.css?v=18">
-<link rel="stylesheet" href="look.css?v=18">
+<title>Manager360</title>
+<link rel="stylesheet" href="app.css?v=19">
+<link rel="stylesheet" href="../css/app.css?v=19">
+<link rel="stylesheet" href="look.css?v=19">
 </head>
 <body>
 <div class="app" id="app">
@@ -37,10 +37,10 @@ for name, path in {"jszip.js": "jszip/dist/jszip.min.js", "pptxgen.js": "pptxgen
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite"></div>
 <div class="progress" id="progress" hidden><div class="spinner"></div><span>Working\u2026</span></div>
-<script src="jszip.js?v=18"></script>
-<script src="pptxgen.js?v=18"></script>
-<script src="docx.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="jszip.js?v=19"></script>
+<script src="pptxgen.js?v=19"></script>
+<script src="docx.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>
 """, encoding="utf-8")

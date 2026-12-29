@@ -1,5 +1,5 @@
 /* The first-90-days screens, the sign-in card and the dialogs. Everything else, including every color,
-   control and card, comes from Manager 360's own stylesheet (workbench/app.css), in light and dark. */
+   control and card, comes from Manager360's own stylesheet (workbench/app.css), in light and dark. */
 .t-manager { --c: var(--ch1); } .t-person { --c: var(--ch6); } .t-team { --c: var(--ch4); }
 .nb ul, .nb ol { margin: 0; padding: 0; list-style: none; } .nb .tight { padding-inline-start: 18px; list-style: disc; }
 .nb p { margin: 0 0 10px; max-width: 75ch; } .nb p:last-child { margin-bottom: 0; }

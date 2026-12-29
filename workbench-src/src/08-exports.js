@@ -137,9 +137,9 @@ async function dDoc(meta, children) {
   const d = D();
   const clsColor = meta.conf ? BR.bad : BR.blue;
   const B = typeof BRAND_ACT !== 'undefined' ? BRAND_ACT : null;
-  const hdrText = [S.settings.orgName || (B && B.name), S.settings.teamName || 'Team'].filter(Boolean).join(' · ') + ' · Manager 360   ';
+  const hdrText = [S.settings.orgName || (B && B.name), S.settings.teamName || 'Team'].filter(Boolean).join(' · ') + ' · Manager360   ';
   let hdr = [new d.Paragraph({ alignment: d.AlignmentType.RIGHT, children: [run(hdrText, { size: 16, color: BR.grey }), run(meta.cls || '', { size: 16, bold: true, color: clsColor })] })];
-  if (!B && typeof M360_LOGO_WIDE !== 'undefined') hdr.unshift(new d.Paragraph({ spacing: { after: 40 }, children: [new d.ImageRun({ type: 'png', data: b64Bytes(M360_LOGO_WIDE), transformation: { width: 107, height: 28 }, altText: { title: 'Manager 360', description: 'Manager 360 logo', name: 'Manager 360 logo' } })] }));
+  if (!B && typeof M360_LOGO_WIDE !== 'undefined') hdr.unshift(new d.Paragraph({ spacing: { after: 40 }, children: [new d.ImageRun({ type: 'png', data: b64Bytes(M360_LOGO_WIDE), transformation: { width: 107, height: 28 }, altText: { title: 'Manager360', description: 'Manager360 logo', name: 'Manager360 logo' } })] }));
   if (B && B.logoBytes) { let lh = 30, lw = Math.round(lh * (B.logoR || 3)); if (lw > 170) { lw = 170; lh = Math.round(lw / (B.logoR || 3)); } hdr.unshift(new d.Paragraph({ spacing: { after: 40 }, children: [new d.ImageRun({ type: 'png', data: B.logoBytes, transformation: { width: lw, height: lh }, altText: { title: 'Logo', description: (B.name || 'Company') + ' logo', name: 'Logo' } })] })); }
   const footLead = (B && B.footer ? B.footer + ' · ' : '') + 'Generated ' + stamp() + ' · Page ';
   const title = [
@@ -343,10 +343,10 @@ async function docConfidential() {
 /* =============================== EXCEL =============================== */
 function sessRowText(s) { return s.type === 'weekly' ? s.topWin : s.type === 'quarterly' ? (s.period || '') + ' ' + (s.gaps || '') : s.type === 'monthly' ? s.idpNotes : s.type === 'discovery' ? s.friction : s.topic; }
 async function xlsxEngineer(e) {
-  const wb = new XWorkbook(e.name + ' — Manager 360 record', e.name + ' · ' + CLS_SHARED);
+  const wb = new XWorkbook(e.name + ' — Manager360 record', e.name + ' · ' + CLS_SHARED);
   const sum = wb.sheet('Summary', { tab: BR.navy });
   sum.colsW([30, 80]);
-  sum.title(e.name + ' — Manager 360 record', (S.settings.teamName || '') + ' · generated ' + stamp() + ' · ' + CLS_SHARED, 2);
+  sum.title(e.name + ' — Manager360 record', (S.settings.teamName || '') + ' · generated ' + stamp() + ' · ' + CLS_SHARED, 2);
   sum.section('Profile');
   sum.kv([['Name', e.name], ['Alias / email', e.alias], ['Role title', e.title], ['Tier', tierName(e.tier)], ['Target tier', tierName(e.targetTier)], ['Joined the team', e.startDate, 'date'], ['Location / time zone', e.location], ['Shift / on-call', e.shift], ['Status', e.status, 'tone'], ['Primary areas', e.focus], ['Career aspiration', e.aspiration], ['Feedback preference', e.feedbackPref], ['Target review cycle', e.promoCycle], ['Promotion packet', e.packet, 'tone'], ['Evidence doc audited', e.evidenceAudit, 'date'], ['Core priorities', (e.priorities || []).filter(x => x.text).map(x => '• ' + x.text + (x.status ? ' (' + x.status + ')' : '')).join('\n')], ['Latest ' + (S.settings.pulseLabel || 'pulse').toLowerCase() + ' index', (pulseOf(e) || {}).score == null ? '' : pulseOf(e).score + ' / 100']]);
   const c = cadence(e);
@@ -414,10 +414,10 @@ async function xlsxEngineer(e) {
 }
 async function xlsxTeam() {
   const eng = activeEngineers();
-  const wb = new XWorkbook((S.settings.teamName || 'Team') + ' — Manager 360 workbook', (S.settings.teamName || '') + ' · ' + CLS_MGR);
+  const wb = new XWorkbook((S.settings.teamName || 'Team') + ' — Manager360 workbook', (S.settings.teamName || '') + ' · ' + CLS_MGR);
   const ov = wb.sheet('Overview', { tab: BR.navy }); ov.colsW([34, 60]);
   const day = lifeDay(); const ph = phaseFor(day);
-  ov.title((S.settings.teamName || 'Team') + ' — Manager 360 workbook', 'Generated ' + stamp() + ' · ' + CLS_MGR, 2);
+  ov.title((S.settings.teamName || 'Team') + ' — Manager360 workbook', 'Generated ' + stamp() + ' · ' + CLS_MGR, 2);
   ov.kv([['Manager', S.settings.managerName], ['Reports to', S.settings.myManager], ['Day 1', S.settings.day1, 'date'], ['Today', 'Day ' + day + ' · ' + ph.q + ' · ' + ph.name], ['Phase focus', ph.focus], ['Active engineers', String(eng.length)]]);
   let open = 0, od = 0; eng.forEach(e => openActions(e).forEach(x => { open++; if (x.a.due && x.a.due < todayISO()) od++; }));
   const d = scoreDistribution(curPeriod());
@@ -518,7 +518,7 @@ class Deck {
     footer = clip([B && B.footer, S.settings.orgName || (B && B.name), tx(footer)].filter(Boolean).join(' · '), 120);
     const p = new PptxGenJS();
     p.layout = 'LAYOUT_WIDE';
-    p.author = S.settings.managerName || APP_NAME; p.company = S.settings.teamName || ''; p.title = title; p.subject = 'Manager 360';
+    p.author = S.settings.managerName || APP_NAME; p.company = S.settings.teamName || ''; p.title = title; p.subject = 'Manager360';
     p.theme = { headFontFace: 'Segoe UI Semibold', bodyFontFace: 'Segoe UI' };
     if (this.tpl) p.defineSlideMaster({ title: 'M360_BODY', background: { color: 'FFFFFF' }, objects: [] });
     else p.defineSlideMaster({

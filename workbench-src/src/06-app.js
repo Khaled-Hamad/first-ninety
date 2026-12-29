@@ -67,7 +67,7 @@ async function onChangeAct(el) {
     if (!f) return;
     try {
       const data = JSON.parse(await f.text());
-      if (!data || !Array.isArray(data.engineers) || !data.settings) throw new Error('This file is not a Manager 360 backup.');
+      if (!data || !Array.isArray(data.engineers) || !data.settings) throw new Error('This file is not a Manager360 backup.');
       const ok = await choose('Restore this backup?', '<p>Backup saved ' + esc(fmtDateTime(data.meta && data.meta.updatedAt)) + ' with ' + data.engineers.length + ' engineers. It replaces the records currently in the workbench.</p>',
         [{ id: 'yes', label: 'Restore', primary: true }, { id: 'no', label: 'Cancel' }]);
       if (ok !== 'yes') return;
@@ -260,7 +260,7 @@ const ACTIONS = {
 /* ------------------------------ menus ------------------------------ */
 function menuItems(kind, d) {
   const e = d.eid;
-  if (kind === 'launcher') return [{ head: 'Manager 360' }].concat(NAV.concat(NAV_MORE, [{ v: 'exports', l: 'Save & export', i: 'save' }, { v: 'import', l: 'Import & templates', i: 'upload' }, { v: 'settings', l: 'Settings', i: 'gear' }, { v: 'guide', l: 'How it works', i: 'help' }])
+  if (kind === 'launcher') return [{ head: 'Manager360' }].concat(NAV.concat(NAV_MORE, [{ v: 'exports', l: 'Save & export', i: 'save' }, { v: 'import', l: 'Import & templates', i: 'upload' }, { v: 'settings', l: 'Settings', i: 'gear' }, { v: 'guide', l: 'How it works', i: 'help' }])
     .map(n => ({ l: n.l, i: n.i, a: 'data-act="nav" data-view="' + n.v + '"' })));
   if (kind === 'me') {
     const me = S.settings.managerName || '';

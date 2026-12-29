@@ -173,7 +173,7 @@ function suitebarHTML() {
   const n = UI.files.length;
   return '<button type="button" class="sb-btn sb-menu" data-act="nav-toggle" aria-label="Open the menu" title="Menu">' + icon('menu') + '</button>' +
     '<button type="button" class="sb-btn sb-waffle" data-act="menu" data-menu="launcher" aria-haspopup="true" aria-label="All screens" title="All screens">' + icon('waffle', 'fillic') + '</button>' +
-    '<button type="button" class="sb-app" data-act="nav" data-view="today" title="Go to Today"><span class="sb-name">Manager 360</span>' + (S.settings.teamName ? '<span class="sb-team">' + esc(S.settings.teamName) + '</span>' : '') + (S.meta.sample ? '<span class="sb-sample" title="Sample data — a fictional team">Sample</span>' : '') + '</button>' +
+    '<button type="button" class="sb-app" data-act="nav" data-view="today" title="Go to Today"><span class="sb-name">Manager360</span>' + (S.settings.teamName ? '<span class="sb-team">' + esc(S.settings.teamName) + '</span>' : '') + (S.meta.sample ? '<span class="sb-sample" title="Sample data — a fictional team">Sample</span>' : '') + '</button>' +
     '<div class="sb-mid"><button type="button" class="sb-search" data-act="finder" aria-label="Search" title="Search people, screens and actions">' + icon('search') + '<span class="tb-l">Search people, screens and actions</span><kbd>' + (ENV.mac ? '⌘K' : 'Ctrl K') + '</kbd></button></div>' +
     '<div class="sb-right">' +
     '<button type="button" id="save-status" class="save-status" data-act="save-now" role="status" title="Records save automatically. Click to save now (Ctrl+S)."></button>' +
@@ -370,7 +370,7 @@ function attentionItems() {
   return out.sort((a, b) => rank[a.tone] - rank[b.tone]);
 }
 function setupHTML() {
-  return '<section class="card setup"><div class="kicker">Get started</div><h2>Set up your Manager 360 workbench</h2>' +
+  return '<section class="card setup"><div class="kicker">Get started</div><h2>Set up your Manager360 workbench</h2>' +
     '<ol class="steps">' +
     '<li><b>Set Day 1, your team and your framework.</b> The 1-year cadence and every due date count from Day 1; the framework sets tiers, KPIs, questions and 360 dimensions (now: ' + esc(frameworkName(S.settings.framework)) + '). <button type="button" class="btn small" data-act="nav" data-view="settings">Open settings</button></li>' +
     '<li><b>Add your direct reports.</b> Import the team from an Excel template, or add people one at a time. <button type="button" class="btn small primary" data-act="nav" data-view="import">Import from Excel</button> <button type="button" class="btn small" data-act="eng-add">Add engineers</button></li>' +
@@ -758,7 +758,7 @@ VIEWS.settings = function () {
   const storeTxt = { idb: 'your First Ninety notebook, encrypted with your passphrase', ls: 'this browser (local storage)', memory: 'memory only — preview mode' }[Store.backend];
   const html = '<div class="settings-layout">' + toc + '<div class="settings-main">' +
     sec('org', 'Organisation & framework', 'Use the workbench in any organisation: pick a framework preset, then rename the words and the fiscal calendar to match yours.', fwCard + grid(orgFields)) +
-    sec('look', 'Appearance', 'Make Manager 360 feel like yours.', appearanceHTML()) +
+    sec('look', 'Appearance', 'Make Manager360 feel like yours.', appearanceHTML()) +
     sec('team', 'You and your team', '', grid(general)) +
     sec('skills', 'Skill matrix', 'Technical and functional skills rated 0–3. A skill is a single point of failure when fewer than ' + esc(st.spofMin) + ' engineers are at level ' + esc(st.spofLevel) + ' or above. Long lists are faster to import from Excel.', rowsHTML(skillsF, 'settings/skills', st.skills, null, {})) +
     sec('metrics', 'Scorecard metrics', 'Tier-calibrated targets: leave a tier blank to use the default target. Baseline 30 days before you launch scorecards.', rowsHTML(metricsF, 'settings/metrics', st.metrics, null, {})) +

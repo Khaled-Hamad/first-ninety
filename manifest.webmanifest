@@ -1,6 +1,6 @@
 {
-  "name": "Manager 360",
-  "short_name": "Manager 360",
+  "name": "Manager360",
+  "short_name": "Manager360",
   "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",

@@ -419,7 +419,7 @@ async function docxLeader(o) {
     }
   }
   ch.push(dH('How the numbers are worked out', 2));
-  ch.push(...dBullets(['Key-result progress runs from baseline to target, capped at 0–100%.', 'An objective is on track when its progress is no more than 10 points behind the share of the period gone; at risk up to 25 points behind.', 'A KPI is on track when its target is met and to watch when within 10% of it.', 'Team numbers come straight from the Manager 360 records on ' + stamp() + '.'], { size: 18, color: BR.slate }));
+  ch.push(...dBullets(['Key-result progress runs from baseline to target, capped at 0–100%.', 'An objective is on track when its progress is no more than 10 points behind the share of the period gone; at risk up to 25 points behind.', 'A KPI is on track when its target is met and to watch when within 10% of it.', 'Team numbers come straight from the Manager360 records on ' + stamp() + '.'], { size: 18, color: BR.slate }));
   return dDoc({ title: o.title, sub: 'Executive brief for ' + o.audL.l + ' · ' + o.period, cls: 'Leadership — internal', line: 'Prepared by ' + ([S.settings.managerName, S.settings.managerTitle].filter(Boolean).join(', ') || 'the team manager') + ' · ' + stamp() }, ch);
 }
 

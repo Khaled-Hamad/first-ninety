@@ -476,7 +476,7 @@ ACTIONS.present = () => {
 function presentDraw42() {
   const P = UI.present; const ov = document.getElementById('present'); if (!P || !ov) return;
   const s = P.slides[P.i]; const b = S.brand || {};
-  const logo = b.on && b.logo ? '<img class="pr-logo" src="' + esc(b.logo) + '" alt="">' : (s.k === 'cover' ? '<img class="pr-logo pr-logo-ic" src="' + M360_ICON + '" alt="Manager 360">' : '<img class="pr-logo" src="' + M360_LOGO_WIDE + '" alt="Manager 360">');
+  const logo = b.on && b.logo ? '<img class="pr-logo" src="' + esc(b.logo) + '" alt="">' : (s.k === 'cover' ? '<img class="pr-logo pr-logo-ic" src="' + M360_ICON + '" alt="Manager360">' : '<img class="pr-logo" src="' + M360_LOGO_WIDE + '" alt="Manager360">');
   ov.innerHTML = termify('<div class="pr-stage"><div class="pr-slide k-' + esc(s.k) + '">' + logo + (s.k !== 'cover' ? '<div class="pr-eb">' + esc(s.k) + ' · ' + esc(ldPeriod()) + '</div>' : '') + s.html + '</div>' +
     (P.notes ? '<div class="pr-notes"><b>Speaker notes</b><p>' + esc(s.say || '') + '</p></div>' : '') + '</div>' +
     '<div class="pr-ctl"><b>Present mode</b><span class="muted">Read-only · nothing can be edited</span><span class="pr-dots">' + P.slides.map((x, i) => '<button type="button" class="' + (i === P.i ? 'on' : '') + '" data-act="pr-go" data-i="' + i + '" aria-label="Slide ' + (i + 1) + '"></button>').join('') + '</span>' +

@@ -1,4 +1,4 @@
-import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=18";
+import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=19";
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -12,7 +12,7 @@ export function h(tag, props, ...kids) {
   for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c);
   return el;
 }
-// Manager 360's own icon set. It arrives with the app; this one is needed before that.
+// Manager360's own icon set. It arrives with the app; this one is needed before that.
 export const icons = { x: "M6 6l12 12M18 6L6 18" };
 const SVG = "http://www.w3.org/2000/svg";
 export function ic(name) {

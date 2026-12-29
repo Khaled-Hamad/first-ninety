@@ -1,4 +1,4 @@
-/* The front page: Manager 360's blue, at the size of a room instead of a toolbar. */
+/* The front page: Manager360's blue, at the size of a room instead of a toolbar. */
 @font-face { font-family: Commissioner; src: url(../fonts/commissioner.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
 :root { --blue: #0062d6; --deep: #0c3b5e; --ink: #12293d; --soft: #47596a; --mist: #ebf3fc; --line: #cfdeec; --leaf: #0b6a0b; --plum: #7a3b8f; --pad: clamp(20px, 5vw, 80px); color-scheme: light; }
 *, ::before, ::after { box-sizing: border-box; } ::selection { background: #ffd335; color: #12293d; }

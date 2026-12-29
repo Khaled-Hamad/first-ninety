@@ -1,7 +1,7 @@
 // Unlocking with Face ID, a fingerprint or the device PIN. Optional, and only for the device it was turned on for.
 // The device's passkey gives a secret that never leaves it unprompted. That secret seals the encryption key here.
 // The passphrase itself is not stored, and nothing about this goes to the cloud.
-import { vault } from "./vault.js?v=18";
+import { vault } from "./vault.js?v=19";
 const SLOT = "first-ninety.quick", DAYS = 30, enc = new TextEncoder();
 const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))), bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), rand = n => crypto.getRandomValues(new Uint8Array(n));
 const read = () => { try { return JSON.parse(localStorage.getItem(SLOT)); } catch { return null; } };
@@ -31,7 +31,7 @@ export const quick = {
       async go() {
         if (!cred) {
           cred = await navigator.credentials.create({ publicKey: {
-            rp: { name: "Manager 360" }, user: { id: rand(16), name: email || "Manager 360", displayName: "Manager 360" }, challenge: rand(32), pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
+            rp: { name: "Manager360" }, user: { id: rand(16), name: email || "Manager360", displayName: "Manager360" }, challenge: rand(32), pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
             authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "preferred", userVerification: "required" }, timeout: 60000, extensions: { prf: { eval: { first: salt } } } } });
           if (!cred.getClientExtensionResults().prf?.enabled) throw new Error("unsupported");
           secret = prfOf(cred); if (!secret) return false;

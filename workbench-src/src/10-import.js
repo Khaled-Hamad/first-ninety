@@ -743,7 +743,7 @@ function prepareSheets(sheets, fileName, forced) {
 
 /* ------------------------------ templates ------------------------------ */
 function templateBook(topics, mode) {
-  const wb = new XWorkbook(mode === 'current' ? 'Manager 360 — current data' : 'Manager 360 — import templates', [S.settings.teamName, mode === 'current' ? 'Current data ' + stamp() : 'Import template'].filter(Boolean).join(' · '));
+  const wb = new XWorkbook(mode === 'current' ? 'Manager360 — current data' : 'Manager360 — import templates', [S.settings.teamName, mode === 'current' ? 'Current data ' + stamp() : 'Import template'].filter(Boolean).join(' · '));
   const single = topics.length === 1;
   if (!single) readmeSheet(wb, topics, mode);
   topics.forEach(t => dataSheet(wb, t, mode));
@@ -764,7 +764,7 @@ function dataSheet(wb, t, mode) {
 function readmeSheet(wb, topics, mode) {
   const sh = wb.sheet(topics.length === 1 ? 'How to fill' : 'Read me', { tab: 'E8833A' });
   sh.colsW([24, 34, 11, 70]);
-  sh.title(mode === 'current' ? 'Manager 360 — current data for bulk editing' : 'Manager 360 — import templates', [S.settings.orgName, S.settings.teamName, frameworkName(S.settings.framework)].filter(Boolean).join(' · '), 4);
+  sh.title(mode === 'current' ? 'Manager360 — current data for bulk editing' : 'Manager360 — import templates', [S.settings.orgName, S.settings.teamName, frameworkName(S.settings.framework)].filter(Boolean).join(' · '), 4);
   sh.section('How to use');
   [
     mode === 'current' ? '1. These sheets hold what is in the workbench today. Edit, add or remove rows, then upload the file again.' : '1. Fill the sheets you need — you can delete the others. Keep the header row (row 1) as it is.',

@@ -1,8 +1,8 @@
 'use strict';
 /* =====================================================================
-   Manager 360 Workbench — core utilities, state, persistence, binding
+   Manager360 Workbench — core utilities, state, persistence, binding
    ===================================================================== */
-const APP_NAME = 'Manager 360 Workbench';
+const APP_NAME = 'Manager360 Workbench';
 const APP_VERSION = '4.3.1';
 const DATA_FILE = 'Manager360-data.json';
 const LS_KEY = 'manager360.workbench.state';
