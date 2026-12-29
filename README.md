@@ -17,6 +17,10 @@ The code is public. The notebook is not.
 
 What this doesn't cover: a weak passphrase, a compromised device or browser extension, someone using the app while it is unlocked, and files you export or copy out, which are not encrypted. A forgotten passphrase can't be recovered.
 
+### Unlocking with the device
+
+Optional, per device, off until turned on in **Account & privacy**. A passkey made on the device gives a secret (the WebAuthn PRF extension) after Face ID, a fingerprint or the device PIN. That secret seals the records' encryption key in this browser's storage. The passphrase isn't stored, and none of this is synced. The passphrase is asked for again every 30 days, on new devices, and after it changes. Every site under the same `github.io` address shares browser storage, so only publish pages there that you trust.
+
 ### Authenticator codes
 
 Sign-in can also ask for a six-digit code from an authenticator app. This needs Firebase Authentication with Identity Platform, with TOTP switched on. The upgrade can't be undone. In Cloud Shell, as the project's owner (replace `PROJECT`):
@@ -82,7 +86,7 @@ Answers are stored with their question, so changing the lists doesn't mix up old
 After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 7 to 8):
 
 ```sh
-sed -i 's/?v=12/?v=13/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v12/first-ninety-v13/' sw.js
+sed -i 's/?v=13/?v=14/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v13/first-ninety-v14/' sw.js
 ```
 
 Manager 360 is built from `workbench-src/`: run `npm install` there, then `python3 build.py`. `vendor/` holds Firebase's authentication library, bundled with esbuild.

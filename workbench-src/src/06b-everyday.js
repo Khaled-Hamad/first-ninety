@@ -24,6 +24,7 @@ async function openQuickLog(eid) {
   if (!activeEngineers().length) { toast('Add your team first — then you can log notes for each person.', 'info'); return; }
   const st = qlState();
   if (eid && engById(eid)) st.eid = eid;
+  st.touched = eid ? { who: true } : {};
   const shown = openModal({ title: 'Quick log', wide: true, body: qlHTML(), actions: [{ id: 'close', label: 'Close' }] });
   /* person already known: start typing straight away; otherwise open on the Who list */
   setTimeout(() => { const box = document.querySelector('.modal-wrap [data-ql-box]'); if (!box) return; const f = box.querySelector(qlState().eid ? '[data-ql="text"],[data-ql="situation"]' : 'select.ql-who'); if (f) f.focus(); }, 60);
@@ -32,16 +33,18 @@ async function openQuickLog(eid) {
 function qlSave(b) {
   const box = qlBox(b); if (!box) return;
   qlCapture(b);
-  const st = qlState();
-  const e = engById(box.getAttribute('data-eid') || st.eid);
+  const st = qlState(), read = qlRead(box);
+  const e = engById(box.getAttribute('data-eid') || read.eid);
   if (!e) { toast('Pick who it is about first.', 'bad'); const p = box.querySelector('.ql-who'); if (p) p.focus(); return; }
-  const d = st.draft; const kind = st.kind || 'note';
-  const v = Object.assign({}, d, { kind, text: String(d.text || '').trim() });
+  const d = st.draft; const kind = read.kind;
+  const v = Object.assign({}, d, { kind, text: read.text });
+  if (read.due) v.due = read.due; if (read.owner) v.owner = read.owner;
   if (kind === 'feedback') {
     ['situation', 'behavior', 'impact'].forEach(k => { v[k] = String(d[k] || '').trim(); });
     if (!v.situation && !v.behavior && !v.impact) { toast('Write the feedback first — at least what they did.', 'bad'); const f = box.querySelector('[data-ql="behavior"]'); if (f) f.focus(); return; }
   } else if (!v.text) { toast('Write something to log first.', 'bad'); const f = box.querySelector('[data-ql="text"]'); if (f) f.focus(); return; }
   if (!v.date) v.date = todayISO();
+  st.eid = e.id; st.touched = {};
   const where = applyQuickLog(e, v);
   touch();
   st.draft = { owner: d.owner, dir: d.dir, fkind: d.fkind, needsMe: d.needsMe, btype: d.btype, cat: kind === 'win' ? '' : d.cat };
@@ -77,7 +80,7 @@ function start1on1(eid, type) {
 }
 Object.assign(ACTIONS, {
   'ql-person': (b, d) => { qlCapture(b); const st = qlState(); st.eid = st.eid === d.id ? '' : d.id; qlRedraw(b, true); },
-  'ql-kind': (b, d) => { qlCapture(b); qlState().kind = d.k; qlRedraw(b, true); },
+  'ql-kind': (b, d) => { qlCapture(b); qlState().kind = d.k; qlTouch('kind'); qlRedraw(b, true); },
   'ql-save': b => qlSave(b),
   'ql-open': (b, d) => openQuickLog(d.eid || (UI.route.view === 'engineer' ? UI.route.id : '')),
   'start-1on1': (b, d) => start1on1(d.eid, d.type || 'weekly'),
@@ -91,7 +94,7 @@ Object.assign(ACTIONS, {
 CHANGE_ACTS['ql-who'] = async el => {
   qlCapture(el);
   const st = qlState();
-  if (el.value !== '__new') { st.eid = el.value; qlRedraw(el, !!el.value); return; }
+  if (el.value !== '__new') { st.eid = el.value; qlTouch('who'); qlRedraw(el, !!el.value); return; }
   el.value = st.eid || '';
   const modal = el.closest('.modal-wrap');
   if (modal) { const x = modal.querySelector('[data-modal="__close"]'); if (x) x.click(); }

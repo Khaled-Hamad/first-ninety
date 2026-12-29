@@ -105,7 +105,8 @@ const fnApi = {
   has: id => !S.meta.sample && !!engById(id),
   sample: () => !!S.meta.sample,
   status: () => renderSaveStatus(),
-  toast(msg, undo, kind) { const k = ++fnUndoN; if (undo) fnUndo[k] = undo; toast(msg, kind || 'ok', undo ? { duration: 7000, action: { label: 'Undo', act: 'fn-undo', data: { k } } } : {}); },
+  log: () => openQuickLog(''),
+  toast(msg, undo, kind, label) { const k = ++fnUndoN; if (undo) fnUndo[k] = undo; toast(msg, kind || 'ok', undo ? { duration: 7000, action: { label: label || 'Undo', act: 'fn-undo', data: { k } } } : {}); },
   hush() { $$('#toast-root .toast').forEach(t => t.remove()); },
   avatar(id, name, size) { const t = document.createElement('template'); t.innerHTML = '<span class="avatar ' + (size || '') + '" aria-hidden="true" style="background:' + avatarColor(id) + '">' + esc(initials(name)) + '</span>'; return t.content.firstChild; }
 };

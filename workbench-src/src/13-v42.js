@@ -318,9 +318,9 @@ function qlLineHTML42() {
   return '<section class="card ql-line" data-ql-box="1" data-eid=""><span class="ql-line-h">' + icon('note') + 'Quick log</span>' +
     '<select class="ql-who" data-act-change="qll-who" aria-label="Who">' + qlWhoOpts(eid, eng) + '</select>' +
     '<select class="qll-kind" aria-label="What kind">' + kinds.map(x => '<option value="' + x.id + '"' + (x.id === k ? ' selected' : '') + '>' + esc(tx(x.l)) + '</option>').join('') + '</select>' +
-    '<input type="text" data-ql="text" class="qll-text" value="' + esc((st.draft || {}).text || '') + '" placeholder="Type a note, win, action or blocker and press Enter" aria-label="What to log">' +
+    '<input type="text" data-ql="text" class="qll-text" value="' + esc((st.draft || {}).text || '') + '" placeholder="Mona: send the training link by Thursday" aria-label="What to log">' +
     '<button type="button" class="btn small" data-act="qll-save">' + icon('plus') + 'Log</button>' +
-    '<button type="button" class="btn small subtle" data-act="ql-open" title="Feedback (SBI), dates, owners and more — or press L">More options</button></section>';
+    '<button type="button" class="btn small subtle" data-act="ql-open" title="Feedback (SBI), dates, owners and more — or press L">More options</button><p class="ql-read" role="status"></p></section>';
 }
 VIEWS.today = function () {
   const eng = activeEngineers();
@@ -334,7 +334,7 @@ VIEWS.today = function () {
 };
 CHANGE_ACTS['qll-who'] = async el => {
   const st = qlState();
-  if (el.value !== '__new') { st.eid = el.value; const f = el.closest('.ql-line').querySelector('.qll-text'); if (f && el.value) f.focus(); return; }
+  if (el.value !== '__new') { st.eid = el.value; qlTouch('who'); const f = el.closest('.ql-line').querySelector('.qll-text'); if (f && el.value) f.focus(); return; }
   el.value = st.eid || '';
   const added = await addEngineers({ stay: true });
   if (added && added.length) st.eid = added[0].id;
@@ -345,7 +345,7 @@ Object.assign(ACTIONS, {
   'qll-save': b => {
     const box = b.closest('.ql-line'); if (!box) return;
     const st = qlState();
-    st.kind = box.querySelector('.qll-kind').value || 'note';
+    const was = box.querySelector('.qll-kind').value || 'note'; if (was !== (st.kind || 'note')) qlTouch('kind'); st.kind = was;
     st.eid = box.querySelector('.ql-who').value || st.eid;
     qlSave(b);
   }

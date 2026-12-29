@@ -1,7 +1,7 @@
 // Keeps an encrypted copy in the owner's own Firestore database. Only sealed text from vault.js passes through here.
-import { connect } from "../vendor/firebase-auth.js?v=12";
-import { FIREBASE } from "./config.js?v=12";
-import { vault } from "./vault.js?v=12";
+import { connect } from "../vendor/firebase-auth.js?v=13";
+import { FIREBASE } from "./config.js?v=13";
+import { vault } from "./vault.js?v=13";
 
 const DOCS = `projects/${FIREBASE.projectId}/databases/(default)/documents`, API = "https://firestore.googleapis.com/v1/";
 const LINK = "first-ninety.sync", PART = 700000;

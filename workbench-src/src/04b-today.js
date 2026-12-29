@@ -51,7 +51,7 @@ function qlHTML(o) {
   if (K.id === 'private') extra = qlSel('cat', 'Category', OPT.privCat, d.cat || 'Other');
   extra += '<label class="ql-f"><span>Date</span><input type="date" data-ql="date" value="' + esc(d.date || todayISO()) + '"></label>';
   return '<div class="ql' + (K.id === 'private' ? ' is-priv' : '') + '" data-ql-box' + (fixed ? ' data-eid="' + fixed + '"' : '') + '>' + people + kinds +
-    '<div class="ql-body">' + body + '</div>' +
+    '<div class="ql-body">' + body + '<p class="ql-read" role="status"></p></div>' +
     '<div class="ql-foot"><div class="ql-extra">' + extra + '</div>' +
     '<button type="button" class="btn primary ql-go" data-act="ql-save">' + icon('plus') + 'Log it</button></div>' +
     '<div class="ql-hint">' + icon(K.id === 'private' ? 'lock' : 'info') + '<span>' + esc(tx(K.hint)) + '<span class="kbd-hint"> · Enter saves' + (K.id === 'feedback' ? '' : ', Shift+Enter starts a new line') + '</span></span></div></div>';

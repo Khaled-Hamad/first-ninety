@@ -1,4 +1,4 @@
-import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=12";
+import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=13";
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -24,10 +24,10 @@ let team = null, timer;
 export const toaster = t => { team = t; };
 const toastEl = () => document.getElementById("toast");
 export function hideToast() { team?.hush(); clearTimeout(timer); const t = toastEl(); t.classList.remove("on"); t.replaceChildren(); }
-export function toast(text, undo) {
-  if (team) return team.toast(text, undo, text.startsWith("Couldn't") ? "bad" : "ok");
+export function toast(text, undo, label = "Undo") {
+  if (team) return team.toast(text, undo, text.startsWith("Couldn't") ? "bad" : "ok", label);
   const t = toastEl();
-  t.replaceChildren(h("span", {}, text), undo ? h("button", { onclick: () => { hideToast(); undo(); } }, "Undo") : "");
+  t.replaceChildren(h("span", {}, text), undo ? h("button", { onclick: () => { hideToast(); undo(); } }, label) : "");
   t.classList.add("on");
   clearTimeout(timer); timer = setTimeout(() => t.classList.remove("on"), undo ? 7000 : 3200);
 }

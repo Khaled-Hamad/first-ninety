@@ -64,7 +64,7 @@ function foldedSummary(T, rec) {
 
 /* ------------------------------ quick log ------------------------------ */
 const QL_KINDS = [
-  { id: 'note', l: 'Note', i: 'chat', ph: 'What did you notice, discuss or agree?', hint: 'Shared — lands in their 1:1 notes for today' },
+  { id: 'note', l: 'Note', i: 'chat', ph: 'What happened? Or type it all: Mona: send the link by Thursday', hint: 'Shared — lands in their 1:1 notes for today' },
   { id: 'win', l: 'Win', i: 'star', ph: 'What did they achieve? Add the result if you know it.', hint: 'Lands in their impact log — evidence for reviews and promotion' },
   { id: 'action', l: 'Action', i: 'check', ph: 'What needs to happen?', hint: 'Tracked as an open action until it is done' },
   { id: 'feedback', l: 'Feedback', i: 'people', ph: '', hint: 'Situation – Behavior – Impact, kept with today’s 1:1' },

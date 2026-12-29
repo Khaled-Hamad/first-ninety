@@ -59,6 +59,17 @@ export const vault = {
     const state = JSON.parse(await openBox(box, k));
     key = k; salt = s; return state;
   },
+  /* for unlocking with the device: the key itself, only after the passphrase was typed */
+  async bits(passphrase) {
+    const box = check(JSON.parse(localStorage.getItem(SLOT))), s = bytes(box.salt), raw = await crypto.subtle.importKey("raw", enc.encode(passphrase.normalize("NFC")), "PBKDF2", false, ["deriveBits"]);
+    const k = await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: s, iterations: ROUNDS }, raw, 256);
+    await openBox(box, await crypto.subtle.importKey("raw", k, "AES-GCM", false, ["decrypt"])); return { key: k, salt: box.salt };
+  },
+  async unlockWith(raw) {
+    const box = check(JSON.parse(localStorage.getItem(SLOT))), k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]), state = JSON.parse(await openBox(box, k));
+    key = k; salt = bytes(box.salt); return state;
+  },
+  saltIs(s) { try { return JSON.parse(localStorage.getItem(SLOT)).salt === s; } catch { return false; } },
   save(state) {
     if (!key) return Promise.resolve();
     // Writes run one after another so an older save can never land last.
@@ -78,7 +89,7 @@ export const vault = {
   put: rawSet, drop: rawDel, get: async k => (await rawGet(k)) || null,
   keys: async prefix => (await rawKeys()).filter(k => String(k).startsWith(prefix)),
   // Removes everything from this device. The copy in the cloud stays.
-  async forget() { await queue; localStorage.removeItem(SLOT); localStorage.removeItem(MARK); await tx("readwrite", s => s.clear()); },
+  async forget() { await queue; localStorage.removeItem("first-ninety.quick"); localStorage.removeItem(SLOT); localStorage.removeItem(MARK); await tx("readwrite", s => s.clear()); },
   /* used by the team records */
   async getItem(name) { const t = await rawGet(name); return t ? unpack(await openBox(JSON.parse(t), key)) : null; },
   async setItem(name, value) { if (!key) throw new Error("locked"); await rawSet(name, await seal(pack(value))); mark(); },
@@ -95,5 +106,5 @@ export const vault = {
     localStorage.setItem(SLOT, book); mark();
     key = k; salt = s; return { state, workbench: !!wb };
   },
-  async erase() { this.lock(); localStorage.removeItem(SLOT); await tx("readwrite", s => s.clear()); localStorage.removeItem(MARK); }
+  async erase() { this.lock(); localStorage.removeItem("first-ninety.quick"); localStorage.removeItem(SLOT); await tx("readwrite", s => s.clear()); localStorage.removeItem(MARK); }
 };
