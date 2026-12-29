@@ -73,6 +73,12 @@ export const vault = {
   async read(text) { const box = check(JSON.parse(text)); if (box.salt !== b64(salt)) throw new Error("other-passphrase"); return openBox(box, key); },
   raw: async name => name === "notebook" ? localStorage.getItem(SLOT) : (await rawGet(name)) || null,
   async setRaw(name, text) { check(JSON.parse(text)); if (name === "notebook") localStorage.setItem(SLOT, text); else { await rawSet(name, text); mark(); } },
+  /* small sealed extras: the last matched copies, and earlier versions */
+  seal: text => { if (!key) throw new Error("locked"); return seal(text); },
+  put: rawSet, drop: rawDel, get: async k => (await rawGet(k)) || null,
+  keys: async prefix => (await rawKeys()).filter(k => String(k).startsWith(prefix)),
+  // Removes everything from this device. The copy in the cloud stays.
+  async forget() { await queue; localStorage.removeItem(SLOT); localStorage.removeItem(MARK); await tx("readwrite", s => s.clear()); },
   /* used by the team records */
   async getItem(name) { const t = await rawGet(name); return t ? unpack(await openBox(JSON.parse(t), key)) : null; },
   async setItem(name, value) { if (!key) throw new Error("locked"); await rawSet(name, await seal(pack(value))); mark(); },
@@ -83,7 +89,9 @@ export const vault = {
     const o = JSON.parse(text), book = o.kind === "backup" ? o.notebook : text, wb = o.kind === "backup" ? o.workbench : null;
     const box = check(JSON.parse(book)), s = bytes(box.salt), k = await derive(passphrase, s), state = JSON.parse(await openBox(box, k));
     if (wb) await openBox(check(JSON.parse(wb)), k); // both must open before anything is replaced
-    await tx("readwrite", st => { st.clear(); if (wb) st.put(wb, "workbench"); });
+    // Earlier versions stay only if the restored records use the same passphrase.
+    const now = localStorage.getItem(SLOT), keepOld = now && JSON.parse(now).salt === box.salt, names = await rawKeys();
+    await tx("readwrite", st => { for (const n of names) if (!keepOld || !/^v(er|meta):/.test(n)) st.delete(n); if (wb) st.put(wb, "workbench"); });
     localStorage.setItem(SLOT, book); mark();
     key = k; salt = s; return { state, workbench: !!wb };
   },

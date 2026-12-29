@@ -1,5 +1,5 @@
-import { connect } from "../vendor/firebase-popup.js?v=6";
-import { FIREBASE } from "./config.js?v=6";
+import { connect } from "../vendor/firebase-popup.js?v=7";
+import { FIREBASE } from "./config.js?v=7";
 const signIn = connect(FIREBASE), go = document.getElementById("go"), err = document.getElementById("err");
 const WHY = {
   "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again.",
@@ -13,7 +13,7 @@ const WHY = {
 try { const t = JSON.parse(localStorage.getItem("manager360.ui") || "{}").theme; if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch { /* default theme */ }
 go.addEventListener("click", async () => {
   err.textContent = ""; go.disabled = true; go.textContent = "Waiting for Google…";
-  try { await signIn(); location.replace("./"); }
+  try { await signIn(); location.replace("app.html"); }
   catch (e) { err.textContent = WHY[e.code] || `Sign-in didn't work (${e.code || "unknown reason"}). Try again.`; go.disabled = false; go.textContent = "Sign in with Google"; }
 });
 go.focus();

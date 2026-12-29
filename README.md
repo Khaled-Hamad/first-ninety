@@ -19,6 +19,14 @@ What this doesn't cover: a weak passphrase, a compromised device or browser exte
 
 **Never commit a backup or an export.** Real people's records may also be covered by your employer's rules, so check those first.
 
+## Sync, versions and the front page
+
+- `index.html` is the public front page. The app itself is `app.html`; people who already use it on a device go straight there. Add `?home` to see the front page anyway.
+- `js/cloud.js` syncs by itself, and looks for changes from other devices twice a minute while the app is on screen.
+- `js/merge3.js` combines the cloud and this device when both changed. It compares each with the last copy they agreed on, and asks only when the same detail was changed differently in both places.
+- `js/history.js` keeps earlier versions, sealed like everything else, in the cloud and on the device: about one an hour, thinned to daily for a month and weekly for half a year. Named versions stay.
+- Each device can keep records in the cloud and locally, in the cloud only (removed at lock), or locally only (sync paused).
+
 ## How it fits together
 
 Manager 360 (`workbench/`) draws the whole app. The first-90-days screens (`js/`) are built next to the decrypted notes and placed inside it as ordinary Manager 360 screens, using its colours, controls and themes. `js/merge.js` keeps both in step:
@@ -45,10 +53,10 @@ Then open http://localhost:8000.
 
 Answers are stored with their question, so changing the lists doesn't mix up old notes.
 
-After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 6 to 7):
+After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 7 to 8):
 
 ```sh
-sed -i 's/?v=6/?v=7/g' index.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v6/first-ninety-v7/' sw.js
+sed -i 's/?v=7/?v=8/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v7/first-ninety-v8/' sw.js
 ```
 
 Manager 360 is built from `workbench-src/`: run `npm install` there, then `python3 build.py`. `vendor/` holds Firebase's authentication library, bundled with esbuild.
@@ -63,4 +71,4 @@ Every gesture also has a button, and the reduced motion setting is respected.
 
 ## Licences
 
-Manager 360: MIT (`workbench-src/LICENSE`). JSZip, PptxGenJS and docx: MIT. Firebase JS SDK: Apache 2.0.
+The front page's typeface is Commissioner, under the SIL Open Font License (`fonts/OFL.txt`). Manager 360: MIT (`workbench-src/LICENSE`). JSZip, PptxGenJS and docx: MIT. Firebase JS SDK: Apache 2.0.

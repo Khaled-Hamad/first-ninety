@@ -18,8 +18,8 @@ for name, path in {"jszip.js": "jszip/dist/jszip.min.js", "pptxgen.js": "pptxgen
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark">
 <title>Manager 360</title>
-<link rel="stylesheet" href="app.css?v=6">
-<link rel="stylesheet" href="../css/app.css?v=6">
+<link rel="stylesheet" href="app.css?v=7">
+<link rel="stylesheet" href="../css/app.css?v=7">
 </head>
 <body>
 <div class="app" id="app">
@@ -36,10 +36,10 @@ for name, path in {"jszip.js": "jszip/dist/jszip.min.js", "pptxgen.js": "pptxgen
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite"></div>
 <div class="progress" id="progress" hidden><div class="spinner"></div><span>Working\u2026</span></div>
-<script src="jszip.js?v=6"></script>
-<script src="pptxgen.js?v=6"></script>
-<script src="docx.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="jszip.js?v=7"></script>
+<script src="pptxgen.js?v=7"></script>
+<script src="docx.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>
 """, encoding="utf-8")

@@ -8,7 +8,7 @@ let FN = null; /* the app around this window */
 async function initStorage() {
   await null; /* the rest of this file runs first */
   try { FN = window.parent !== window && window.parent.firstNinetyBridge; } catch (e) { FN = null; }
-  if (!FN) { location.replace('../'); return new Promise(() => {}); }
+  if (!FN) { location.replace('../app.html'); return new Promise(() => {}); }
   ENV.embedded = false;
   IDB.get = k => FN.get(k);
   IDB.set = (k, v) => k === 'dirHandle' ? Promise.resolve(true) : FN.set(k, v);
@@ -31,6 +31,13 @@ const FN_NAV = [
   { v: 'nb-say', l: 'What to say', i: 'spark' }
 ];
 const FN_ACCOUNT = { v: 'nb-account', l: 'Account & privacy', i: 'lock' };
+const FN_SYNC = { v: 'nb-sync', l: 'Sync & versions', i: 'history' };
+Object.assign(ICONS, {
+  history: 'M3 12a9 9 0 1 0 3-6.7M3 4v4.5h4.5M12 7.5V12l3 2',
+  cloud: 'M7 18.5h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.7 4.45 4.45 0 0 0 7 18.5z',
+  monitor: 'M4 5h16v11H4zM9 20h6M12 16v4',
+  swap: 'M7 4 3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 20M20.5 16.5H7'
+});
 const fnParts = r => [r.id, r.tab, r.sel].filter(Boolean);
 function fnMount(sel, v) {
   const box = $(sel); if (!box) return;
@@ -42,7 +49,7 @@ function fnMount(sel, v) {
   }
   if (v.ready) v.ready();
 }
-['plan', 'people', 'person', 'promises', 'prepare', 'agendas', 'meeting', 'say', 'account'].forEach(k => {
+['plan', 'people', 'person', 'promises', 'prepare', 'agendas', 'meeting', 'say', 'account', 'sync'].forEach(k => {
   VIEWS['nb-' + k] = () => {
     const v = FN.screen(k, fnParts(UI.route));
     if (!v) { UI.route = { view: 'today' }; return VIEWS.today(); }
@@ -89,6 +96,8 @@ const fnApi = {
   open(path) { const r = fnRoute(path); if (fnPath(r) !== fnPath(UI.route) || r.sel) go(r.view, r); else render(); },
   /* another device saved newer records */
   async reload() { const d = await loadStoredState(); if (d) S = migrate(d); fnApi.refresh(); },
+  /* combined records, or an earlier version */
+  async put(v) { S = migrate(structuredClone(v)); await _saveFn(); fnApi.refresh(); },
   has: id => !S.meta.sample && !!engById(id),
   sample: () => !!S.meta.sample,
   status: () => renderSaveStatus(),
@@ -132,18 +141,18 @@ sidebarHTML = function () {
 ACTIONS['fn-fold'] = () => { PREFS.navFirstFold = !PREFS.navFirstFold; savePrefs(); fnShell(); };
 const _suitebarFn = suitebarHTML;
 suitebarHTML = function () {
-  return _suitebarFn().replace('<button type="button" class="sb-btn sb-me"', '<button type="button" class="sb-btn sb-lock" data-act="fn-lock" aria-label="Lock" title="Lock — your passphrase opens it again">' + icon('lock') + '</button><button type="button" class="sb-btn sb-me"');
+  return _suitebarFn().replace('data-act="save-now" role="status"', 'data-act="nav" data-view="nb-sync" role="status"').replace('<button type="button" class="sb-btn sb-me"', '<button type="button" class="sb-btn sb-lock" data-act="fn-lock" aria-label="Lock" title="Lock — your passphrase opens it again">' + icon('lock') + '</button><button type="button" class="sb-btn sb-me"');
 };
 const _menuFn = menuItems;
 menuItems = function (kind, d) {
   const list = _menuFn(kind, d), as = n => ({ l: n.l, i: n.i, a: 'data-act="nav" data-view="' + n.v + '"' });
-  if (kind === 'launcher') return list.concat(FN_NAV.map(as), [as(FN_ACCOUNT)]);
-  if (kind === 'me') return list.concat([{ sep: true }, as(FN_ACCOUNT), { l: 'Lock', i: 'lock', a: 'data-act="fn-lock"' }]);
+  if (kind === 'launcher') return list.concat(FN_NAV.map(as), [as(FN_SYNC), as(FN_ACCOUNT)]);
+  if (kind === 'me') return list.concat([{ sep: true }, as(FN_SYNC), as(FN_ACCOUNT), { l: 'Lock', i: 'lock', a: 'data-act="fn-lock"' }]);
   return list;
 };
 const _finderFn = finderItems;
 finderItems = function () {
-  return _finderFn().concat(FN_NAV.concat([FN_ACCOUNT]).map(n => ({ l: n.l, d: { act: 'nav', view: n.v }, i: n.i, hint: 'Screen', base: true })), [{ l: 'Lock', d: { act: 'fn-lock' }, i: 'lock', hint: 'Action' }]);
+  return _finderFn().concat(FN_NAV.concat([FN_SYNC, FN_ACCOUNT]).map(n => ({ l: n.l, d: { act: 'nav', view: n.v }, i: n.i, hint: 'Screen', base: true })), [{ l: 'Lock', d: { act: 'fn-lock' }, i: 'lock', hint: 'Action' }]);
 };
 ACTIONS['fn-lock'] = () => FN.lock();
 ACTIONS['fn-next'] = () => FN.openNext();
@@ -153,7 +162,7 @@ const _statusFn = renderSaveStatus;
 renderSaveStatus = function () {
   _statusFn(); const el = $('#save-status'), s = FN && FN.status(); if (!el || !s || !s.text || Store.error || Store.saving || Store.pending) return;
   el.className = 'save-status ' + ({ ok: 'good', bad: 'bad' }[s.kind] || 'watch'); el.textContent = s.text;
-  el.title = 'Encrypted, then saved on this device and in your account. Click to save now (Ctrl+S).';
+  el.title = 'Encrypted, then saved on this device and in your account. Click for sync and versions.';
 };
 const _settingsFn = VIEWS.settings;
 VIEWS.settings = function () {
@@ -187,6 +196,7 @@ ACTIONS['start-own'] = async () => {
 };
 ACTIONS['load-sample'] = async (b, d) => {
   if (!S.meta.sample && S.engineers.length && !await confirmDanger('Replace your team records with the sample team?', 'Skills, scorecards, reviews, leave and exports are replaced for good. Your first 90 days keep their people, 1:1s and promises. Save a backup first.', 'Load sample')) return;
+  if (!S.meta.sample && S.engineers.length) await FN.keep('sample');
   S = _sampleFn(d && d.big ? { big: Number(d.big) } : null); touch(); go('today');
 };
 ACTIONS.backup = () => FN.backup();

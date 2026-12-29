@@ -1,25 +1,28 @@
-import { vault } from "./vault.js?v=6";
-import { h, ic, icons, toast, hideToast, toaster, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=6";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=6";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=6";
-import { cloud, status } from "./cloud.js?v=6";
-import { prepKit, emptyPrep } from "./prep.js?v=6";
-import { merge } from "./merge.js?v=6";
+import { vault } from "./vault.js?v=7";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=7";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=7";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=7";
+import { cloud, status } from "./cloud.js?v=7";
+import { prepKit, emptyPrep } from "./prep.js?v=7";
+import { merge } from "./merge.js?v=7";
+import { merge3, graft, describe, show, same } from "./merge3.js?v=7";
+import { history as versions } from "./history.js?v=7";
 
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
 let idle = null;         // auto-lock
 let saveTimer = null;
+let last = null;         // the records as last saved or received, to combine two open tabs
 
 /* ---------- saving ---------- */
 function save(later) {
   clearTimeout(saveTimer);
-  const go = () => { saveTimer = null; if (!S) return; blend("notebook"); return vault.save(S).then(() => cloud.changed("notebook")).catch(() => toast("Couldn't save. This browser's storage is full or blocked.")); };
+  const go = () => { saveTimer = null; if (!S) return; blend("notebook"); last = JSON.stringify(S); return vault.save(S).then(() => cloud.changed("notebook")).catch(() => toast("Couldn't save. This browser's storage is full or blocked.")); };
   if (later) saveTimer = setTimeout(go, 400); else return go();
 }
 // Forget everything readable: the notes, the key, and the team records' window.
 function shut() {
-  S = null; vault.lock(); clearInterval(tick); clearTimeout(idle); clearTimeout(saveTimer); saveTimer = null; cloud.idle();
+  S = null; last = null; vault.lock(); clearInterval(tick); clearTimeout(idle); clearTimeout(saveTimer); saveTimer = null; cloud.idle();
   delete window.firstNinetyBridge; dropFrame(); document.body.classList.remove("in-m360");
   document.querySelectorAll("dialog").forEach(d => d.close());
 }
@@ -33,7 +36,10 @@ async function lock(message) {
     await vault.settled();
     if (cloud.pending()) await Promise.race([cloud.sync(), new Promise(ok => setTimeout(ok, 4000))]);
   } finally { locking = false; }
-  shut(); gate(message);
+  shut();
+  // On a shared computer nothing stays behind, once the cloud has it all.
+  if (cloud.place() === "cloud" && status.kind === "ok" && !cloud.pending()) { await vault.forget(); cloud.unlink(); return start(message); }
+  gate(cloud.place() === "cloud" ? "Some changes haven't reached the cloud yet, so this device keeps its encrypted copy until they do." : message);
 }
 function touch() {
   if (!S) return;
@@ -47,9 +53,25 @@ addEventListener("pagehide", () => { if (S && saveTimer) save(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && S && saveTimer) save(); });
 addEventListener("storage", e => {
   if (!S) return;
-  if (e.key === vault.slot) { shut(); gate("Your notes changed in another tab. Unlock again to see the latest."); } // never overwrite the newer copy
+  if (e.key === vault.slot) fromTab(e.newValue);
   else if (e.key === vault.mark && frame) { team ? team.reload() : (dropFrame(), openTeam()); }
 });
+
+// Another tab saved. Take its changes in, together with anything typed here in the meantime.
+async function fromTab(text) {
+  let next;
+  try { next = JSON.parse(await vault.read(text)); } catch { shut(); return gate("Your records changed in another tab. Unlock again to see the latest."); }
+  if (!S) return;
+  const r = merge3(JSON.parse(last || "null"), S, next); take(r.value); last = JSON.stringify(next);
+  if (!same(S, next)) save(true); quiet();
+}
+// Puts newer records in place without disturbing a meeting that is open.
+function take(next) { S = S ? graft(S, upgrade(next)) : upgrade(next); tidy(); last = JSON.stringify(S); }
+// Two devices can each open the same agenda. Keep the one with notes in it.
+function tidy() {
+  const open = S.sessions.filter(x => !x.done), key = x => [x.track, x.pid || "", x.tpl].join();
+  S.sessions = S.sessions.filter(x => x.done || begun(x) || !open.some(y => y !== x && key(y) === key(x) && (begun(y) || y.id < x.id)));
+}
 
 /* ---------- signing in ---------- */
 const root = document.getElementById("app");
@@ -57,24 +79,29 @@ function plate(...body) {
   hideToast(); document.title = "Manager 360"; document.body.classList.remove("open");
   root.replaceChildren(h("main", { class: "card gate" }, h("div", { class: "gate-brand" }, h("img", { src: "img/icon-192.png", alt: "", width: 40, height: 40 }), h("span", {}, "Manager 360")), body));
 }
-async function start() {
+async function start(message) {
   plate(h("p", { class: "muted", role: "status" }, "Opening…"));
   let user = null;
   try { user = await cloud.user(); } catch { /* treated as signed out */ }
   if (!user) return plate(h("h1", {}, "Sign in"),
     h("p", {}, "Your team records, 1:1s and first 90 days. Private to its owner."),
     vault.exists() && h("p", {}, "Your records are still on this device. Sign in to open them."),
-    h("div", { class: "gate-foot" }, h("a", { class: "btn primary", href: "signin.html" }, "Sign in with Google")));
+    h("div", { class: "gate-foot" }, h("a", { class: "btn primary", href: "signin.html" }, "Sign in with Google")), about());
+  if (cloud.place() === "cloud") { // the download waits for the passphrase, so a locked device holds nothing
+    if (vault.exists() && !cloud.pending()) { await vault.forget(); cloud.unlink(); }
+    return gate(typeof message === "string" ? message : null);
+  }
   const found = await cloud.preflight();
   if (found === "denied") return plate(h("h1", {}, "This account can't open Manager 360"), h("p", {}, `You're signed in as ${cloud.email()}. Only the owner's Google account has access.`), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: async () => { await cloud.signOut(); location.href = "signin.html"; } }, "Use another account")));
   if (found === "signed-out") { await cloud.signOut(); return start(); }
-  if (!vault.exists() && found !== "empty") return plate(h("h1", {}, "Couldn't reach your records"), h("p", {}, "This device doesn't have a copy yet, so it needs a connection the first time."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: start }, "Try again")));
-  gate();
+  if (!vault.exists() && found !== "empty" && found !== "ok") return plate(h("h1", {}, "Couldn't reach your records"), h("p", {}, "This device doesn't have a copy yet, so it needs a connection the first time."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => start() }, "Try again")));
+  gate(typeof message === "string" ? message : null);
 }
+const about = () => h("p", { class: "aside" }, h("a", { href: "./?home" }, "About Manager 360"));
 
 /* ---------- lock screen ---------- */
 function gate(message) {
-  plate(vault.exists() ? unlockForm(message) : setupForm()); // also clears toasts: an undo button must not outlive the unlocked app
+  plate(vault.exists() || cloud.place() === "cloud" ? unlockForm(message) : setupForm()); // also clears toasts: an undo button must not outlive the unlocked app
   root.querySelector("input")?.focus();
 }
 const pass = (auto, extra) => h("input", { type: "password", required: true, autocomplete: auto, ...extra });
@@ -103,15 +130,22 @@ function unlockForm(message) {
   const a = pass("current-password"), err = h("p", { class: "error", role: "alert" }), btn = h("button", { class: "btn primary" }, "Unlock");
   return h("form", { onsubmit: async e => {
     e.preventDefault(); btn.disabled = true; btn.textContent = "Unlocking…"; err.textContent = "";
+    const fetched = !vault.exists();
+    if (fetched) {
+      const found = await cloud.preflight();
+      if (found === "signed-out") { await cloud.signOut(); return start(); }
+      if (found === "empty") { cloud.setPlace("both"); return gate(); }
+      if (!vault.exists()) { btn.disabled = false; btn.textContent = "Unlock"; return void (err.textContent = "The cloud couldn't be reached. This device keeps no copy, so it needs a connection."); }
+    }
     try { S = await vault.unlock(a.value); enter(); }
-    catch { btn.disabled = false; btn.textContent = "Unlock"; err.textContent = "That passphrase isn't right."; a.select(); }
+    catch { if (fetched) { await vault.forget(); cloud.unlink(); } btn.disabled = false; btn.textContent = "Unlock"; err.textContent = "That passphrase isn't right."; a.select(); }
   } },
     h("h1", {}, "Manager 360 is locked"), message && h("p", {}, message),
     field("Passphrase", a), err, h("div", { class: "gate-foot" }, btn),
     h("p", { class: "aside" }, "Forgot it? Your records can't be recovered, but you can ",
       h("button", { type: "button", class: "link-btn", onclick: restoreDialog }, "restore a backup"), " or ",
       h("button", { type: "button", class: "link-btn", onclick: eraseDialog }, "erase and start again"), "."),
-    h("p", { class: "aside" }, `Signed in as ${cloud.email()}. `, h("button", { type: "button", class: "link-btn", onclick: signOut }, "Sign out")));
+    h("p", { class: "aside" }, `Signed in as ${cloud.email()}. `, h("button", { type: "button", class: "link-btn", onclick: signOut }, "Sign out")), about());
 }
 function restoreDialog() {
   const file = h("input", { type: "file", accept: ".json,application/json", required: true }), p = pass("current-password"), err = h("p", { class: "error", role: "alert" });
@@ -133,8 +167,8 @@ function eraseDialog() {
     label: "Erase everything", danger: true, submit: async close => {
       if (t.value.trim() !== "ERASE") return void (err.textContent = "Type ERASE in capital letters.");
       err.textContent = "";
-      try { await cloud.wipe(); } catch { return void (err.textContent = "Your account couldn't be reached, so nothing was erased. Check your connection and try again."); }
-      await vault.settled(); shut(); await vault.erase(); gate();
+      try { await versions.wipe(); await cloud.wipe(); } catch { return void (err.textContent = "Your account couldn't be reached, so nothing was erased. Check your connection and try again."); }
+      await vault.settled(); shut(); await vault.erase(); cloud.setPlace("both"); gate();
     } });
 }
 
@@ -205,33 +239,78 @@ function upgrade(st) {
 const question = (x, key) => MEETINGS[x.tpl].segs.flatMap((_, i) => asks(x, i)).find(([k]) => k === key)?.[1];
 const prep = prepKit({ S: () => S, save: l => save(l), refresh: () => refresh(), go: p => go(p), day: () => dayOf(today()), question, newSession, setDate: (n, d) => { S.dates[trackKey(n.track, n.pid)] = d; save(); } });
 
-/* ---------- two devices ---------- */
+/* ---------- the cloud and this device ---------- */
+const when = at => { const d = new Date(at), day = nice(iso(d)); return `${day === "Today" ? "today" : day === "Yesterday" ? "yesterday" : day}, ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`; };
+const all = () => ({ notebook: S, workbench: team?.state() });
+function otherPass(name, text) {
+  return vault.setRaw(name, text).then(() => { shut(); gate("The passphrase was changed on another device. Unlock with the new one."); throw Object.assign(new Error(), { kind: "other-passphrase" }); });
+}
 cloud.hook({
   isOpen: () => !!S,
-  onStatus: () => team?.status(),
+  onStatus: () => { team?.status(); syncNote?.(); },
+  // The cloud has newer records and nothing changed here.
   async onRemote(name, text) {
     if (name === "notebook") {
       if (saveTimer) { await save(); throw Object.assign(new Error(), { kind: "changed" }); }
-      let next;
-      try { next = JSON.parse(await vault.read(text)); }
-      catch { await vault.setRaw(name, text); shut(); gate("The passphrase was changed on another device. Unlock with the new one."); throw Object.assign(new Error(), { kind: "other-passphrase" }); }
-      await vault.setRaw(name, text); S = upgrade(next); quiet();
+      let next; try { next = JSON.parse(await vault.read(text)); } catch { return otherPass(name, text); }
+      await vault.setRaw(name, text); take(next); quiet();
     } else {
       if (team?.pending()) { await team.save(); throw Object.assign(new Error(), { kind: "changed" }); }
       await vault.read(text); await vault.setRaw(name, text); if (team) await team.reload(); else { dropFrame(); openTeam(); }
     }
   },
   onIdle: () => { if (S && blend("cloud")?.book) { save(true); quiet(); } },
-  onConflict: (name, h0) => new Promise(done => {
-    const at = new Date(h0.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
-    const sel = h("select", {}, h("option", { value: "theirs" }, `The copy saved on ${h0.device}, ${at}`), h("option", { value: "mine" }, "The copy on this device"));
-    let picked = null;
-    dialog("Two versions of your records", [h("p", {}, "Your notes or team records changed on two devices before they could sync. Choose the version to keep. The other is saved to your downloads as an encrypted file."), field("Keep", sel)], { label: "Keep this version", submit: close => { picked = sel.value; close(); } }).addEventListener("close", () => done(picked));
-  }),
-  onLosing: (name, text) => saveFile(name === "notebook" ? text : JSON.stringify({ app: "first-ninety", kind: "backup", notebook: localStorage.getItem(vault.slot), workbench: text }), `first-ninety-backup-other-version-${today()}.json`)
+  onSaved: () => { if (S && team && !team.sample() && versions.due()) versions.add(all(), "auto").catch(() => {}); },
+  // Both changed. Combine them, and ask only about details that were changed differently in each place.
+  async onDiffer(name, { theirs, h: head, round, base, both }) {
+    // The team records are stored as text inside the sealed box, so they unwrap twice.
+    const open = async text => { const v = JSON.parse(await vault.read(text)); return typeof v === "string" ? JSON.parse(v) : v; };
+    let cloudState; try { cloudState = await open(theirs); } catch { return otherPass(name, theirs); }
+    const from = base ? await open(base).catch(() => null) : null;
+    if (name === "workbench") for (let i = 0; !team && i < 100; i++) await new Promise(ok => setTimeout(ok, 100));
+    if (!S || (name === "workbench" && !team)) return null;
+    const mine = () => name === "notebook" ? S : team.state(), put = async v => {
+      if (name === "notebook") { clearTimeout(saveTimer); saveTimer = null; take(v); await vault.save(S); quiet(); } else await team.put(v);
+    };
+    round.picks ||= new Map();
+    const id = (m, c) => JSON.stringify([m, c]), known = (path, m, c) => round.picks.get(id(m, c));
+    if (round.whole === "theirs") return "theirs";
+    if (round.whole === "mine") return "mine";
+    const r = merge3(from, mine(), cloudState, known), ask = r.clashes.filter(c => !round.picks.has(id(c.mine, c.theirs)));
+    if (ask.length || (S.ask === "always" && !round.agreed)) {
+      const got = await differDialog(ask, head, mine()); if (!got || !S) return null;
+      if (got.whole) {
+        const cloudAll = {}; for (const [k, text] of Object.entries(await both())) cloudAll[k] = await open(text);
+        await versions.add(got.whole === "mine" ? cloudAll : all(), "replaced"); round.whole = got.whole; await team?.save(); await vault.save(S); toast(`Kept ${got.whole === "mine" ? "this device's version" : "the cloud version"}. The other is in Versions.`); return got.whole;
+      }
+      round.agreed = true; ask.forEach((c, i) => round.picks.set(id(c.mine, c.theirs), got.picks[i]));
+    }
+    await put(merge3(from, mine(), cloudState, known).value);
+    if (!round.told) { round.told = true; toast(`Combined with changes from ${head.device === cloud.device() ? "another " + head.device : head.device}`); }
+    return "mine"; // the combined copy is on this device now, so it goes up
+  }
 });
+function differDialog(clashes, head, mine) {
+  return new Promise(done => {
+    let got = null;
+    const cloudName = `Cloud, saved from ${head.device} ${when(head.at)}`, many = clashes.length > 12, picks = clashes.map(() => "theirs");
+    const pick = (i, side, v, label) => h("label", { class: "side-pick" }, h("input", { type: "radio", name: "c" + i, value: side, checked: picks[i] === side, onchange: () => { picks[i] = side; } }), h("span", {}, h("b", {}, label), h("span", { dir: "auto" }, clip(/^\d{4}-\d\d-\d\d$/.test(v) ? parse(v).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : show(v)))));
+    const clip = s => s.length > 220 ? s.slice(0, 220) + "…" : s;
+    const list = h("div", { class: "clashes" }, many ? h("p", {}, `${clashes.length} details were changed in both places. For those, keep:`, h("select", { "aria-label": "Which to keep", onchange: e => picks.fill(e.target.value) }, h("option", { value: "theirs" }, "The cloud's"), h("option", { value: "mine" }, "This device's")))
+      : clashes.map((c, i) => { const d = describe(mine, c.path); return h("fieldset", {}, h("legend", { dir: "auto" }, [d.who, d.what].filter(Boolean).join(": ")), pick(i, "theirs", c.theirs, "Cloud"), pick(i, "mine", c.mine, "This device")); }));
+    const way = (value, title, text, more) => h("div", { class: "way" }, h("label", {}, h("input", { type: "radio", name: "way", value, checked: value === "both", onchange: () => { list.inert = value !== "both"; list.classList.toggle("off", value !== "both"); } }), h("span", {}, h("b", {}, title), h("span", {}, text))), more);
+    const body = h("div", { class: "ways", role: "radiogroup", "aria-label": "What to keep" },
+      way("both", "Combine both", clashes.length ? `Keeps every change. ${clashes.length === 1 ? "One detail was" : `${clashes.length} details were`} changed in both places, so choose:` : "Keeps every change from both. Nothing was changed twice.", clashes.length ? list : null),
+      way("theirs", "Keep the cloud version", cloudName),
+      way("mine", "Keep this device's version", `${cloud.device()}, with changes the cloud doesn't have yet`));
+    dialog("The cloud and this device are different", [h("p", {}, "Both changed before they could sync. Whatever you don't keep stays in Versions, so you can go back."), body], { label: "Continue", submit: close => {
+      const w = body.querySelector("[name=way]:checked").value; got = w === "both" ? { picks } : { whole: w }; close();
+    } }).addEventListener("close", () => done(got));
+  });
+}
 addEventListener("online", () => S && cloud.sync());
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S) cloud.sync(); });
+setInterval(() => { if (S && !document.hidden && !document.querySelector("dialog[open]")) cloud.look(); }, 30000);
 
 /* ---------- the Manager 360 window ---------- */
 // It draws the whole app. The 90-day screens below are built here, next to the decrypted notes, and placed inside it.
@@ -239,7 +318,7 @@ let frame = null, team = null, opening = false;
 const W = () => frame?.contentWindow || window;
 function dropFrame() { team = null; toaster(null); document.body.classList.remove("open"); frame?.remove(); frame = null; }
 // "#promises" is the screen "nb-promises", "#m360/reports" is the screen "reports".
-const OLD = { today: "nb-plan", settings: "nb-account", more: "today" }, SCREENS = ["plan", "people", "person", "promises", "prepare", "agendas", "meeting", "say", "account"];
+const OLD = { today: "nb-plan", settings: "nb-account", more: "today" }, SCREENS = ["plan", "people", "person", "promises", "prepare", "agendas", "meeting", "say", "account", "sync"];
 function pathOf(hash) {
   const [v, ...rest] = hash.replace(/^#/, "").split("/"), eid = v === "person" && person(rest[0])?.eid;
   if (eid && team?.has(eid)) return `engineer/${eid}/first90`;
@@ -271,9 +350,10 @@ function openTeam() {
       document.title = title; const to = hashOf(path); if (location.hash === to) return;
       history[opening || !location.hash ? "replaceState" : "pushState"](null, "", to);
     },
+    keep: why => versions.add(all(), why).catch(() => {}),
     rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=6", title: "Manager 360" }); document.body.append(frame);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=7", title: "Manager 360" }); document.body.append(frame);
   const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager 360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
 // Same theme and accent color for the sign-in, dialogs and lock screen.
@@ -296,7 +376,7 @@ const refresh = () => team?.render();
 
 /* ---------- opening and moving around ---------- */
 function enter() {
-  upgrade(S); touch();
+  upgrade(S); tidy(); last = JSON.stringify(S); touch();
   navigator.storage?.persist?.().catch(() => {});
   cloud.sync(); openTeam();
 }
@@ -510,12 +590,12 @@ function removePerson(p) {
     save(); close(); go("people"); toast("Person removed");
   } });
 }
-function record(x) {
+function record(x, lead = "") {
   const t = MEETINGS[x.tpl], rows = t.segs.map((g, i) => {
     const qa = asks(x, i).filter(([k]) => x.answers?.[k]?.a.trim()), more = x.notes[i]?.trim();
     return (qa.length || more) && [h("h4", {}, g.t), h("dl", { class: "nb-qa" }, qa.map(([k]) => [h("dt", { dir: "auto" }, x.answers[k].q), h("dd", { dir: "auto" }, x.answers[k].a)]), more && [h("dt", {}, "Other notes"), h("dd", { dir: "auto" }, more)])];
   }).filter(Boolean);
-  return h("details", { class: `nb-more t-${x.track}` }, h("summary", {}, h("strong", {}, t.name), h("span", {}, nice(x.date))),
+  return h("details", { class: `nb-more t-${x.track}` }, h("summary", {}, h("strong", {}, lead + t.name), h("span", {}, nice(x.date))),
     rows.length ? rows : h("p", {}, "No answers were written down."), h("a", { class: "btn small", href: "#meeting/" + x.id }, "Open and edit"));
 }
 
@@ -662,9 +742,11 @@ function meetingView(id) {
     : btn("Finish meeting", () => { if (x.startedAt) x.spent = spent(); x.startedAt = null; x.done = true; x.date = today(); delete S.dates[trackKey(x.track, x.pid)]; save(); go(home); toast("Meeting finished and saved"); }, "primary", "check");
   if (!x.done) tick = setInterval(paint, 1000);
   const key = trackKey(x.track, x.pid), advice = p && p.kind && p.kind !== "none";
+  const before = past(x.track, x.pid).filter(q => q !== x && q.date <= x.date).at(-1);
   const out = page(name, `${t.name}. ${t.goal}`, x.done ? null : [time, toggle],
     advice && h("div", { class: "banner soft" }, ic("info"), h("div", {}, SITUATIONS[p.kind][1])), hint,
     h("div", { class: "row-between wrap nb-bar" }, tally, layout), h("datalist", { id: "bank" }, [...new Set([...BANK, ...(LIBRARY[x.track] || []).flatMap(g => g.qs)])].filter(q => !t.segs.some(g => g.p.includes(q))).map(q => h("option", { value: q }))),
+    before && h("div", { class: "card nb-last" }, record(before, "Last time: ")),
     x.track !== "team" && (S.prep.topics[key] || []).some(q => !q.done) && sec("Topics you saved for this meeting", "list", null, prep.topics(key)),
     h("div", { class: "run" }, h("div", { class: "card rail-card" }, strip), stage),
     sec("Promises", "check", null, mine.length ? h("ul", { class: "nb-list" }, mine.map(q => promiseRow(q, false))) : h("p", { class: "sec-help" }, "Write down who will do what before you leave the room."), promiseForm(name, x.id, refresh)),
@@ -712,12 +794,61 @@ function accountView() {
       h("div", {},
         sec("Backup", "save", null, h("p", { class: "sec-help" }, "Save a backup now and then, and before any big change. It holds all your records, encrypted with your passphrase. Company templates you upload for exports stay on each device."),
           h("div", { class: "btn-row" }, btn("Save a backup", backup, "primary", "save"), btn("Restore a backup", restoreDialog))),
-        sec("Account", "people", status.text, h("div", { class: "btn-row" }, btn("Sync now", () => cloud.sync()), btn("Sign out", signOut))),
+        sec("Account", "people", null, h("p", { class: "sec-help" }, "See where your records are kept, and go back to an earlier version."), h("div", { class: "btn-row" }, h("a", { class: "btn", href: "#sync" }, ic("history"), "Sync & versions"), btn("Sign out", signOut))),
         sec("Bring in and copy out", "upload", null, h("p", { class: "sec-help" }, "Import a backup from the New Role 1:1 Prep app. It fills in what's empty and never replaces what you've written. The summary is plain text and isn't encrypted once you copy it."),
           h("div", { class: "btn-row" }, btn("Import a prep backup", importDialog), btn("Copy a summary", () => prep.copy(summary(), "Summary")))),
         sec("Start again", "warn", null, h("p", { class: "sec-help" }, "Deletes every record on this device and in your account."), h("div", { class: "btn-row" }, btn("Erase everything", eraseDialog, "ghost danger-text"))))));
 }
-const views = { plan: planView, people: peopleView, person: personView, promises: promisesView, prepare: (...rest) => prep.view(rest), agendas: agendasView, meeting: meetingView, say: sayView, account: accountView };
+/* ---------- sync and versions ---------- */
+let syncNote = null;
+const WHY = { auto: "Saved automatically", manual: "Saved by you", replaced: "The version you didn't keep", restore: "Before going back to an earlier version", sample: "Before the team was replaced", import: "Before an import" };
+function syncView() {
+  const cloudAt = h("span", {}, "Checking…"), here = h("span", {}), link = h("div", { class: "sync-link", role: "status" }), list = h("div", {}, none("Loading versions…"));
+  const place = cloud.place();
+  syncNote = () => {
+    if (link.isConnected === false && link.dataset.on) { syncNote = null; return; }
+    link.dataset.on = "1"; link.dataset.kind = place === "device" ? "off" : status.kind; link.textContent = status.text || "Waiting";
+    here.textContent = cloud.pending() && place !== "device" ? "Has changes the cloud doesn't have yet" : place === "device" ? "The only copy of new changes" : "Up to date";
+    if (status.kind === "ok" && place !== "device") cloud.info().then(i => { cloudAt.textContent = i ? `Saved from ${i.device}, ${when(i.at)}` : "Nothing saved yet"; }).catch(() => { cloudAt.textContent = "Couldn't be reached"; });
+    else if (place === "device") cloudAt.textContent = "Paused. It keeps the last copy it had.";
+  };
+  const draw = async () => {
+    const r = await versions.list().catch(() => ({ list: [], reached: false }));
+    list.replaceChildren(!r.reached ? h("p", { class: "sec-help" }, "The cloud can't be reached right now, so this shows the versions on this device.") : "", r.list.length ? h("ul", { class: "wk-list vers" }, r.list.map(v => h("li", { class: "wk-row" },
+      h("div", { class: "wk-txt grow" }, h("span", { class: "wk-name", dir: "auto" }, v.label || when(v.at).replace(/^./, c => c.toUpperCase())), h("span", { class: "wk-sub" }, v.sealed ? "Sealed with an earlier passphrase" : [v.label && when(v.at), v.label ? WHY[v.why].replace(/^./, c => c.toLowerCase()) : WHY[v.why], `from ${v.device}`].filter(Boolean).join(", ").replace(/^./, c => c.toUpperCase()))),
+      !v.sealed && h("span", { class: "muted small counts" }, `${v.people} ${v.people === 1 ? "person" : "people"}, ${v.meetings} ${v.meetings === 1 ? "meeting" : "meetings"}, ${v.promises} open ${v.promises === 1 ? "promise" : "promises"}`),
+      h("span", { class: "vat" }, v.cloud && pill("Cloud", "info"), v.here && pill("This device", "muted")),
+      !v.sealed && btn("Go back to this", () => goBack(v), "small"),
+      h("button", { type: "button", class: "icon-btn del", "aria-label": `Delete the version from ${when(v.at)}`, title: "Delete", onclick: () => dialog("Delete this version?", h("p", {}, `The version from ${when(v.at)} is removed from the cloud and this device. Your current records aren't touched.`), { label: "Delete version", danger: true, submit: async close => { close(); try { await versions.remove(v); toast("Version deleted"); } catch { toast("Couldn't delete it. Check your connection."); } draw(); } }) }, ic("trash"))))) : none("No versions yet. One is saved about every hour while you work."));
+  };
+  function goBack(v) {
+    const now = { people: here2(S), meetings: S.sessions.filter(x => x.done).length, promises: S.promises.filter(p => !p.done).length }, row = (l, a, b) => h("tr", {}, h("th", { scope: "row" }, l), h("td", {}, a), h("td", {}, b));
+    dialog("Go back to this version?", [h("p", {}, `Everything returns to how it was ${when(v.at)}. Today's records are saved as a version first, so you can undo this.`),
+      h("table", { class: "cmp" }, h("thead", {}, h("tr", {}, h("th", {}), h("th", { scope: "col" }, "Now"), h("th", { scope: "col" }, "That version"))), h("tbody", {}, row("People", now.people, v.people), row("Finished meetings", now.meetings, v.meetings), row("Open promises", now.promises, v.promises)))],
+      { label: "Go back", submit: async close => {
+        try { const got = await versions.read(v); await versions.add(all(), "restore"); if (got.notebook) { take(got.notebook); await vault.save(S); cloud.changed("notebook"); } if (got.workbench) await team.put(got.workbench); close(); refresh(); toast("Earlier version is back"); }
+        catch { close(); toast("Couldn't open that version. Check your connection."); }
+      } });
+  }
+  const here2 = s => s.people.filter(p => !p.gone).length;
+  const choice = (name, now, value, title, text, act) => h("label", { class: "choice" }, h("input", { type: "radio", name, checked: now === value, onchange: () => act(value) }), h("span", {}, h("b", {}, title), h("span", {}, text)));
+  const label = h("input", { type: "text", maxlength: 60, placeholder: "Name it, for example Before the review", "aria-label": "Name for this version", dir: "auto" });
+  const setPlace = p => { cloud.setPlace(p); toast({ both: "Kept in the cloud and on this device", cloud: "This device's copy goes when you lock", device: "Sync is paused on this device" }[p]); cloud.sync().then(refresh); };
+  syncNote(); draw(); setTimeout(() => syncNote?.());
+  return page("Sync & versions", "Your records are encrypted before they are kept anywhere", place !== "device" && btn("Sync now", () => cloud.sync(), "", "swap"),
+    h("section", { class: "card sync-map" }, h("div", { class: "end" }, ic("monitor"), h("b", {}, `This device (${cloud.device()})`), here), link, h("div", { class: "end" }, ic("cloud"), h("b", {}, "Cloud"), cloudAt)),
+    h("div", { class: "two-col even" },
+      sec("Where to keep your records", "save", null, h("div", { class: "choices", role: "radiogroup", "aria-label": "Where to keep your records" },
+        choice("place", place, "both", "Cloud and this device", "Syncs by itself and works offline. Best for your own phone and computer.", setPlace),
+        choice("place", place, "cloud", "Cloud only", "Removes this device's copy each time you lock. Best for a shared computer. Needs a connection.", setPlace),
+        choice("place", place, "device", "This device only", "Pauses sync here. Your other devices won't see new changes.", setPlace))),
+      sec("When the cloud and this device differ", "swap", null, h("div", { class: "choices", role: "radiogroup", "aria-label": "When they differ" },
+        choice("ask", S.ask || "auto", "auto", "Combine them automatically", "Asks only if the same detail was changed in both places.", v => { S.ask = v; save(); toast("Saved"); }),
+        choice("ask", S.ask || "auto", "always", "Always ask me", "Choose the cloud, this device or both each time.", v => { S.ask = v; save(); toast("Saved"); })))),
+    sec("Versions", "history", null, h("p", { class: "sec-help" }, "A version of everything is saved about once an hour while you work, and before big changes. Daily versions stay for a month, weekly ones for half a year, and named ones until you delete them."),
+      h("form", { class: "own", onsubmit: async e => { e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true; try { await team.save(); await save(); await versions.add(all(), "manual", label.value.trim()); toast("Version saved"); label.value = ""; } catch { toast("Couldn't save a version. This browser's storage is full or blocked."); } b.disabled = false; draw(); } }, label, h("button", { class: "btn" }, "Save a version now")), list));
+}
+const views = { sync: syncView, plan: planView, people: peopleView, person: personView, promises: promisesView, prepare: (...rest) => prep.view(rest), agendas: agendasView, meeting: meetingView, say: sayView, account: accountView };
 function saveFile(text, name) {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   h("a", { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -730,6 +861,7 @@ function importDialog() {
   const file = h("input", { type: "file", accept: ".json,application/json", required: true }), err = h("p", { class: "error", role: "alert" });
   dialog("Import a prep backup", [h("p", {}, "In the New Role 1:1 Prep app, open Backup and print, choose Download backup, then select that file here."), field("Prep backup file", file), err], { label: "Import", submit: async close => {
     err.textContent = ""; const before = JSON.stringify(S);
+    await versions.add(all(), "import").catch(() => {});
     try { const n = prep.importPrep(JSON.parse(await file.files[0].text())); save(); close(); refresh(); toast(n ? `Imported, with ${n} ${n === 1 ? "person" : "people"} added` : "Imported", () => { S = JSON.parse(before); save(); refresh(); }); }
     catch { S = JSON.parse(before); err.textContent = "That file isn't a backup from the New Role 1:1 Prep app."; }
   } });
@@ -752,7 +884,9 @@ function changePass() {
     if (a.value !== b.value) return void (err.textContent = "The two new passphrases don't match.");
     if (!await vault.verify(old.value)) return void (err.textContent = "The current passphrase is wrong.");
     await team?.save();
+    let carry; try { carry = await versions.carry(); } catch { return void (err.textContent = "Your saved versions couldn't be read from the cloud, so the passphrase wasn't changed. Check your connection and try again."); }
     try { await vault.changePassphrase(a.value, S); } catch { return void (err.textContent = "Couldn't re-encrypt your records, so the passphrase wasn't changed. Try again."); }
+    carry().catch(() => {});
     cloud.changed("notebook"); cloud.changed("workbench"); close(); toast("Passphrase changed");
   } });
 }
