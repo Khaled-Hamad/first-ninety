@@ -12,9 +12,8 @@ const PREFS = (() => {
 })();
 function savePrefs() { try { localStorage.setItem(PREF_KEY, JSON.stringify(PREFS)); } catch (e) { /* storage blocked */ } }
 const ACCENTS = [
-  { id: 'blue', l: 'Microsoft blue', c: '#0F6CBD' }, { id: 'indigo', l: 'Indigo', c: '#5B5FC7' }, { id: 'teal', l: 'Teal', c: '#03787C' },
-  { id: 'green', l: 'Green', c: '#107C41' }, { id: 'plum', l: 'Purple', c: '#7719AA' }, { id: 'orange', l: 'Orange', c: '#C43E1C' },
-  { id: 'graphite', l: 'Graphite', c: '#424242' }
+  { id: 'blue', l: 'Ocean', c: '#0062D6' }, { id: 'indigo', l: 'Indigo', c: '#4F46E5' }, { id: 'plum', l: 'Violet', c: '#7C3AED' }, { id: 'rose', l: 'Rose', c: '#BE185D' },
+  { id: 'orange', l: 'Ember', c: '#B93A0C' }, { id: 'green', l: 'Forest', c: '#047857' }, { id: 'teal', l: 'Lagoon', c: '#0B7285' }, { id: 'graphite', l: 'Graphite', c: '#475569' }
 ];
 const THEMES = [{ id: 'system', l: 'Match my system', i: 'monitor' }, { id: 'light', l: 'Light', i: 'sun' }, { id: 'dark', l: 'Dark', i: 'moon' }];
 function applyAppearance() {
@@ -32,10 +31,10 @@ function themeSwitchHTML() {
 function appearanceHTML() {
   const acc = S.settings.accent || 'blue';
   return '<div class="appearance">' +
-    '<div class="field"><span class="lbl">Accent colour</span><div class="swatches" role="group" aria-label="Accent colour">' + ACCENTS.map(a =>
-      '<button type="button" class="swatch' + (acc === a.id ? ' on' : '') + '" style="background:' + a.c + '" data-act="accent" data-v="' + a.id + '" title="' + esc(a.l) + '" aria-label="' + esc(a.l) + '" aria-pressed="' + (acc === a.id) + '"></button>').join('') +
-    '</div><span class="help">Saved with your records, so everyone who opens this workbench sees the same colour.</span></div>' +
-    '<div class="field"><span class="lbl">Theme on this PC</span><div class="seg-ctl" role="group" aria-label="Theme">' + THEMES.map(t =>
+    '<div class="field full"><span class="lbl">Color theme</span><div class="palettes" role="group" aria-label="Color theme">' + ACCENTS.map(a =>
+      '<button type="button" class="palette' + (acc === a.id ? ' on' : '') + '" data-accent="' + a.id + '" data-act="accent" data-v="' + a.id + '" aria-pressed="' + (acc === a.id) + '"><span class="swat" aria-hidden="true"><i></i><b></b><u></u></span>' + esc(a.l) + '</button>').join('') +
+    '</div><span class="help">Changes the logo, buttons, charts and background tint. Saved with your records, so every device matches.</span></div>' +
+    '<div class="field"><span class="lbl">Light or dark, on this device</span><div class="seg-ctl" role="group" aria-label="Theme">' + THEMES.map(t =>
       '<button type="button" class="seg-btn' + (PREFS.theme === t.id ? ' on' : '') + '" data-act="theme" data-v="' + t.id + '" aria-pressed="' + (PREFS.theme === t.id) + '">' + icon(t.i) + esc(t.l) + '</button>').join('') +
     '</div><span class="help">Dark mode follows Windows or macOS unless you pick one here.</span></div></div>';
 }

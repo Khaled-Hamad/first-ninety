@@ -1,12 +1,12 @@
-import { vault } from "./vault.js?v=11";
-import { h, ic, icons, toast, hideToast, toaster, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=11";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=11";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=11";
-import { cloud, status } from "./cloud.js?v=11";
-import { prepKit, emptyPrep } from "./prep.js?v=11";
-import { merge } from "./merge.js?v=11";
-import { merge3, graft, describe, show, same } from "./merge3.js?v=11";
-import { history as versions } from "./history.js?v=11";
+import { vault } from "./vault.js?v=12";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=12";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=12";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=12";
+import { cloud, status } from "./cloud.js?v=12";
+import { prepKit, emptyPrep } from "./prep.js?v=12";
+import { merge } from "./merge.js?v=12";
+import { merge3, graft, describe, show, same } from "./merge3.js?v=12";
+import { history as versions } from "./history.js?v=12";
 
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
@@ -77,7 +77,7 @@ function tidy() {
 const root = document.getElementById("app");
 function plate(...body) {
   hideToast(); document.title = "Manager 360"; document.body.classList.remove("open");
-  root.replaceChildren(h("main", { class: "card gate" }, h("div", { class: "gate-brand" }, h("img", { src: "img/icon-192.png", alt: "", width: 40, height: 40 }), h("span", {}, "Manager 360")), body));
+  root.replaceChildren(h("main", { class: "card gate" }, h("div", { class: "gate-brand" }, logo(), h("span", {}, "Manager 360")), body));
 }
 async function start(message) {
   plate(h("p", { class: "muted", role: "status" }, "Opening…"));
@@ -337,7 +337,7 @@ function openTeam() {
     set: async (k, v) => { await vault.setItem(item(k), v); if (k === "state") cloud.changed("workbench"); return true; },
     ready(api) {
       team = api; Object.assign(icons, api.icons); toaster(api); if (blend("start")?.book) save(true);
-      route(); document.body.classList.add("open"); root.replaceChildren(); W().focus();
+      route(); document.body.classList.add("open"); root.replaceChildren(); W().focus(); edges();
     },
     blend() { if (blend("team")?.book) { save(true); if (!location.hash.startsWith("#m360")) setTimeout(quiet); } },
     screen: (name, rest) => views[name]?.(...rest) || null,
@@ -357,15 +357,30 @@ function openTeam() {
     keep: why => versions.add(all(), why).catch(() => {}),
     rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=11", title: "Manager 360" }); document.body.append(frame);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=12", title: "Manager 360" }); document.body.append(frame);
   const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager 360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
 // Same theme and accent color for the sign-in, dialogs and lock screen.
 function look(theme, accent = "blue") {
   const d = document.documentElement; theme === "light" || theme === "dark" ? d.setAttribute("data-theme", theme) : d.removeAttribute("data-theme");
   accent && accent !== "blue" ? d.setAttribute("data-accent", accent) : d.removeAttribute("data-accent");
+  try { localStorage.setItem("first-ninety.look", accent); } catch { /* private window */ }
+  // The phone's own bars take the color of the page.
+  const c = document.createElement("canvas").getContext("2d", { willReadFrequently: true }); c.fillStyle = getComputedStyle(d).getPropertyValue("--page-solid") || getComputedStyle(document.body).backgroundColor; c.fillRect(0, 0, 1, 1);
+  const [r, g, b] = c.getImageData(0, 0, 1, 1).data; document.querySelectorAll("meta[name=theme-color]").forEach(m => { m.content = `rgb(${r}, ${g}, ${b})`; });
 }
-try { look(JSON.parse(localStorage.getItem("manager360.ui") || "{}").theme); } catch { /* default theme */ }
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => look(document.documentElement.getAttribute("data-theme"), document.documentElement.getAttribute("data-accent") || "blue"));
+// The app window can't always see the notch, the home bar or the on-screen keyboard, so this page measures them for it.
+const edge = h("div", { class: "edge", "aria-hidden": "true" }); document.body.append(edge);
+function edges() {
+  const w = W(); if (!w?.document?.documentElement) return;
+  const s = getComputedStyle(edge), v = window.visualViewport, to = w.document.documentElement.style, set = (k, n) => n > 0 ? to.setProperty(k, Math.round(n) + "px") : to.removeProperty(k);
+  ["Top", "Right", "Bottom", "Left"].forEach((k, i) => set("--sa" + "trbl"[i], parseFloat(s["padding" + k])));
+  const zoomed = v && v.scale > 1.02, kb = v && !zoomed ? innerHeight - v.height - v.offsetTop : 0;
+  set("--kb", kb > 60 ? kb : 0); set("--vt", v && !zoomed ? v.offsetTop : 0);
+}
+addEventListener("resize", edges); window.visualViewport?.addEventListener("resize", edges); window.visualViewport?.addEventListener("scroll", edges);
+try { look(JSON.parse(localStorage.getItem("manager360.ui") || "{}").theme, localStorage.getItem("first-ninety.look") || "blue"); } catch { /* default theme */ }
 // Copies whatever changed on one side to the other.
 function blend(from) {
   if (!S || !team || cloud.busy()) return null;

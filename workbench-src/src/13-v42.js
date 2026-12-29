@@ -405,7 +405,7 @@ const _appearanceHTML41 = appearanceHTML;
 appearanceHTML = function () {
   const d = PREFS.density === 'compact' ? 'compact' : 'comfortable';
   return _appearanceHTML41().replace(/<\/div>$/, '') +
-    '<div class="field"><span class="lbl">Density on this PC</span><div class="seg-ctl" role="group" aria-label="Density">' + [['comfortable', 'Comfortable'], ['compact', 'Compact']].map(x =>
+    '<div class="field"><span class="lbl">Density on this device</span><div class="seg-ctl" role="group" aria-label="Density">' + [['comfortable', 'Comfortable'], ['compact', 'Compact']].map(x =>
       '<button type="button" class="seg-btn' + (d === x[0] ? ' on' : '') + '" data-act="density" data-v="' + x[0] + '" aria-pressed="' + (d === x[0]) + '">' + x[1] + '</button>').join('') +
     '</div><span class="help">Compact fits more rows on screen — handy for big teams and long tables.</span></div></div>';
 };

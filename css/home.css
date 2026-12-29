@@ -1,6 +1,6 @@
 /* The front page: Manager 360's blue, at the size of a room instead of a toolbar. */
 @font-face { font-family: Commissioner; src: url(../fonts/commissioner.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
-:root { --blue: #0f6cbd; --deep: #0c3b5e; --ink: #12293d; --soft: #47596a; --mist: #ebf3fc; --line: #cfdeec; --leaf: #0b6a0b; --plum: #7a3b8f; --pad: clamp(20px, 5vw, 80px); color-scheme: light; }
+:root { --blue: #0062d6; --deep: #0c3b5e; --ink: #12293d; --soft: #47596a; --mist: #ebf3fc; --line: #cfdeec; --leaf: #0b6a0b; --plum: #7a3b8f; --pad: clamp(20px, 5vw, 80px); color-scheme: light; }
 *, ::before, ::after { box-sizing: border-box; } ::selection { background: #ffd335; color: #12293d; }
 html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; } body { margin: 0; font: 400 1.125rem/1.6 Commissioner, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: #fff; overflow-x: clip; }
 h1, h2, h3, p, ol { margin: 0; padding: 0; } h1, h2 { font-weight: 640; letter-spacing: -.025em; line-height: 1.06; text-wrap: balance; } h2 { font-size: clamp(1.9rem, 3.6vw, 3.1rem); } p { text-wrap: pretty; max-width: 62ch; }
@@ -17,7 +17,7 @@ a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px
 .pitch { align-self: center; } h1 { font-size: clamp(2.7rem, 5.7vw, 5.4rem); letter-spacing: -.035em; line-height: .99; } .pitch > p { font-size: clamp(1.15rem, 1.5vw, 1.35rem); line-height: 1.5; max-width: 34ch; margin: 28px 0 34px; color: #e6f1fb; } .pitch > .acts { max-width: none; margin-bottom: 0; }
 .day { display: flex; flex-direction: column; min-height: 520px; } .day h2 { font-size: 1.05rem; font-weight: 500; letter-spacing: 0; line-height: 1.4; margin-bottom: 14px; color: #e6f1fb; }
 .ruler { position: relative; flex: 1; display: flex; } #agenda { flex: 1; display: flex; flex-direction: column; gap: 3px; list-style: none; } #agenda li { flex: var(--m) 1 0; min-height: 0; display: flex; }
-#agenda button { flex: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: clamp(6px, 1.1vh, 14px) 18px; text-align: start; line-height: 1.3; background: #2c80cb; color: #fff; border: 0; border-radius: 4px; cursor: pointer; transition: background-color .25s, color .25s; } #agenda b { font-weight: 560; } #agenda b { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #agenda span { flex: none; }
+#agenda button { flex: 1; display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; padding: clamp(6px, 1.1vh, 14px) 18px; text-align: start; line-height: 1.3; background: #0050b3; color: #fff; border: 0; border-radius: 4px; cursor: pointer; transition: background-color .25s, color .25s; } #agenda b { font-weight: 560; } #agenda b { min-width: 0; overflow: hidden; text-overflow: ellipsis; } #agenda span { flex: none; }
 #agenda button[aria-current=step] { background: #fff; color: var(--deep); }
 .now { position: absolute; inset: 0 -14px auto; height: 3px; margin-top: -1px; background: #ffd335; border-radius: 2px; pointer-events: none; } .now::before { content: ""; position: absolute; left: -5px; top: -4px; width: 11px; height: 11px; border-radius: 50%; background: inherit; }
 .ask { min-height: 3.9em; margin-top: 20px; font-size: clamp(1.25rem, 1.75vw, 1.6rem); line-height: 1.3; font-weight: 500; max-width: 30ch; }
@@ -40,7 +40,7 @@ a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px
 footer { background: var(--blue); color: #fff; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 32px; padding: clamp(56px, 7vw, 96px) var(--pad); } footer p { color: #e6f1fb; margin-top: 14px; } footer .acts { color: #fff; }
 .lost { min-height: 100svh; background: var(--blue); color: #fff; display: grid; align-content: center; gap: 24px; padding: var(--pad); } .lost p { color: #e6f1fb; }
 
-@media (hover: hover) and (pointer: fine) { .go:hover { background: #dcecfb; } #agenda button:not([aria-current=step]):hover { background: #3b8bd2; } .top nav a:hover, .see:hover { text-decoration-thickness: 2px; } .top nav a:hover { text-decoration: underline; } }
+@media (hover: hover) and (pointer: fine) { .go:hover { background: #dcecfb; } #agenda button:not([aria-current=step]):hover { background: #0049a3; } .top nav a:hover, .see:hover { text-decoration-thickness: 2px; } .top nav a:hover { text-decoration: underline; } }
 @media (max-width: 900px) {
   .top nav { display: none; } .open { grid-template-columns: minmax(0, 1fr); gap: 40px; } .hero { min-height: 0; } .day { min-height: 0; padding-inline-end: 14px; } .ruler { height: 420px; flex: none; } #agenda button { padding: 9px 14px; font-size: 1rem; } #agenda b { white-space: nowrap; }
   .records, .synced { grid-template-columns: minmax(0, 1fr); } .records .words { padding-right: var(--pad); } .records img { width: 175vw; max-width: none; }

@@ -115,3 +115,5 @@ dialog { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none
 }
 @media (hover: hover) and (pointer: fine) { .agenda button:not([aria-current=step]):hover { background: color-mix(in srgb, var(--c) 24%, var(--surface)); } .nb-more summary:hover strong { color: var(--accent-text); } }
 @media print { .nb .own, .nb .pick, .nb .rail-card, .nb .nb-bar, .nb .promise-form, .nb .seg-ctl { display: none !important; } .run { display: block; } .nb .panel { break-inside: avoid; box-shadow: none; } }
+
+.edge { position: fixed; visibility: hidden; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }

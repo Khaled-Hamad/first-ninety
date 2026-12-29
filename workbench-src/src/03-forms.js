@@ -107,7 +107,7 @@ function rowsHTML(f, path, arr, rec, ctx) {
   const minW = Math.max(520, f.cols.reduce((s, c) => s + (c.w || 1) * 70, 0));
   const head = '<div class="rows-head" style="grid-template-columns:' + tmpl + '">' + f.cols.map(c => '<span>' + esc(tx(c.l)) + '</span>').join('') + '<span></span></div>';
   const body = arr.map(r => '<div class="row" style="grid-template-columns:' + tmpl + '">' +
-    f.cols.map(c => cellHTML(c, path + '/#' + r.id + '/' + c.k, getIn(r, c.k), rec, ctx)).join('') +
+    f.cols.map(c => '<div class="rc rc-' + (c.t || 'text') + '"><span class="rc-l" aria-hidden="true">' + esc(tx(c.l)) + '</span>' + cellHTML(c, path + '/#' + r.id + '/' + c.k, getIn(r, c.k), rec, ctx) + '</div>').join('') +
     '<button type="button" class="icon-btn del" data-act="row-del" data-path="' + esc(path) + '" data-id="' + esc(r.id) + '" aria-label="Remove row" title="Remove">' + icon('trash') + '</button></div>').join('');
   const empty = arr.length ? '' : '<div class="rows-empty">Nothing recorded yet.</div>';
   return '<div class="rows" data-rows="' + esc(path) + '"><div class="rows-scroll"><div style="min-width:' + minW + 'px">' + (arr.length ? head : '') + body + '</div></div>' + empty +

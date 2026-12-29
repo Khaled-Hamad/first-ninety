@@ -4,9 +4,14 @@
   "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F5F5F5",
-  "theme_color": "#0F6CBD",
+  "background_color": "#F5F5F7",
+  "theme_color": "#F5F5F7",
   "icons": [
+    {
+      "src": "img/logo.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
     {
       "src": "img/icon-192.png",
       "sizes": "192x192",
@@ -16,6 +21,12 @@
       "src": "img/icon-512.png",
       "sizes": "512x512",
       "type": "image/png"
+    },
+    {
+      "src": "img/icon-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
   "id": "./"

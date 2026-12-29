@@ -1609,7 +1609,7 @@ label.ql-lbl { cursor: pointer; }
 @media (max-width: 760px) { .ql-who-wrap { align-self: stretch; width: 100%; } select.ql-who { flex: 1 1 0; min-width: 0; } .ql-who-meta { flex-basis: 100%; } }
 
 /* ===================== v3.7 — phones and touch ===================== */
-body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+body { padding-left: var(--sal); padding-right: var(--sar); }
 .mob-nav { display: none; }
 .ylabels i { font-style: normal; }
 /* stacked layouts never widen past the screen */
@@ -1633,7 +1633,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
 @media (max-width: 760px) {
   :root { --mnav-h: 58px; }
   /* bottom bar */
-  .mob-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 72; height: calc(var(--mnav-h) + env(safe-area-inset-bottom)); padding: 0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left)); background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -2px 10px rgba(0, 0, 0, .06); }
+  .mob-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); position: fixed; left: 0; right: 0; bottom: 0; z-index: 72; height: calc(var(--mnav-h) + var(--sab)); padding: 0 max(4px, var(--sar)) var(--sab) max(4px, var(--sal)); background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -2px 10px rgba(0, 0, 0, .06); }
   .mn-btn { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 0; background: transparent; color: var(--fg-2); font: inherit; font-size: 12px; font-weight: 600; min-height: 48px; padding: 4px 0 2px; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .mn-btn .ic { width: 22px; height: 22px; }
   .mn-btn.on { color: var(--accent-text); }
@@ -1643,15 +1643,15 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .mn-log .mn-ic .ic { width: 20px; height: 20px; }
   .mn-badge { position: absolute; top: 4px; left: calc(50% + 6px); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--bad-solid); color: #fff; font-size: 10.5px; line-height: 18px; text-align: center; }
   body.kb-open .mob-nav { display: none; }
-  .view { padding-bottom: calc(var(--mnav-h) + env(safe-area-inset-bottom) + 28px); }
+  .view { padding-bottom: calc(var(--mnav-h) + var(--sab) + 28px); }
   body.kb-open .view { padding-bottom: 28px; }
-  #toast-root { bottom: calc(var(--mnav-h) + env(safe-area-inset-bottom) + 10px); inset-inline: 10px; width: auto; }
+  #toast-root { bottom: calc(var(--mnav-h) + var(--sab) + 10px); inset-inline: 10px; width: auto; }
   body.kb-open #toast-root { bottom: 10px; }
   /* the bottom bar carries the menu and the quick log */
   .suitebar .sb-menu, .suitebar .sb-cta { display: none !important; }
   .sb-app { padding-inline-start: 12px; }
-  .sidebar { bottom: calc(var(--mnav-h) + env(safe-area-inset-bottom)); width: min(310px, 86vw); }
-  body.nav-open .shell::before { bottom: calc(var(--mnav-h) + env(safe-area-inset-bottom)); }
+  .sidebar { bottom: calc(var(--mnav-h) + var(--sab)); width: min(310px, 86vw); }
+  body.nav-open .shell::before { bottom: calc(var(--mnav-h) + var(--sab)); }
   /* typing never zooms the page */
   input[type=text], input[type=date], input[type=number], input[type=email], input[type=search], input:not([type]), select, textarea,
   .wfm-form select, .wfm-form input, .row input, .row select, table.plain td input, table.plain td select { font-size: 16px; }
@@ -1697,7 +1697,7 @@ body { padding-left: env(safe-area-inset-left); padding-right: env(safe-area-ins
   .modal, .modal.wide { width: 100%; max-width: 100%; max-height: calc(100dvh - 32px); border-radius: 14px 14px 0 0; border-bottom: 0; animation: sheet .2s ease-out; }
   .modal-head { padding-top: 14px; }
   .modal-body { padding: 4px 16px 8px; overscroll-behavior: contain; }
-  .modal-foot { padding: 12px 16px calc(14px + env(safe-area-inset-bottom)); }
+  .modal-foot { padding: 12px 16px calc(14px + var(--sab)); }
   .modal-foot .btn { flex: 1 1 auto; justify-content: center; }
   /* engineer header */
   .eh-id { min-width: 0; }

@@ -511,7 +511,7 @@ VIEWS.wrapup = function () {
     const week = [];
     activeEngineers().forEach(e => sessionsOf(e, 'weekly').filter(s => s.date >= rec.weekOf && s.date <= wEnd).forEach(s => week.push({ e, s })));
     const seg1Table = week.length ? '<div class="table-scroll"><table class="plain"><thead><tr><th>Engineer</th><th>Date</th><th>Top win</th><th>Energy</th><th>Fatigue</th></tr></thead><tbody>' +
-      week.map(x => '<tr><td>' + esc(x.e.name) + '</td><td>' + esc(fmtShort(x.s.date)) + '</td><td>' + esc(clip(x.s.topWin, 90)) + '</td><td>' + pill(x.s.energy) + '</td><td>' + pill(x.s.fatigue) + '</td></tr>').join('') + '</tbody></table></div>'
+      week.map(x => '<tr><td>' + esc(x.e.name) + '</td><td>' + esc(fmtShort(x.s.date)) + '</td><td class="long">' + esc(clip(x.s.topWin, 90)) + '</td><td>' + pill(x.s.energy) + '</td><td>' + pill(x.s.fatigue) + '</td></tr>').join('') + '</tbody></table></div>'
       : '<p class="muted">No weekly 1:1s recorded in this week yet.</p>';
     const spRows = S.settings.skills.filter(k => spofPlan(k.id).backup).map(k => { const p = spofPlan(k.id); const b = engById(p.backup); return '<li><b>' + esc(k.name) + '</b> → ' + esc(b ? b.name : '—') + ' · ' + pill(p.status || 'Not started') + '</li>'; }).join('');
     const engOpts = engineerOptions();
@@ -758,7 +758,7 @@ VIEWS.settings = function () {
   const storeTxt = { idb: 'your First Ninety notebook, encrypted with your passphrase', ls: 'this browser (local storage)', memory: 'memory only — preview mode' }[Store.backend];
   const html = '<div class="settings-layout">' + toc + '<div class="settings-main">' +
     sec('org', 'Organisation & framework', 'Use the workbench in any organisation: pick a framework preset, then rename the words and the fiscal calendar to match yours.', fwCard + grid(orgFields)) +
-    sec('look', 'Appearance', 'Make the workbench feel like yours: an accent colour for your organisation and a light or dark theme.', appearanceHTML()) +
+    sec('look', 'Appearance', 'Make Manager 360 feel like yours.', appearanceHTML()) +
     sec('team', 'You and your team', '', grid(general)) +
     sec('skills', 'Skill matrix', 'Technical and functional skills rated 0–3. A skill is a single point of failure when fewer than ' + esc(st.spofMin) + ' engineers are at level ' + esc(st.spofLevel) + ' or above. Long lists are faster to import from Excel.', rowsHTML(skillsF, 'settings/skills', st.skills, null, {})) +
     sec('metrics', 'Scorecard metrics', 'Tier-calibrated targets: leave a tier blank to use the default target. Baseline 30 days before you launch scorecards.', rowsHTML(metricsF, 'settings/metrics', st.metrics, null, {})) +

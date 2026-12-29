@@ -1,8 +1,8 @@
 // Signs in with Google, then asks for the authenticator code if one is set up.
 // "signin.html#authenticator" sets that up. It always starts with a fresh sign-in, so an open session can't change it.
-import { connect, qr } from "../vendor/firebase-popup.js?v=11";
-import { FIREBASE } from "./config.js?v=11";
-import { h, field } from "./ui.js?v=11";
+import { connect, qr } from "../vendor/firebase-popup.js?v=12";
+import { FIREBASE } from "./config.js?v=12";
+import { h, field } from "./ui.js?v=12";
 const auth = connect(FIREBASE), box = document.getElementById("step"); let setup = location.hash === "#authenticator";
 const WHY = {
   "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again.",
@@ -21,7 +21,7 @@ const WHY = {
   "auth/maximum-second-factor-count-exceeded": "Google allows one authenticator app per account. Replace the one you have."
 };
 const why = e => WHY[e.code] || `That didn't work (${e.code || "unknown reason"}). Try again.`;
-try { const t = JSON.parse(localStorage.getItem("manager360.ui") || "{}").theme; if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); } catch { /* default theme */ }
+try { const t = JSON.parse(localStorage.getItem("manager360.ui") || "{}").theme; if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); const a = localStorage.getItem("first-ninety.look"); if (a && a !== "blue") document.documentElement.setAttribute("data-accent", a); } catch { /* default theme */ }
 
 const show = (title, ...body) => { document.title = `${title} | Manager 360`; box.replaceChildren(h("h1", { tabindex: "-1" }, title), ...body.flat().filter(Boolean)); (box.querySelector("[autofocus]") || box.querySelector("h1")).focus(); };
 const foot = (...b) => h("div", { class: "gate-foot" }, b);

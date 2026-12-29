@@ -15,7 +15,7 @@ sidebarHTML = function () {
   const h = _sidebarSh(), a = h.indexOf('<nav class="nav"'), b = h.indexOf('</nav>', a) + 6;
   const nav = h.slice(a, b).replace('<div class="nav-group"><span class="nl">Everyday</span></div>', '');
   const me = S.settings.managerName || 'Your profile', acc = fnMe(), small = PREFS.collapsed;
-  return '<div class="sd-brand"><button type="button" class="sd-home" data-act="nav" data-view="today" aria-label="Manager 360, go to Today"><img src="' + M360_ICON + '" alt="" width="32" height="32"><span class="nl"><b>Manager 360</b>' +
+  return '<div class="sd-brand"><button type="button" class="sd-home" data-act="nav" data-view="today" aria-label="Manager 360, go to Today">' + M360_MARK + '<span class="nl"><b>Manager 360</b>' +
       '<span>' + (S.meta.sample ? 'Sample team' : esc(S.settings.teamName || 'My team')) + '</span></span></button>' +
     '<button type="button" class="icon-btn sd-fold" data-act="side-collapse" aria-expanded="' + !small + '" aria-label="' + (small ? 'Expand the menu' : 'Collapse the menu') + '" title="' + (small ? 'Expand the menu' : 'Collapse the menu') + '">' + icon('sidebar') + '</button>' +
     '<button type="button" class="icon-btn sd-close" data-act="nav-toggle" aria-label="Close menu">' + icon('x') + '</button></div>' +
@@ -39,7 +39,8 @@ const _menuSh = menuItems;
 menuItems = function (kind, d) {
   if (kind !== 'me') return _menuSh(kind, d);
   const nav = (v, l, i) => ({ l, i, a: 'data-act="nav" data-view="' + v + '"' });
-  return [{ html: _menuSh(kind, d)[0].html }, { html: '<div class="menu-theme"><div class="seg-ctl" role="group" aria-label="Theme">' + THEMES.map(t => '<button type="button" class="seg-btn' + (PREFS.theme === t.id ? ' on' : '') + '" data-act="theme" data-v="' + t.id + '" aria-pressed="' + (PREFS.theme === t.id) + '" title="' + esc(t.l) + '">' + icon(t.i) + ({ light: 'Light', dark: 'Dark' }[t.id] || 'Auto') + '</button>').join('') + '</div></div>' },
+  return [{ html: _menuSh(kind, d)[0].html }, { html: '<div class="menu-theme"><div class="seg-ctl" role="group" aria-label="Theme">' + THEMES.map(t => '<button type="button" class="seg-btn' + (PREFS.theme === t.id ? ' on' : '') + '" data-act="theme" data-v="' + t.id + '" aria-pressed="' + (PREFS.theme === t.id) + '" title="' + esc(t.l) + '">' + icon(t.i) + ({ light: 'Light', dark: 'Dark' }[t.id] || 'Auto') + '</button>').join('') + '</div><div class="menu-dots" role="group" aria-label="Color theme">' +
+      ACCENTS.map(a => '<button type="button" class="dotty' + ((S.settings.accent || 'blue') === a.id ? ' on' : '') + '" data-accent="' + a.id + '" data-act="accent" data-v="' + a.id + '" aria-label="' + esc(a.l) + '" title="' + esc(a.l) + '" aria-pressed="' + ((S.settings.accent || 'blue') === a.id) + '"></button>').join('') + '</div></div>' },
     { l: 'Screen-share safe', i: UI.privacy ? 'eyeoff' : 'eye', a: 'data-act="privacy"', radio: true, on: UI.privacy }, { sep: true },
     nav('settings', 'Settings', 'gear'), nav('nb-account', 'Account & privacy', 'phone'), nav('nb-sync', 'Sync & versions', 'history'), { sep: true },
     nav('exports', 'Save & export', 'save'), nav('import', 'Import & templates', 'upload'), { l: 'Download a backup', i: 'folder', a: 'data-act="backup"' }, { sep: true },
