@@ -14151,6 +14151,7 @@ Object.assign(ICONS, {
   history: 'M3 12a9 9 0 1 0 3-6.7M3 4v4.5h4.5M12 7.5V12l3 2',
   cloud: 'M7 18.5h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.1 9.7 4.45 4.45 0 0 0 7 18.5z',
   monitor: 'M4 5h16v11H4zM9 20h6M12 16v4',
+  phone: 'M8 2.5h8a1.5 1.5 0 0 1 1.5 1.5v16a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 20V4A1.5 1.5 0 0 1 8 2.5zM10.5 18.5h3',
   swap: 'M7 4 3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 20M20.5 16.5H7'
 });
 const fnParts = r => [r.id, r.tab, r.sel].filter(Boolean);

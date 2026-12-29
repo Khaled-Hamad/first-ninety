@@ -1,12 +1,12 @@
-import { vault } from "./vault.js?v=7";
-import { h, ic, icons, toast, hideToast, toaster, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=7";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=7";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=7";
-import { cloud, status } from "./cloud.js?v=7";
-import { prepKit, emptyPrep } from "./prep.js?v=7";
-import { merge } from "./merge.js?v=7";
-import { merge3, graft, describe, show, same } from "./merge3.js?v=7";
-import { history as versions } from "./history.js?v=7";
+import { vault } from "./vault.js?v=8";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=8";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=8";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=8";
+import { cloud, status } from "./cloud.js?v=8";
+import { prepKit, emptyPrep } from "./prep.js?v=8";
+import { merge } from "./merge.js?v=8";
+import { merge3, graft, describe, show, same } from "./merge3.js?v=8";
+import { history as versions } from "./history.js?v=8";
 
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
@@ -92,11 +92,13 @@ async function start(message) {
     return gate(typeof message === "string" ? message : null);
   }
   const found = await cloud.preflight();
-  if (found === "denied") return plate(h("h1", {}, "This account can't open Manager 360"), h("p", {}, `You're signed in as ${cloud.email()}. Only the owner's Google account has access.`), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: async () => { await cloud.signOut(); location.href = "signin.html"; } }, "Use another account")));
+  if (found === "denied") return refused();
   if (found === "signed-out") { await cloud.signOut(); return start(); }
   if (!vault.exists() && found !== "empty" && found !== "ok") return plate(h("h1", {}, "Couldn't reach your records"), h("p", {}, "This device doesn't have a copy yet, so it needs a connection the first time."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => start() }, "Try again")));
   gate(typeof message === "string" ? message : null);
 }
+const refused = () => plate(h("h1", {}, "Sign in again"), h("p", {}, `You're signed in as ${cloud.email()}, but that isn't enough to open these records. They need the owner's Google account, and a code from the authenticator app if one is set up.`),
+  h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: async () => { await cloud.signOut(); location.href = "signin.html"; } }, "Sign in again")));
 const about = () => h("p", { class: "aside" }, h("a", { href: "./?home" }, "About Manager 360"));
 
 /* ---------- lock screen ---------- */
@@ -134,6 +136,7 @@ function unlockForm(message) {
     if (fetched) {
       const found = await cloud.preflight();
       if (found === "signed-out") { await cloud.signOut(); return start(); }
+      if (found === "denied") return refused();
       if (found === "empty") { cloud.setPlace("both"); return gate(); }
       if (!vault.exists()) { btn.disabled = false; btn.textContent = "Unlock"; return void (err.textContent = "The cloud couldn't be reached. This device keeps no copy, so it needs a connection."); }
     }
@@ -353,7 +356,7 @@ function openTeam() {
     keep: why => versions.add(all(), why).catch(() => {}),
     rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=7", title: "Manager 360" }); document.body.append(frame);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=8", title: "Manager 360" }); document.body.append(frame);
   const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager 360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
 // Same theme and accent color for the sign-in, dialogs and lock screen.
@@ -781,6 +784,8 @@ function sayView() {
 
 /* ---------- account ---------- */
 function accountView() {
+  const coded = h("span", { class: "pill muted" }, "Checking…");
+  cloud.coded().then(on => { coded.className = "pill " + (on ? "good" : "muted"); coded.textContent = on ? "Used for this sign-in" : "Not used for this sign-in"; });
   const set = (k, num) => e => { if (!e.target.value) return; S[k] = num ? +e.target.value : e.target.value; save(); touch(); toast("Saved"); };
   const opt = (k, pairs, num) => h("select", { onchange: set(k, num) }, pairs.map(([v, l]) => h("option", { value: v, selected: String(S[k]) === String(v) }, l)));
   return page("Account & privacy", `Signed in as ${cloud.email()}`, btn("Lock", () => lock(), "", "lock"),
@@ -789,6 +794,8 @@ function accountView() {
         sec("Privacy", "lock", null, h("p", { class: "sec-help" }, "Everything is encrypted with your passphrase in this browser. The copy in your account is encrypted too, so Google stores it but can't read it. Only your Google account can download it."),
           field("Lock after", opt("autolock", [[5, "5 minutes without activity"], [15, "15 minutes without activity"], [60, "1 hour without activity"]], true), "During a running meeting it waits two hours."),
           h("div", { class: "btn-row nb-top" }, btn("Change passphrase", changePass))),
+        sec("Authenticator app", "phone", coded, h("p", { class: "sec-help" }, "After Google, sign-in also asks for a six-digit code from an app on your phone. Your Google account also controls the Firebase project behind this app, so turn on Google's 2-Step Verification too."),
+          h("div", { class: "btn-row" }, h("a", { class: "btn", href: "signin.html#authenticator", onclick: async e => { e.preventDefault(); await lock(); location.href = "signin.html#authenticator"; } }, "Set up or change"))),
         sec("Your first 90 days", "target", null, h("div", { class: "fgrid" }, field("Your first day in the job", h("input", { type: "date", value: S.start, onchange: set("start") })),
           field("Weekend", opt("weekend", [["fri", "Friday and Saturday"], ["sat", "Saturday and Sunday"]]), "Suggested dates skip these days.")))),
       h("div", {},
@@ -835,7 +842,7 @@ function syncView() {
   const label = h("input", { type: "text", maxlength: 60, placeholder: "Name it, for example Before the review", "aria-label": "Name for this version", dir: "auto" });
   const setPlace = p => { cloud.setPlace(p); toast({ both: "Kept in the cloud and on this device", cloud: "This device's copy goes when you lock", device: "Sync is paused on this device" }[p]); cloud.sync().then(refresh); };
   syncNote(); draw(); setTimeout(() => syncNote?.());
-  return page("Sync & versions", "Your records are encrypted before they are kept anywhere", place !== "device" && btn("Sync now", () => cloud.sync(), "", "swap"),
+  return page("Sync & versions", "Your records are encrypted before they are kept anywhere", status.text === "Sign in again to sync." ? btn("Sign in again", async () => { await lock(); location.href = "signin.html"; }, "primary") : place !== "device" && btn("Sync now", () => cloud.sync(), "", "swap"),
     h("section", { class: "card sync-map" }, h("div", { class: "end" }, ic("monitor"), h("b", {}, `This device (${cloud.device()})`), here), link, h("div", { class: "end" }, ic("cloud"), h("b", {}, "Cloud"), cloudAt)),
     h("div", { class: "two-col even" },
       sec("Where to keep your records", "save", null, h("div", { class: "choices", role: "radiogroup", "aria-label": "Where to keep your records" },

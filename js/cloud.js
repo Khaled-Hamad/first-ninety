@@ -1,7 +1,7 @@
 // Keeps an encrypted copy in the owner's own Firestore database. Only sealed text from vault.js passes through here.
-import { connect } from "../vendor/firebase-auth.js?v=7";
-import { FIREBASE } from "./config.js?v=7";
-import { vault } from "./vault.js?v=7";
+import { connect } from "../vendor/firebase-auth.js?v=8";
+import { FIREBASE } from "./config.js?v=8";
+import { vault } from "./vault.js?v=8";
 
 const DOCS = `projects/${FIREBASE.projectId}/databases/(default)/documents`, API = "https://firestore.googleapis.com/v1/";
 const LINK = "first-ninety.sync", PART = 700000;
@@ -80,11 +80,13 @@ async function both(name, text) {
   const out = { [name]: text }, other = name === "notebook" ? "workbench" : "notebook", h = await head(other);
   if (h) out[other] = await fetchText(other, h); return out;
 }
-const TEXT = { offline: "Offline. Saved on this device.", denied: "This Google account can't sync here.", "signed-out": "Google sign-in expired.", busy: "Google is busy. Will try again.", choose: "Two versions. Choose which to keep.", error: "Couldn't sync. Will try again.", changed: "Couldn't sync. Will try again.", "other-passphrase": "The passphrase changed on another device." };
+const TEXT = { offline: "Offline. Saved on this device.", denied: "Sign in again to sync.", "signed-out": "Google sign-in expired.", busy: "Google is busy. Will try again.", choose: "Two versions. Choose which to keep.", error: "Couldn't sync. Will try again.", changed: "Couldn't sync. Will try again.", "other-passphrase": "The passphrase changed on another device." };
 
 export const cloud = {
   async user() { user = await auth.ready(); if (user) load(); return user; },
   email: () => user?.email || "",
+  // Whether this sign-in included an authenticator code. The database rules check the same thing.
+  async coded() { try { return !!JSON.parse(atob((await auth.token()).split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).firebase?.sign_in_second_factor; } catch { return false; } },
   hook(h) { hooks = h; },
   // Before unlocking: bring down a newer copy if this device has nothing unsaved.
   async preflight() {
