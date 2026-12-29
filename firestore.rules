@@ -7,9 +7,10 @@ service cloud.firestore {
       allow read, write: if request.auth != null
         && request.auth.uid == uid
         && request.auth.token.email == 'you@example.com'
-        && request.auth.token.email_verified == true
-        // Leave this line out until an authenticator is set up, or nobody gets in.
-        && 'sign_in_second_factor' in request.auth.token.firebase;
+        && request.auth.token.email_verified == true;
+        // To make authenticator codes compulsory, drop the semicolon above and add this. Only do it
+        // while an authenticator is in use, or nobody gets in:
+        // && 'sign_in_second_factor' in request.auth.token.firebase;
     }
   }
 }

@@ -31,7 +31,9 @@ curl -X PATCH "https://identitytoolkit.googleapis.com/admin/v2/projects/PROJECT/
   -d '{"mfa":{"providerConfigs":[{"state":"ENABLED","totpProviderConfig":{"adjacentIntervals":1}}]}}'
 ```
 
-Then open **Account & privacy > Authenticator app** and set it up. Google allows one authenticator per account, so save the recovery key it shows. That key gets you in without the phone. Only once that screen says "Used for this sign-in" on every device should the last line of `firestore.rules` be published. It makes the database refuse any sign-in without a code.
+Codes are optional. **Replace it with a pop-up** (or **Stop the codes**, right after a code) turns them off and sets up unlocking with the device, so sign-in is Google, then Face ID or similar. Google's service has no push or email factor, and text messages need a billing plan.
+
+To use codes, open **Account & privacy > Sign-in code** and set it up. Google allows one authenticator per account, so save the recovery key it shows. That key gets you in without the phone. Only once that screen says "Used for this sign-in" on every device should the last rule in `firestore.rules` be uncommented and published. It makes the database refuse any sign-in without a code.
 
 ### Lost authenticator
 
@@ -96,7 +98,7 @@ Answers are stored with their question, so changing the lists doesn't mix up old
 After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 7 to 8):
 
 ```sh
-sed -i 's/?v=19/?v=20/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v19/first-ninety-v20/' sw.js
+sed -i 's/?v=20/?v=21/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v20/first-ninety-v21/' sw.js
 ```
 
 Manager360 is built from `workbench-src/`: run `npm install` there, then `python3 build.py`. `vendor/` holds Firebase's authentication library, bundled with esbuild.

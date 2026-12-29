@@ -1,15 +1,15 @@
-import { vault } from "./vault.js?v=19";
-import { quick } from "./quick.js?v=19";
-import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=19";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=19";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=19";
-import { cloud, status } from "./cloud.js?v=19";
-import { prepKit, emptyPrep } from "./prep.js?v=19";
-import { merge } from "./merge.js?v=19";
-import { merge3, graft, describe, show, same } from "./merge3.js?v=19";
-import { history as versions, cover } from "./history.js?v=19";
-import { backups } from "./backups.js?v=19";
-import { msKit } from "./ms.js?v=19";
+import { vault } from "./vault.js?v=20";
+import { quick } from "./quick.js?v=20";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=20";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=20";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=20";
+import { cloud, status } from "./cloud.js?v=20";
+import { prepKit, emptyPrep } from "./prep.js?v=20";
+import { merge } from "./merge.js?v=20";
+import { merge3, graft, describe, show, same } from "./merge3.js?v=20";
+import { history as versions, cover } from "./history.js?v=20";
+import { backups } from "./backups.js?v=20";
+import { msKit } from "./ms.js?v=20";
 
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
@@ -146,7 +146,7 @@ function unlockForm(message, typed = false) {
       if (found === "empty") { cloud.setPlace("both"); return gate(); }
       if (!vault.exists()) { btn.disabled = false; btn.textContent = "Unlock"; return void (err.textContent = "The cloud couldn't be reached. This device keeps no copy, so it needs a connection."); }
     }
-    try { S = await vault.unlock(a.value); if (quick.stale()) quick.off(); quick.typed(); enter(); if (!fetched) offerQuick(); }
+    try { S = await vault.unlock(a.value); if (quick.stale()) quick.off(); quick.typed(); enter(); if (!await afterCodes(a.value) && !fetched) offerQuick(); }
     catch { if (fetched) { await vault.forget(); cloud.unlink(); } btn.disabled = false; btn.textContent = "Unlock"; err.textContent = "That passphrase isn't right."; a.select(); }
   } },
     h("h1", {}, hello("Welcome back", cloud.me().name)), h("p", {}, "Manager360 is locked. " + (message || "Type your passphrase to open it.")),
@@ -168,17 +168,24 @@ function deviceForm(message) {
     h("div", { class: "gate-foot" }, h("button", { type: "button", class: "btn", onclick: other }, "Use passphrase"), btn),
     h("p", { class: "aside" }, "Signed in as ", h("bdi", { title: cloud.email() }, owner(cloud.me().name) || cloud.email()), ". ", h("button", { type: "button", class: "link-btn", onclick: signOut }, "Sign out")), about());
 }
+// The code was just given up, so set up the approval that replaces it, with the passphrase that was typed a moment ago.
+async function afterCodes(passphrase) {
+  if (localStorage.getItem("first-ninety.codes") !== "popup") return false;
+  localStorage.removeItem("first-ninety.codes");
+  if (quick.on() || cloud.place() === "cloud" || !await quick.able()) return false;
+  localStorage.setItem("first-ninety.quick-asked", "1"); quickDialog(null, passphrase); return true;
+}
 async function offerQuick() {
   if (quick.on() || cloud.place() === "cloud" || localStorage.getItem("first-ninety.quick-asked") || !await quick.able()) return;
   localStorage.setItem("first-ninety.quick-asked", "1");
   setTimeout(() => { if (S) toast(`Next time, open with ${quick.name}?`, () => quickDialog(), "Set up"); }, 1500);
 }
-function quickDialog(done) {
-  const p = pass("current-password"), err = h("p", { class: "error", role: "alert" }), kit = quick.setup(cloud.email());
-  dialog("Unlock with your device", [h("p", {}, `Open Manager360 with ${quick.name} instead of typing your passphrase. Anyone who can unlock this device that way can open your records, so use it only on your own device.`),
-    h("p", { class: "muted" }, "You still need the passphrase on a new device, and once a month here."), field("Your passphrase", p), err], { label: "Turn on", submit: async close => {
+function quickDialog(done, known) {
+  const p = pass("current-password"), err = h("p", { class: "error", role: "alert" }), kit = quick.setup(cloud.email()), checked = known && kit.check(known);
+  dialog(known ? "Approve with this device" : "Unlock with your device", [known && h("p", {}, "The codes are off. This is the last step."), h("p", {}, `Open Manager360 with ${quick.name} instead of typing your passphrase. Anyone who can unlock this device that way can open your records, so use it only on your own device.`),
+    h("p", { class: "muted" }, "You still need the passphrase on a new device, and once a month here."), !known && field("Your passphrase", p), err].filter(Boolean), { label: "Turn on", submit: async close => {
     err.textContent = "";
-    try { await kit.check(p.value); } catch { return void (err.textContent = "That passphrase isn't right."); }
+    try { await (checked || kit.check(p.value)); } catch { return void (err.textContent = "That passphrase isn't right."); }
     try { if (!await kit.go()) return void (err.textContent = "Almost done. Press Turn on once more to confirm."); close(); toast("Device unlock is on"); done?.(); }
     catch (e) { err.textContent = e.name === "NotAllowedError" ? "Your device didn't confirm. Press Turn on to try again." : "This browser can't do this yet. Keep using your passphrase, or try a newer browser."; }
   } });
@@ -399,7 +406,7 @@ function openTeam() {
     keep: why => versions.add(all(), why).catch(() => {}),
     rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=19", title: "Manager360" }); document.body.append(frame);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=20", title: "Manager360" }); document.body.append(frame);
   const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
 // Same theme and accent color for the sign-in, dialogs and lock screen.
@@ -887,7 +894,8 @@ function quickCard() {
 }
 function accountView() {
   const coded = h("span", { class: "pill muted" }, "Checking…");
-  cloud.coded().then(on => { coded.className = "pill " + (on ? "good" : "muted"); coded.textContent = on ? "Used for this sign-in" : "Not used for this sign-in"; });
+  const setUp = hash => async e => { e.preventDefault(); await lock(); location.href = "signin.html" + hash; }, codeRow = h("div", { class: "btn-row" }, h("a", { class: "btn", href: "signin.html#authenticator", onclick: setUp("#authenticator") }, "Set up or change"));
+  cloud.coded().then(on => { if (on) codeRow.prepend(h("a", { class: "btn primary", href: "signin.html#popup", onclick: setUp("#popup") }, "Replace it with a pop-up")); coded.className = "pill " + (on ? "good" : "muted"); coded.textContent = on ? "Used for this sign-in" : "Not used for this sign-in"; });
   const set = (k, num) => e => { if (!e.target.value) return; S[k] = num ? +e.target.value : e.target.value; save(); touch(); toast("Saved"); };
   const opt = (k, pairs, num) => h("select", { onchange: set(k, num) }, pairs.map(([v, l]) => h("option", { value: v, selected: String(S[k]) === String(v) }, l)));
   return page("Account & privacy", `Signed in as ${[owner(cloud.me().name), cloud.email()].filter(Boolean).join(", ")}`, btn("Lock", () => lock(), "", "lock"),
@@ -897,8 +905,8 @@ function accountView() {
           field("Lock after", opt("autolock", [[5, "5 minutes without activity"], [15, "15 minutes without activity"], [60, "1 hour without activity"]], true), "During a running meeting it waits two hours."),
           h("div", { class: "btn-row nb-top" }, btn("Change passphrase", changePass))),
         quickCard(),
-        sec("Authenticator app", "phone", coded, h("p", { class: "sec-help" }, "After Google, sign-in also asks for a six-digit code from an app on your phone. Your Google account also controls the Firebase project behind this app, so turn on Google's 2-Step Verification too."),
-          h("div", { class: "btn-row" }, h("a", { class: "btn", href: "signin.html#authenticator", onclick: async e => { e.preventDefault(); await lock(); location.href = "signin.html#authenticator"; } }, "Set up or change"))),
+        sec("Sign-in code", "phone", coded, h("p", { class: "sec-help" }, "After Google, sign-in can also ask for a six-digit code from an app on your phone. Without it, you approve with Google and then with this device. Your Google account also controls the Firebase project behind this app, so turn on Google's 2-Step Verification too."),
+          codeRow),
         sec("Your first 90 days", "target", null, h("div", { class: "fgrid" }, field("Your first day in the job", h("input", { type: "date", value: S.start, onchange: set("start") })),
           field("Weekend", opt("weekend", [["fri", "Friday and Saturday"], ["sat", "Saturday and Sunday"]]), "Suggested dates skip these days.")))),
       h("div", {},

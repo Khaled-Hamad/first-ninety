@@ -1,9 +1,11 @@
 // Signs in with Google, then asks for the authenticator code if one is set up.
-// "signin.html#authenticator" sets that up. It always starts with a fresh sign-in, so an open session can't change it.
-import { connect, qr } from "../vendor/firebase-popup.js?v=19";
-import { FIREBASE } from "./config.js?v=19";
-import { h, field, hello, owner } from "./ui.js?v=19";
-const auth = connect(FIREBASE), box = document.getElementById("step"); let setup = location.hash === "#authenticator";
+// "signin.html#authenticator" sets that up, and "#popup" replaces it. Both start with a fresh sign-in, so an open session can't change them.
+import { connect, qr } from "../vendor/firebase-popup.js?v=20";
+import { FIREBASE } from "./config.js?v=20";
+import { h, field, hello, owner } from "./ui.js?v=20";
+import { quick } from "./quick.js?v=20";
+const auth = connect(FIREBASE), box = document.getElementById("step"); let setup = location.hash === "#authenticator", swap = location.hash === "#popup";
+const CODES = "first-ninety.codes"; // "keep" once the person chose to stay with codes, "popup" while device unlock still has to be set up
 const WHY = {
   "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again.",
   "auth/popup-closed-by-user": "The Google window was closed before you finished. Try again.",
@@ -37,19 +39,30 @@ async function codeFrom(key) {
   const mac = new DataView(await crypto.subtle.sign("HMAC", await crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-1" }, false, ["sign"]), at)), o = mac.getUint8(19) & 15;
   return String((mac.getUint32(o) & 0x7fffffff) % 1e6).padStart(6, "0");
 }
-const enter = () => setup ? manage() : location.replace("app.html");
+const enter = () => setup ? manage() : swap ? popup() : location.replace("app.html");
+// Right after a correct code, the code itself can be given up. Google's own approval and the device's take over.
+async function popup() {
+  if (!auth.factors().length) return location.replace("app.html" + (swap ? "#account" : ""));
+  const able = await quick.able(), err = alert(), btn = h("button", { type: "button", class: "btn primary", autofocus: true, onclick: () => work(btn, err, "One moment…", async () => {
+    for (const f of auth.factors()) try { await auth.remove(f.id); } catch (e) { if (e.code !== "auth/user-token-expired") throw e; } // removed, but Google wants a new sign-in
+    localStorage.setItem(CODES, "popup"); location.replace("app.html");
+  }) }, "Stop the codes");
+  show("Replace the code with a pop-up?", h("p", {}, able ? `You'll sign in with Google, then approve with ${quick.name} on this device. No more six-digit codes.` : "You'll sign in with Google, then type your passphrase. No more six-digit codes. This browser can't show an approval pop-up, but your other devices may."),
+    h("p", { class: "aside" }, "Your Google account alone then decides who can sign in, so keep Google's 2-Step Verification on. Your records stay locked with your passphrase."), err,
+    foot(h("button", { type: "button", class: "btn", onclick: () => { localStorage.setItem(CODES, "keep"); location.replace("app.html" + (swap ? "#account" : "")); } }, "Keep the codes"), btn));
+}
 
 function first() {
   const err = alert(), btn = h("button", { type: "button", class: "btn primary", autofocus: true, onclick: () => work(btn, err, "Waiting for Google…", async () => { const next = await auth.signIn(); next ? askCode(next) : enter(); }) }, "Sign in with Google");
-  show(setup ? "Confirm it's you" : "Sign in", h("p", {}, setup ? "Sign in again before you change your authenticator." : owner() ? ["This app is private to ", h("bdi", {}, owner()), ". Google opens in a small window, and only your account can open the records."] : "Google opens in a small window. Choose the account your records belong to."), err,
-    foot(h("a", { class: "btn", href: setup ? "app.html#account" : "./?home" }, "Back"), btn));
+  show(setup || swap ? "Confirm it's you" : "Sign in", h("p", {}, setup || swap ? "Sign in again before you change how you sign in." : owner() ? ["This app is private to ", h("bdi", {}, owner()), ". Google opens in a small window, and only your account can open the records."] : "Google opens in a small window. Choose the account your records belong to."), err,
+    foot(h("a", { class: "btn", href: setup || swap ? "app.html#account" : "./?home" }, "Back"), btn));
 }
 function askCode(send) {
   const err = alert(), code = codeBox(), btn = h("button", { class: "btn primary" }, "Continue");
   const form = h("form", { onsubmit: async e => {
     e.preventDefault(); if (btn.disabled) return;
     if (digits(code).length !== 6) return void (err.textContent = "Enter all six digits.");
-    const bad = await work(btn, err, "Checking…", async () => { await send(digits(code)); enter(); });
+    const bad = await work(btn, err, "Checking…", async () => { await send(digits(code)); if (setup || swap || localStorage.getItem(CODES) === "keep") await enter(); else await popup(); });
     if (bad) { code.value = ""; code.focus(); }
   } }, field("Six-digit code", code), err, foot(h("button", { type: "button", class: "btn", onclick: first }, "Start again"), btn));
   code.addEventListener("input", () => { if (digits(code).length === 6) form.requestSubmit(); });
