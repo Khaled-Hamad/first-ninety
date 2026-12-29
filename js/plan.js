@@ -1,5 +1,5 @@
 // The plan itself: meetings, timed agendas and wording. Edit this file to change the content.
-import { MGR_QGROUPS, TEAM_QGROUPS } from "./prep-data.js?v=21";
+import { MGR_QGROUPS, TEAM_QGROUPS } from "./prep-data.js?v=22";
 const s = (m, t, p, extra) => ({ m, t, p, ...extra });
 
 // Questions from the prep pack, by group and number.
@@ -134,11 +134,6 @@ export const SITUATIONS = {
   quiet: ["Quiet", "Send questions in advance and allow silence."],
   negative: ["Often negative", "Ask for one example and one solution. Act on what is fair."],
   under: ["Needs to improve", "Address it early with facts, support and a review date."]
-};
-
-export const CHECKLIST = {
-  before: ["Confirm your title, reporting line and terms in writing", "Read up on the company, its customers and recent news", "Ask your manager for an org chart and current goals", "Practice a 60-second introduction", "Finish your old job well, and take no confidential files", "Rest for a few days"],
-  week1: ["Book the first 60 minutes with your manager", "Book a first 1:1 with every direct report", "Send the 1:1 invitation", "Hold the first team meeting", "Set up the recurring meetings", "Send your manager a written summary of agreed expectations", "Review your promises before the week ends"]
 };
 
 export const WORDING = [

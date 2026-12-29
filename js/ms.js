@@ -1,6 +1,6 @@
 // The screens for Outlook and Teams: schedule a meeting, send a follow-up, bring in a calendar or a transcript.
-import { h, ic, toast, dialog, field, parse, addDays, today, nice, iso, uid } from "./ui.js?v=21";
-import { links, people, LONG, readCalendar, matchTo, readTranscript, likely, same } from "./office.js?v=21";
+import { h, ic, toast, dialog, field, parse, addDays, today, nice, iso, uid } from "./ui.js?v=22";
+import { links, people, LONG, readCalendar, matchTo, readTranscript, likely, same } from "./office.js?v=22";
 const VIA = "first-ninety.via", via = (k, v) => { try { const o = JSON.parse(localStorage.getItem(VIA)) || {}; if (v) localStorage.setItem(VIA, JSON.stringify({ ...o, [k]: v })); return o[k]; } catch { return null; } };
 const first = n => String(n || "").trim().split(/\s+/)[0] || "";
 const time = d => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
@@ -14,8 +14,8 @@ const DATED = /\b(by|before|until|today|tomorrow|tonight|next (week|month)|(on )
 const tidy = s => { const t = s.trim().replace(/^(ok(ay)?|yes|so|and|great)[,.]?\s+/i, "").replace(/^(i['’]ll|i will|i['’]m going to|i need to|(could|can|would|will) you( please)?|please|you['’]ll|you will)\s+/i, "").replace(/[.?!؟\s]+$/, "") || s.trim(); return t[0].toLocaleUpperCase() + t.slice(1); };
 export function msKit(ctx) {
   const S = () => ctx.S(), kind = () => S().outlook || "work", mine = () => S().prep.me.first.trim() || first(ctx.name());
-  const mail = x => x.track === "person" ? ctx.person(x.pid)?.email || "" : x.track === "manager" ? S().prep.me.mgrEmail || "" : ctx.here().map(p => p.email).filter(Boolean).join("; ");
-  const other = x => x.track === "person" ? ctx.person(x.pid)?.name || "" : x.track === "manager" ? S().prep.me.mgrName || "" : "";
+  const mail = x => x.track === "key" ? x.email || "" : x.track === "person" ? ctx.person(x.pid)?.email || "" : x.track === "manager" ? S().prep.me.mgrEmail || "" : ctx.here().map(p => p.email).filter(Boolean).join("; ");
+  const other = x => x.track === "key" ? x.name || "" : x.track === "person" ? ctx.person(x.pid)?.name || "" : x.track === "manager" ? S().prep.me.mgrName || "" : "";
   const pick = (k, pairs) => h("select", {}, pairs.map(([v, l]) => h("option", { value: v, selected: via(k) === v }, l)));
   // Opens a draft. A long message may not fit in a link, so it's copied for pasting instead.
   function draft(make, m) {
@@ -29,8 +29,8 @@ export function msKit(ctx) {
   function schedule(n) {
     const name = first(other(n)), date = h("input", { type: "date", required: true, value: n.date }), at = h("input", { type: "time", required: true, value: ctx.timeOf(n) || "10:00" });
     const mins = h("input", { type: "number", min: 5, max: 480, required: true, value: n.tpl.total }), to = h("input", { type: "text", inputmode: "email", value: mail(n), autocomplete: "off" });
-    const title = h("input", { type: "text", required: true, maxlength: 200, dir: "auto", value: n.track === "team" ? "Team meeting" : name && mine() ? `1:1: ${mine()} and ${name}` : name ? `1:1 with ${name}` : "1:1" });
-    const body = h("textarea", { rows: 3, dir: "auto", value: n.track === "team" ? "Our regular team meeting. Tell me if there is anything you want to add." : n.track === "manager" ? "Our 1:1. Tell me if there is anything you want to cover." : "Our 1:1. Your topics come first, so bring anything you want to talk about." });
+    const title = h("input", { type: "text", required: true, maxlength: 200, dir: "auto", value: n.track === "team" ? "Team meeting" : n.track === "key" ? [mine(), name || n.role].filter(Boolean).join(" and ") + ": introduction" : name && mine() ? `1:1: ${mine()} and ${name}` : name ? `1:1 with ${name}` : "1:1" });
+    const body = h("textarea", { rows: 3, dir: "auto", value: n.track === "team" ? "Our regular team meeting. Tell me if there is anything you want to add." : n.track === "key" ? "I've just joined and would like to introduce myself. I'd also like to hear how our teams work together, and what you need from mine." : n.track === "manager" ? "Our 1:1. Tell me if there is anything you want to cover." : "Our 1:1. Your topics come first, so bring anything you want to talk about." });
     const how = pick("meet", [["event", "Outlook on the web"], ["meeting", "Teams meeting"], ["file", "Calendar file for any app"]]), err = h("p", { class: "error", role: "alert" });
     dialog("Schedule this meeting", [h("div", { class: "fgrid three" }, field("Date", date), field("Time", at), field("Minutes", mins)), field("Title", title), field("Invite", to, "Leave it empty to add it to your own calendar only."), field("What they'll read", body, "Only this text goes in the invitation, never your agenda or notes."), field("Open in", how), err], { label: "Open draft", submit: close => {
       const start = new Date(`${date.value}T${at.value}`), m = { subject: title.value.trim(), body: body.value.trim(), to: to.value, start, end: new Date(+start + mins.value * 6e4) };
@@ -68,7 +68,7 @@ export function msKit(ctx) {
   /* ---- a saved calendar ---- */
   function calendar() {
     const file = h("input", { type: "file", accept: ".ics,text/calendar", multiple: true, required: true }), err = h("p", { class: "error", role: "alert" }), out = h("div", { class: "cal-in" }); let rows = null;
-    const who = () => [...ctx.here().map(p => ({ key: p.id, name: p.name, email: p.email, label: p.name })), { key: "manager", name: S().prep.me.mgrName, email: S().prep.me.mgrEmail, label: S().prep.me.mgrName ? `${S().prep.me.mgrName} (your manager)` : "Your manager" }, { key: "team", name: "", label: "The whole team" }];
+    const who = () => [...ctx.here().map(p => ({ key: p.id, name: p.name, email: p.email, label: p.name })), ...ctx.keys().filter(k => k.name).map(k => ({ key: "key:" + k.id, name: k.name, email: k.email, label: `${k.name} (key person)` })), { key: "manager", name: S().prep.me.mgrName, email: S().prep.me.mgrEmail, label: S().prep.me.mgrName ? `${S().prep.me.mgrName} (your manager)` : "Your manager" }, { key: "team", name: "", label: "The whole team" }];
     file.addEventListener("change", async () => {
       err.textContent = ""; rows = null; out.replaceChildren(); let events = [], guessed = false;
       try { for (const f of file.files) { const r = readCalendar(await f.text()); events.push(...r.events); guessed ||= r.guessed; } } catch { return void (err.textContent = "That isn't a calendar file. It should end in .ics."); }
@@ -83,9 +83,9 @@ export function msKit(ctx) {
     dialog("Bring in your Outlook calendar", [h("p", {}, "It sets the date and time of the next meeting with each person. In classic Outlook, open your calendar and choose File, then Save Calendar. The file is read in this browser, and only the dates you confirm are saved."), field("Calendar file (.ics)", file), err, out], { label: "Set the dates", wide: true, submit: close => {
       if (!rows) return void (err.textContent ||= "Choose a calendar file first.");
       const set = rows.filter(r => r.el.value).sort((a, b) => a.e.start - b.e.start), used = new Set(); if (!set.length) return void (err.textContent = "Choose who at least one meeting is with.");
-      const before = JSON.stringify([S().dates, S().times || {}]);
-      for (const { e, el } of set) { if (used.has(el.value)) continue; used.add(el.value); const d = iso(e.start); ctx.plan({ track: ["manager", "team"].includes(el.value) ? el.value : "person", pid: el.value }, d < today() ? today() : d, time(e.start)); }
-      close(); ctx.refresh(); toast(`${used.size} ${used.size === 1 ? "date" : "dates"} set`, () => { [S().dates, S().times] = JSON.parse(before); ctx.save(); ctx.refresh(); });
+      const before = JSON.stringify([S().dates, S().times || {}, ctx.keys()]);
+      for (const { e, el } of set) { if (used.has(el.value)) continue; used.add(el.value); const d = iso(e.start); ctx.plan(el.value.startsWith("key:") ? { track: "key", pid: el.value.slice(4) } : { track: ["manager", "team"].includes(el.value) ? el.value : "person", pid: el.value }, d < today() ? today() : d, time(e.start)); }
+      close(); ctx.refresh(); toast(`${used.size} ${used.size === 1 ? "date" : "dates"} set`, () => { [S().dates, S().times, S().keys] = JSON.parse(before); ctx.save(); ctx.refresh(); });
     } });
   }
 

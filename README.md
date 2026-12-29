@@ -61,6 +61,10 @@ Open `signin.html#authenticator`, sign in with Google and set up a new one. Beca
 - The name on the sign-in page comes from the site's own address (`khaled-hamad.github.io`), and after sign-in from the Google account.
 - Each device can keep records in the cloud and locally, in the cloud only (removed at lock), or locally only (sync paused).
 
+## The work around the meetings
+
+`js/work.js` holds three things. **Your work plan** on the 90-day plan has 40 tasks in five stages and four kinds of work. Their dates count from Day 1, so moving it moves them, and only changes to the starting tasks are stored. **Key people** tracks the people to meet outside the team. **What I'm learning** keeps several people's answers under one question. Late and due tasks also show on Today. It's all part of the encrypted notes, so it syncs and is backed up with them.
+
 ## Outlook and Teams
 
 There is no link to a Microsoft account, so nothing needs an administrator's approval and the app can't read anything in Microsoft 365.
@@ -98,7 +102,7 @@ Answers are stored with their question, so changing the lists doesn't mix up old
 After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 7 to 8):
 
 ```sh
-sed -i 's/?v=21/?v=22/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v21/first-ninety-v22/' sw.js
+sed -i 's/?v=22/?v=23/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v22/first-ninety-v23/' sw.js
 ```
 
 Manager360 is built from `workbench-src/`: run `npm install` there, then `python3 build.py`. `vendor/` holds Firebase's authentication library, bundled with esbuild.
