@@ -519,8 +519,11 @@ function metricById(id) { return S.settings.metrics.find(m => m.id === id); }
 function privOf(eid) { if (!S.private[eid]) S.private[eid] = { flightRisk: '', succReady: '', succRole: '', retention: '', rating: '', comp: '', calNotes: '', log: [] }; if (!Array.isArray(S.private[eid].log)) S.private[eid].log = []; return S.private[eid]; }
 function curPeriod() { return periodLabel(todayISO(), S.settings.periodMode); }
 function lifeDay() { const d = daysBetween(S.settings.day1, todayISO()); return d == null ? 1 : d + 1; }
+/* before the first day there is no day number yet */
+function dayLabel(tail) { const d = lifeDay(); return d > 0 ? 'Day ' + d + (tail || '') : d === 0 ? 'You start tomorrow' : 'You start in ' + (1 - d) + ' days'; }
 function dayDate(n) { return addDays(S.settings.day1, n - 1); }
 function phaseFor(day) {
+  if (day < 1) return PHASES[0];
   const d = ((day - 1) % 365 + 365) % 365 + 1;
   return PHASES.find(p => d >= p.from && d <= p.to) || PHASES[PHASES.length - 1];
 }

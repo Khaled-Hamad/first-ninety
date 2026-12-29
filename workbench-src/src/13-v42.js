@@ -325,7 +325,7 @@ function qlLineHTML42() {
 VIEWS.today = function () {
   const eng = activeEngineers();
   const t = todayISO(); const dt = parseISO(t);
-  const sub = esc(greetingLine()) + ' · ' + esc(WEEKDAYS[dt.getDay()] + ' ' + fmtDate(t)) + ' · Day ' + lifeDay();
+  const sub = esc(greetingLine()) + ' · ' + esc(WEEKDAYS[dt.getDay()] + ' ' + fmtDate(t)) + ' · ' + dayLabel();
   if (!eng.length) return { title: 'Today', sub, html: setupHTML() };
   const html = '<div class="today-grid"><div class="today-main">' + needsNowHTML42(eng) + qlLineHTML42() +
     openWorkHTML(eng) + weekFeedHTML(eng) +

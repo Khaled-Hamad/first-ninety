@@ -418,7 +418,7 @@ async function xlsxTeam() {
   const ov = wb.sheet('Overview', { tab: BR.navy }); ov.colsW([34, 60]);
   const day = lifeDay(); const ph = phaseFor(day);
   ov.title((S.settings.teamName || 'Team') + ' — Manager360 workbook', 'Generated ' + stamp() + ' · ' + CLS_MGR, 2);
-  ov.kv([['Manager', S.settings.managerName], ['Reports to', S.settings.myManager], ['Day 1', S.settings.day1, 'date'], ['Today', 'Day ' + day + ' · ' + ph.q + ' · ' + ph.name], ['Phase focus', ph.focus], ['Active engineers', String(eng.length)]]);
+  ov.kv([['Manager', S.settings.managerName], ['Reports to', S.settings.myManager], ['Day 1', S.settings.day1, 'date'], ['Today', dayLabel() + ' · ' + ph.q + ' · ' + ph.name], ['Phase focus', ph.focus], ['Active engineers', String(eng.length)]]);
   let open = 0, od = 0; eng.forEach(e => openActions(e).forEach(x => { open++; if (x.a.due && x.a.due < todayISO()) od++; }));
   const d = scoreDistribution(curPeriod());
   ov.section('Key indicators');
@@ -429,7 +429,7 @@ async function xlsxTeam() {
     S.engineers.map(e => { const c = cadence(e); const ip = idpProgress(e); const pu = pulseOf(e); return [e.name, e.title || '', e.group || '', tierName(e.tier), tierName(e.targetTier), e.startDate || '', e.location || '', e.status || '', c.weekly.last, c.weekly.state === 'ok' ? 'On track' : c.weekly.state === 'due' ? 'Watch' : 'Off track', c.monthly.last, c.quarterly.last, openActions(e).length, ip == null ? '' : Math.round(ip), readinessOf(e), e.impact.length, pu ? pu.score : '', e.alias || '']; }), { freeze: true, freezeCol: 1, name: 'Roster' });
   { const rr = ro.tables[ro.tables.length - 1].ref.match(/\d+/g).map(Number); ro.dataBar(rr[0], 13, rr[1] - 1, 13, 0, 100, '0F6CBD'); ro.dataBar(rr[0], 16, rr[1] - 1, 16, 0, 100, '2AA0A4'); }
 
-  const lc = wb.sheet('Lifecycle', { tab: 'E8833A' }); lc.title('1-year lifecycle plan', 'Day 1 = ' + fmtDate(S.settings.day1) + ' · today is Day ' + day, 8);
+  const lc = wb.sheet('Lifecycle', { tab: 'E8833A' }); lc.title('1-year lifecycle plan', 'Day 1 = ' + fmtDate(S.settings.day1) + ' · today: ' + dayLabel(), 8);
   lc.table([{ h: 'Quarter', w: 9 }, { h: 'Phase', w: 30 }, { h: 'Milestone', w: 60, t: 'bold' }, { h: 'Due', t: 'date', w: 12 }, { h: 'Status', t: 'tone', w: 12 }, { h: 'Auto progress', w: 30 }, { h: 'Ticked on', t: 'date', w: 12 }, { h: 'Notes', w: 50 }],
     LIFECYCLE.map(it => { const st = lifecycleStatus(it); const p = PHASES.find(x => x.id === it.ph); const late = !st.done && st.dueDate < todayISO(); return [p.q, p.name + ' (Days ' + p.from + '–' + p.to + ')', it.t, st.dueDate, st.done ? 'Done' : late ? 'Overdue' : 'Planned', st.auto ? st.auto.progress + (st.auto.note ? ' ' + st.auto.note : '') : '', st.manual.date || '', st.manual.notes || '']; }), { freeze: true, name: 'Lifecycle' });
 

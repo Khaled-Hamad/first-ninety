@@ -1066,8 +1066,11 @@ function metricById(id) { return S.settings.metrics.find(m => m.id === id); }
 function privOf(eid) { if (!S.private[eid]) S.private[eid] = { flightRisk: '', succReady: '', succRole: '', retention: '', rating: '', comp: '', calNotes: '', log: [] }; if (!Array.isArray(S.private[eid].log)) S.private[eid].log = []; return S.private[eid]; }
 function curPeriod() { return periodLabel(todayISO(), S.settings.periodMode); }
 function lifeDay() { const d = daysBetween(S.settings.day1, todayISO()); return d == null ? 1 : d + 1; }
+/* before the first day there is no day number yet */
+function dayLabel(tail) { const d = lifeDay(); return d > 0 ? 'Day ' + d + (tail || '') : d === 0 ? 'You start tomorrow' : 'You start in ' + (1 - d) + ' days'; }
 function dayDate(n) { return addDays(S.settings.day1, n - 1); }
 function phaseFor(day) {
+  if (day < 1) return PHASES[0];
   const d = ((day - 1) % 365 + 365) % 365 + 1;
   return PHASES.find(p => d >= p.from && d <= p.to) || PHASES[PHASES.length - 1];
 }
@@ -3435,7 +3438,7 @@ function sidebarHTML() {
   const badgeOf = n => {
     if (n.v === 'skills' && spofN) return '<span class="nbadge warn" title="Skills with a single point of failure">' + spofN + '</span>';
     if (n.v === 'wrapup' && !(wk && wk.done)) return '<span class="ndot" title="This week’s wrap-up is still open"></span>';
-    if (n.v === 'lifecycle') return '<span class="nbadge soft" title="Day ' + lifeDay() + ' of your first year">D' + lifeDay() + '</span>';
+    if (n.v === 'lifecycle') return lifeDay() < 1 ? '' : '<span class="nbadge soft" title="Day ' + lifeDay() + ' of your first year">D' + lifeDay() + '</span>';
     return '';
   };
   const nav = NAV.map(n => navBtn(n.v, n.l, n.i, badgeOf(n))).join('');
@@ -3679,7 +3682,7 @@ VIEWS.dashboard = function () {
   const segs = PHASES.map(p => '<span class="yseg' + (p.id === ph.id ? ' on' : p.to < dIn ? ' past' : '') + '" style="flex:' + (p.to - p.from + 1) + '" title="' + esc(p.q + ' · Days ' + p.from + '–' + p.to + ' · ' + tx(p.name)) + '"></span>').join('');
   const upcoming = LIFECYCLE.map(it => ({ it, st: lifecycleStatus(it) })).filter(x => !x.st.done).sort((a, b) => a.it.due - b.it.due).slice(0, 4);
 
-  const hero = '<section class="card hero"><div class="hero-top"><div><div class="kicker">Lifecycle ' + ph.q + ' · Day ' + day + (yearOf(day) > 1 ? ' · Year ' + yearOf(day) : '') + ' of 365</div>' +
+  const hero = '<section class="card hero"><div class="hero-top"><div><div class="kicker">Lifecycle ' + ph.q + ' · ' + dayLabel((yearOf(day) > 1 ? ' · Year ' + yearOf(day) : '') + ' of 365') + '</div>' +
     '<h2>' + esc(tx(ph.name)) + '</h2><p class="hero-focus">' + esc(tx(ph.focus)) + '</p></div>' +
     '<button type="button" class="btn" data-act="nav" data-view="lifecycle">' + icon('lifecycle') + 'Open the plan</button></div>' +
     '<div class="ybar" aria-label="Year progress">' + segs + '<span class="ymark" style="left:' + yearPct.toFixed(1) + '%"></span></div>' +
@@ -3706,7 +3709,7 @@ VIEWS.dashboard = function () {
 
   /* v4.2: problems first — Needs attention and the wrap-up on top, the year plan as one thin bar */
   const lateMs = LIFECYCLE.map(it => lifecycleStatus(it)).filter(st => !st.done && st.dueDate < todayISO()).length;
-  const lcbar = '<section class="card lcbar"><div class="lcb-t"><b>' + ph.q + ' · Day ' + day + ' of 365</b><span class="muted">' + esc(tx(ph.name)) + '</span></div>' +
+  const lcbar = '<section class="card lcbar"><div class="lcb-t"><b>' + ph.q + ' · ' + dayLabel(' of 365') + '</b><span class="muted">' + esc(tx(ph.name)) + '</span></div>' +
     '<div class="ybar lcb-bar" aria-label="Year progress">' + segs + '<span class="ymark" style="left:' + yearPct.toFixed(1) + '%"></span></div>' +
     (lateMs ? '<button type="button" class="pill bad lcb-late" data-act="nav" data-view="lifecycle">' + plural(lateMs, 'milestone') + ' overdue</button>' : '<span class="pill good">Milestones on time</span>') +
     '<button type="button" class="btn small" data-act="nav" data-view="lifecycle">' + icon('lifecycle') + 'Open the plan</button></section>';
@@ -3762,8 +3765,8 @@ VIEWS.lifecycle = function () {
   const day = lifeDay(); const ph = phaseFor(day);
   const today = todayISO();
   const doneN = LIFECYCLE.filter(it => lifecycleStatus(it).done).length;
-  const html = '<section class="card"><div class="row-between"><div><div class="kicker">Day ' + day + ' of 365 · ' + esc(ph.q) + ' · ' + esc(tx(ph.name)) + '</div>' +
-    '<p class="muted">Day 1 was ' + esc(fmtDate(S.settings.day1)) + '. Items marked <span class="pill info">auto</span> update from your records; tick the others as you complete them.</p></div>' +
+  const html = '<section class="card"><div class="row-between"><div><div class="kicker">' + dayLabel(' of 365') + ' · ' + esc(ph.q) + ' · ' + esc(tx(ph.name)) + '</div>' +
+    '<p class="muted">Day 1 ' + (day > 1 ? 'was' : 'is') + ' ' + esc(fmtDate(S.settings.day1)) + '. Items marked <span class="pill info">auto</span> update from your records; tick the others as you complete them.</p></div>' +
     '<div class="big-num">' + doneN + '<small>/' + LIFECYCLE.length + '</small><span>milestones done</span></div></div>' +
     '<div class="fgrid"><div class="field"><label class="lbl" for="lc-day1">Day 1 (start in role)</label><input id="lc-day1" type="date" data-path="settings/day1" value="' + esc(S.settings.day1) + '" data-rerender="1"></div></div></section>' +
     PHASES.map(p => {
@@ -4308,7 +4311,7 @@ function lastWorkday() { return WEEKDAYS[((Number(S.settings.weekStart) || 0) + 
 VIEWS.today = function () {
   const eng = activeEngineers();
   const t = todayISO(); const dt = parseISO(t);
-  const sub = esc(greetingLine()) + ' · ' + esc(WEEKDAYS[dt.getDay()] + ' ' + fmtDate(t)) + ' · Day ' + lifeDay();
+  const sub = esc(greetingLine()) + ' · ' + esc(WEEKDAYS[dt.getDay()] + ' ' + fmtDate(t)) + ' · ' + dayLabel();
   if (!eng.length) return { title: 'Today', sub, html: setupHTML() };
   const html = '<div class="today-grid"><div class="today-main">' +
     '<section class="card ql-card"><header class="sec-head"><h3>' + icon('note') + 'Quick log</h3><span class="muted small">Capture it while it is fresh — it lands in the right record</span></header>' + qlHTML() + '</section>' +
@@ -4397,7 +4400,7 @@ function comingUpHTML() {
   });
   const coll = []; activeEngineers().forEach(e => (e.cycles || []).forEach(c => { if (c.status === 'Collecting') coll.push(e); }));
   if (coll.length) items.push({ h: '360 feedback being collected', s: plural(coll.length, 'open cycle') + ' · ' + coll.map(e => firstName(e.name)).join(', '), tone: 'muted', btn: '' });
-  return '<section class="card"><header class="sec-head"><h3>' + icon('lifecycle') + 'Coming up</h3><span class="muted small">Day ' + lifeDay() + ' of your year</span></header><ul class="up-list">' +
+  return '<section class="card"><header class="sec-head"><h3>' + icon('lifecycle') + 'Coming up</h3><span class="muted small">' + dayLabel(' of your year') + '</span></header><ul class="up-list">' +
     items.map(x => '<li class="up-it"><span class="dot ' + x.tone + '"></span><div class="up-t"><span class="up-h">' + esc(x.h) + '</span><span class="up-s">' + esc(x.s) + '</span></div>' + x.btn + '</li>').join('') + '</ul></section>';
 }
 
@@ -4903,7 +4906,7 @@ ENG_TAB_VIEWS.skills = function (e) {
   ensureScoreEntries(e, period);
   const rows = scorecardRows(e, period);
   const periods = Array.from(new Set(allPeriods().concat([curPeriod(), periodLabel(addDays(todayISO(), -92), S.settings.periodMode), periodLabel(addDays(todayISO(), 92), S.settings.periodMode)]))).sort();
-  const warn = lifeDay() <= 30 ? '<div class="banner warn">' + icon('warn') + '<div>Day ' + lifeDay() + ': this is the calibration shadow month. Record actuals as <b>baseline</b> — don’t launch scorecards before 30 days of team metrics.</div></div>' : '';
+  const warn = lifeDay() <= 30 ? '<div class="banner warn">' + icon('warn') + '<div>' + dayLabel() + ': ' + (lifeDay() < 1 ? 'your first month is' : 'this is') + ' the calibration shadow month. Record actuals as <b>baseline</b> — don’t launch scorecards before 30 days of team metrics.</div></div>' : '';
   const tbl = '<div class="table-scroll"><table class="plain score"><thead><tr><th>Metric</th><th>Target (' + esc(tierName(e.tier) || 'default') + ')</th><th>Actual</th><th>Status</th><th>Baseline</th><th>Comment</th></tr></thead><tbody>' +
     rows.map(r => {
       const p = 'engineers/#' + e.id + '/scorecard/#' + r.x.id;
@@ -5111,7 +5114,7 @@ RPT_VIEWS.business = function (eng) {
   const sc = svgStack({ w: CW.wide, labelW: CW.wide < 600 ? 150 : 320, rows: mm.map(x => ({ label: x.m.name, parts: [{ name: 'On track', v: x.d['On track'], color: 'var(--ch-good)' }, { name: 'Watch', v: x.d.Watch, color: 'var(--ch-watch)' }, { name: 'Off track', v: x.d['Off track'], color: 'var(--ch-bad)' }] })), empty: 'No scorecard results for ' + per + ' yet.', title: 'Scorecard status by metric' });
   return tiles + '<div class="ch-grid three">' + c1 + c2 + c3 + '</div>' +
     chartCard('Weekly quality heat map', hm, { icon: 'dashboard', wide: true, meta: 'each row is coloured against its own weeks' }) + updates +
-    '<div class="ch-grid two">' + chartCard('Roadmap milestones', roadHTML, { icon: 'lifecycle', meta: plural(road.length, 'milestone') }) + chartCard('Lifecycle plan by phase', life, { icon: 'lifecycle', meta: 'Day ' + lifeDay() + ' of 365' }) + '</div>' +
+    '<div class="ch-grid two">' + chartCard('Roadmap milestones', roadHTML, { icon: 'lifecycle', meta: plural(road.length, 'milestone') }) + chartCard('Lifecycle plan by phase', life, { icon: 'lifecycle', meta: dayLabel(' of 365') }) + '</div>' +
     chartCard('Scorecard by metric · ' + per, sc, { icon: 'target', wide: true, meta: plural(eng.length, 'person', 'people') + ' · baseline month excluded' });
 };
 
@@ -8030,7 +8033,7 @@ async function xlsxTeam() {
   const ov = wb.sheet('Overview', { tab: BR.navy }); ov.colsW([34, 60]);
   const day = lifeDay(); const ph = phaseFor(day);
   ov.title((S.settings.teamName || 'Team') + ' — Manager360 workbook', 'Generated ' + stamp() + ' · ' + CLS_MGR, 2);
-  ov.kv([['Manager', S.settings.managerName], ['Reports to', S.settings.myManager], ['Day 1', S.settings.day1, 'date'], ['Today', 'Day ' + day + ' · ' + ph.q + ' · ' + ph.name], ['Phase focus', ph.focus], ['Active engineers', String(eng.length)]]);
+  ov.kv([['Manager', S.settings.managerName], ['Reports to', S.settings.myManager], ['Day 1', S.settings.day1, 'date'], ['Today', dayLabel() + ' · ' + ph.q + ' · ' + ph.name], ['Phase focus', ph.focus], ['Active engineers', String(eng.length)]]);
   let open = 0, od = 0; eng.forEach(e => openActions(e).forEach(x => { open++; if (x.a.due && x.a.due < todayISO()) od++; }));
   const d = scoreDistribution(curPeriod());
   ov.section('Key indicators');
@@ -8041,7 +8044,7 @@ async function xlsxTeam() {
     S.engineers.map(e => { const c = cadence(e); const ip = idpProgress(e); const pu = pulseOf(e); return [e.name, e.title || '', e.group || '', tierName(e.tier), tierName(e.targetTier), e.startDate || '', e.location || '', e.status || '', c.weekly.last, c.weekly.state === 'ok' ? 'On track' : c.weekly.state === 'due' ? 'Watch' : 'Off track', c.monthly.last, c.quarterly.last, openActions(e).length, ip == null ? '' : Math.round(ip), readinessOf(e), e.impact.length, pu ? pu.score : '', e.alias || '']; }), { freeze: true, freezeCol: 1, name: 'Roster' });
   { const rr = ro.tables[ro.tables.length - 1].ref.match(/\d+/g).map(Number); ro.dataBar(rr[0], 13, rr[1] - 1, 13, 0, 100, '0F6CBD'); ro.dataBar(rr[0], 16, rr[1] - 1, 16, 0, 100, '2AA0A4'); }
 
-  const lc = wb.sheet('Lifecycle', { tab: 'E8833A' }); lc.title('1-year lifecycle plan', 'Day 1 = ' + fmtDate(S.settings.day1) + ' · today is Day ' + day, 8);
+  const lc = wb.sheet('Lifecycle', { tab: 'E8833A' }); lc.title('1-year lifecycle plan', 'Day 1 = ' + fmtDate(S.settings.day1) + ' · today: ' + dayLabel(), 8);
   lc.table([{ h: 'Quarter', w: 9 }, { h: 'Phase', w: 30 }, { h: 'Milestone', w: 60, t: 'bold' }, { h: 'Due', t: 'date', w: 12 }, { h: 'Status', t: 'tone', w: 12 }, { h: 'Auto progress', w: 30 }, { h: 'Ticked on', t: 'date', w: 12 }, { h: 'Notes', w: 50 }],
     LIFECYCLE.map(it => { const st = lifecycleStatus(it); const p = PHASES.find(x => x.id === it.ph); const late = !st.done && st.dueDate < todayISO(); return [p.q, p.name + ' (Days ' + p.from + '–' + p.to + ')', it.t, st.dueDate, st.done ? 'Done' : late ? 'Overdue' : 'Planned', st.auto ? st.auto.progress + (st.auto.note ? ' ' + st.auto.note : '') : '', st.manual.date || '', st.manual.notes || '']; }), { freeze: true, name: 'Lifecycle' });
 
@@ -13220,7 +13223,7 @@ function qlLineHTML42() {
 VIEWS.today = function () {
   const eng = activeEngineers();
   const t = todayISO(); const dt = parseISO(t);
-  const sub = esc(greetingLine()) + ' · ' + esc(WEEKDAYS[dt.getDay()] + ' ' + fmtDate(t)) + ' · Day ' + lifeDay();
+  const sub = esc(greetingLine()) + ' · ' + esc(WEEKDAYS[dt.getDay()] + ' ' + fmtDate(t)) + ' · ' + dayLabel();
   if (!eng.length) return { title: 'Today', sub, html: setupHTML() };
   const html = '<div class="today-grid"><div class="today-main">' + needsNowHTML42(eng) + qlLineHTML42() +
     openWorkHTML(eng) + weekFeedHTML(eng) +

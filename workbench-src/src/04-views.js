@@ -57,7 +57,7 @@ function sidebarHTML() {
   const badgeOf = n => {
     if (n.v === 'skills' && spofN) return '<span class="nbadge warn" title="Skills with a single point of failure">' + spofN + '</span>';
     if (n.v === 'wrapup' && !(wk && wk.done)) return '<span class="ndot" title="This week’s wrap-up is still open"></span>';
-    if (n.v === 'lifecycle') return '<span class="nbadge soft" title="Day ' + lifeDay() + ' of your first year">D' + lifeDay() + '</span>';
+    if (n.v === 'lifecycle') return lifeDay() < 1 ? '' : '<span class="nbadge soft" title="Day ' + lifeDay() + ' of your first year">D' + lifeDay() + '</span>';
     return '';
   };
   const nav = NAV.map(n => navBtn(n.v, n.l, n.i, badgeOf(n))).join('');
@@ -301,7 +301,7 @@ VIEWS.dashboard = function () {
   const segs = PHASES.map(p => '<span class="yseg' + (p.id === ph.id ? ' on' : p.to < dIn ? ' past' : '') + '" style="flex:' + (p.to - p.from + 1) + '" title="' + esc(p.q + ' · Days ' + p.from + '–' + p.to + ' · ' + tx(p.name)) + '"></span>').join('');
   const upcoming = LIFECYCLE.map(it => ({ it, st: lifecycleStatus(it) })).filter(x => !x.st.done).sort((a, b) => a.it.due - b.it.due).slice(0, 4);
 
-  const hero = '<section class="card hero"><div class="hero-top"><div><div class="kicker">Lifecycle ' + ph.q + ' · Day ' + day + (yearOf(day) > 1 ? ' · Year ' + yearOf(day) : '') + ' of 365</div>' +
+  const hero = '<section class="card hero"><div class="hero-top"><div><div class="kicker">Lifecycle ' + ph.q + ' · ' + dayLabel((yearOf(day) > 1 ? ' · Year ' + yearOf(day) : '') + ' of 365') + '</div>' +
     '<h2>' + esc(tx(ph.name)) + '</h2><p class="hero-focus">' + esc(tx(ph.focus)) + '</p></div>' +
     '<button type="button" class="btn" data-act="nav" data-view="lifecycle">' + icon('lifecycle') + 'Open the plan</button></div>' +
     '<div class="ybar" aria-label="Year progress">' + segs + '<span class="ymark" style="left:' + yearPct.toFixed(1) + '%"></span></div>' +
@@ -328,7 +328,7 @@ VIEWS.dashboard = function () {
 
   /* v4.2: problems first — Needs attention and the wrap-up on top, the year plan as one thin bar */
   const lateMs = LIFECYCLE.map(it => lifecycleStatus(it)).filter(st => !st.done && st.dueDate < todayISO()).length;
-  const lcbar = '<section class="card lcbar"><div class="lcb-t"><b>' + ph.q + ' · Day ' + day + ' of 365</b><span class="muted">' + esc(tx(ph.name)) + '</span></div>' +
+  const lcbar = '<section class="card lcbar"><div class="lcb-t"><b>' + ph.q + ' · ' + dayLabel(' of 365') + '</b><span class="muted">' + esc(tx(ph.name)) + '</span></div>' +
     '<div class="ybar lcb-bar" aria-label="Year progress">' + segs + '<span class="ymark" style="left:' + yearPct.toFixed(1) + '%"></span></div>' +
     (lateMs ? '<button type="button" class="pill bad lcb-late" data-act="nav" data-view="lifecycle">' + plural(lateMs, 'milestone') + ' overdue</button>' : '<span class="pill good">Milestones on time</span>') +
     '<button type="button" class="btn small" data-act="nav" data-view="lifecycle">' + icon('lifecycle') + 'Open the plan</button></section>';
@@ -384,8 +384,8 @@ VIEWS.lifecycle = function () {
   const day = lifeDay(); const ph = phaseFor(day);
   const today = todayISO();
   const doneN = LIFECYCLE.filter(it => lifecycleStatus(it).done).length;
-  const html = '<section class="card"><div class="row-between"><div><div class="kicker">Day ' + day + ' of 365 · ' + esc(ph.q) + ' · ' + esc(tx(ph.name)) + '</div>' +
-    '<p class="muted">Day 1 was ' + esc(fmtDate(S.settings.day1)) + '. Items marked <span class="pill info">auto</span> update from your records; tick the others as you complete them.</p></div>' +
+  const html = '<section class="card"><div class="row-between"><div><div class="kicker">' + dayLabel(' of 365') + ' · ' + esc(ph.q) + ' · ' + esc(tx(ph.name)) + '</div>' +
+    '<p class="muted">Day 1 ' + (day > 1 ? 'was' : 'is') + ' ' + esc(fmtDate(S.settings.day1)) + '. Items marked <span class="pill info">auto</span> update from your records; tick the others as you complete them.</p></div>' +
     '<div class="big-num">' + doneN + '<small>/' + LIFECYCLE.length + '</small><span>milestones done</span></div></div>' +
     '<div class="fgrid"><div class="field"><label class="lbl" for="lc-day1">Day 1 (start in role)</label><input id="lc-day1" type="date" data-path="settings/day1" value="' + esc(S.settings.day1) + '" data-rerender="1"></div></div></section>' +
     PHASES.map(p => {

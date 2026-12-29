@@ -84,7 +84,7 @@ RPT_VIEWS.business = function (eng) {
   const sc = svgStack({ w: CW.wide, labelW: CW.wide < 600 ? 150 : 320, rows: mm.map(x => ({ label: x.m.name, parts: [{ name: 'On track', v: x.d['On track'], color: 'var(--ch-good)' }, { name: 'Watch', v: x.d.Watch, color: 'var(--ch-watch)' }, { name: 'Off track', v: x.d['Off track'], color: 'var(--ch-bad)' }] })), empty: 'No scorecard results for ' + per + ' yet.', title: 'Scorecard status by metric' });
   return tiles + '<div class="ch-grid three">' + c1 + c2 + c3 + '</div>' +
     chartCard('Weekly quality heat map', hm, { icon: 'dashboard', wide: true, meta: 'each row is coloured against its own weeks' }) + updates +
-    '<div class="ch-grid two">' + chartCard('Roadmap milestones', roadHTML, { icon: 'lifecycle', meta: plural(road.length, 'milestone') }) + chartCard('Lifecycle plan by phase', life, { icon: 'lifecycle', meta: 'Day ' + lifeDay() + ' of 365' }) + '</div>' +
+    '<div class="ch-grid two">' + chartCard('Roadmap milestones', roadHTML, { icon: 'lifecycle', meta: plural(road.length, 'milestone') }) + chartCard('Lifecycle plan by phase', life, { icon: 'lifecycle', meta: dayLabel(' of 365') }) + '</div>' +
     chartCard('Scorecard by metric · ' + per, sc, { icon: 'target', wide: true, meta: plural(eng.length, 'person', 'people') + ' · baseline month excluded' });
 };
 

@@ -132,7 +132,7 @@ ENG_TAB_VIEWS.skills = function (e) {
   ensureScoreEntries(e, period);
   const rows = scorecardRows(e, period);
   const periods = Array.from(new Set(allPeriods().concat([curPeriod(), periodLabel(addDays(todayISO(), -92), S.settings.periodMode), periodLabel(addDays(todayISO(), 92), S.settings.periodMode)]))).sort();
-  const warn = lifeDay() <= 30 ? '<div class="banner warn">' + icon('warn') + '<div>Day ' + lifeDay() + ': this is the calibration shadow month. Record actuals as <b>baseline</b> — don’t launch scorecards before 30 days of team metrics.</div></div>' : '';
+  const warn = lifeDay() <= 30 ? '<div class="banner warn">' + icon('warn') + '<div>' + dayLabel() + ': ' + (lifeDay() < 1 ? 'your first month is' : 'this is') + ' the calibration shadow month. Record actuals as <b>baseline</b> — don’t launch scorecards before 30 days of team metrics.</div></div>' : '';
   const tbl = '<div class="table-scroll"><table class="plain score"><thead><tr><th>Metric</th><th>Target (' + esc(tierName(e.tier) || 'default') + ')</th><th>Actual</th><th>Status</th><th>Baseline</th><th>Comment</th></tr></thead><tbody>' +
     rows.map(r => {
       const p = 'engineers/#' + e.id + '/scorecard/#' + r.x.id;

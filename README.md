@@ -98,7 +98,7 @@ Answers are stored with their question, so changing the lists doesn't mix up old
 After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 7 to 8):
 
 ```sh
-sed -i 's/?v=20/?v=21/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v20/first-ninety-v21/' sw.js
+sed -i 's/?v=21/?v=22/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v21/first-ninety-v22/' sw.js
 ```
 
 Manager360 is built from `workbench-src/`: run `npm install` there, then `python3 build.py`. `vendor/` holds Firebase's authentication library, bundled with esbuild.

@@ -1,15 +1,15 @@
-import { vault } from "./vault.js?v=20";
-import { quick } from "./quick.js?v=20";
-import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=20";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=20";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=20";
-import { cloud, status } from "./cloud.js?v=20";
-import { prepKit, emptyPrep } from "./prep.js?v=20";
-import { merge } from "./merge.js?v=20";
-import { merge3, graft, describe, show, same } from "./merge3.js?v=20";
-import { history as versions, cover } from "./history.js?v=20";
-import { backups } from "./backups.js?v=20";
-import { msKit } from "./ms.js?v=20";
+import { vault } from "./vault.js?v=21";
+import { quick } from "./quick.js?v=21";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=21";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=21";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=21";
+import { cloud, status } from "./cloud.js?v=21";
+import { prepKit, emptyPrep } from "./prep.js?v=21";
+import { merge } from "./merge.js?v=21";
+import { merge3, graft, describe, show, same } from "./merge3.js?v=21";
+import { history as versions, cover } from "./history.js?v=21";
+import { backups } from "./backups.js?v=21";
+import { msKit } from "./ms.js?v=21";
 
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
@@ -406,7 +406,7 @@ function openTeam() {
     keep: why => versions.add(all(), why).catch(() => {}),
     rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=20", title: "Manager360" }); document.body.append(frame);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=21", title: "Manager360" }); document.body.append(frame);
   const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
 // Same theme and accent color for the sign-in, dialogs and lock screen.
@@ -568,13 +568,19 @@ function promiseForm(whoName, sid, after) {
 }
 
 /* ---------- 90-day plan ---------- */
+function startDialog() {
+  const i = h("input", { type: "date", required: true, value: S.start }), old = S.start;
+  dialog("Your first day in the job", [h("p", {}, "The plan, suggested meetings and due dates all count from this day. Dates you set yourself stay as they are."), field("Day 1", i)], { label: "Save", submit: close => {
+    if (!i.value) return; S.start = i.value; save(); close(); refresh(); toast(`Day 1 is ${nice(S.start)}`, () => { S.start = old; save(); refresh(); });
+  } });
+}
 function planView() {
   const list = upcoming(), n = list[0], d = dayOf(today());
   const target = n.track === "person" ? who(n) : n.track === "manager" ? "your manager" : "the whole team";
   const when = d < 1 ? (d === 0 ? "You start tomorrow" : `You start in ${1 - d} days`) : d <= 90 ? `Day ${d} of 90` : `Day ${d}. The first 90 are behind you`;
   const owed = S.promises.filter(p => !p.done && p.by === "me").sort((a, b) => (a.due || "9") < (b.due || "9") ? -1 : 1);
   const key = d < 1 ? "before" : "week1", items = CHECKLIST[key], done = items.filter((_, i) => S.checks[key + i]).length;
-  return page("90-day plan", when, null,
+  return page("90-day plan", when, btn(`Day 1: ${nice(S.start)}`, startDialog, "", "cal"),
     h("section", { class: `card lead t-${n.track}` },
       h("div", { class: "lead-text" },
         h("header", { class: "sec-head" }, h("h3", {}, ic("cal"), "Next meeting"), pill(n.live ? "In progress" : nice(n.date), "info")),

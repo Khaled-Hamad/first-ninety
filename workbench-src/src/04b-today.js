@@ -68,7 +68,7 @@ function lastWorkday() { return WEEKDAYS[((Number(S.settings.weekStart) || 0) + 
 VIEWS.today = function () {
   const eng = activeEngineers();
   const t = todayISO(); const dt = parseISO(t);
-  const sub = esc(greetingLine()) + ' · ' + esc(WEEKDAYS[dt.getDay()] + ' ' + fmtDate(t)) + ' · Day ' + lifeDay();
+  const sub = esc(greetingLine()) + ' · ' + esc(WEEKDAYS[dt.getDay()] + ' ' + fmtDate(t)) + ' · ' + dayLabel();
   if (!eng.length) return { title: 'Today', sub, html: setupHTML() };
   const html = '<div class="today-grid"><div class="today-main">' +
     '<section class="card ql-card"><header class="sec-head"><h3>' + icon('note') + 'Quick log</h3><span class="muted small">Capture it while it is fresh — it lands in the right record</span></header>' + qlHTML() + '</section>' +
@@ -157,6 +157,6 @@ function comingUpHTML() {
   });
   const coll = []; activeEngineers().forEach(e => (e.cycles || []).forEach(c => { if (c.status === 'Collecting') coll.push(e); }));
   if (coll.length) items.push({ h: '360 feedback being collected', s: plural(coll.length, 'open cycle') + ' · ' + coll.map(e => firstName(e.name)).join(', '), tone: 'muted', btn: '' });
-  return '<section class="card"><header class="sec-head"><h3>' + icon('lifecycle') + 'Coming up</h3><span class="muted small">Day ' + lifeDay() + ' of your year</span></header><ul class="up-list">' +
+  return '<section class="card"><header class="sec-head"><h3>' + icon('lifecycle') + 'Coming up</h3><span class="muted small">' + dayLabel(' of your year') + '</span></header><ul class="up-list">' +
     items.map(x => '<li class="up-it"><span class="dot ' + x.tone + '"></span><div class="up-t"><span class="up-h">' + esc(x.h) + '</span><span class="up-s">' + esc(x.s) + '</span></div>' + x.btn + '</li>').join('') + '</ul></section>';
 }
