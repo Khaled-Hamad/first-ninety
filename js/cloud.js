@@ -1,11 +1,13 @@
 // Keeps an encrypted copy in the owner's own Firestore database. Only sealed text from vault.js passes through here.
-import { connect } from "../vendor/firebase-auth.js?v=4";
-import { FIREBASE } from "./config.js?v=4";
-import { vault } from "./vault.js?v=4";
+import { connect } from "../vendor/firebase-auth.js?v=5";
+import { FIREBASE } from "./config.js?v=5";
+import { vault } from "./vault.js?v=5";
 
 const DOCS = `projects/${FIREBASE.projectId}/databases/(default)/documents`, API = "https://firestore.googleapis.com/v1/";
 const LINK = "first-ninety.sync", PART = 700000;
 const auth = connect(FIREBASE);
+let answer = null; // one choice covers both copies in the same round
+let running = 0, half = false; // half: one of the two copies came down, the other hasn't yet
 let user = null, link = {}, edits = { notebook: 0, workbench: 0 }, chain = Promise.resolve(), timer = null, hooks = {};
 export const status = { text: "", kind: "" };
 const say = (kind, text) => { status.kind = kind; status.text = text; hooks.onStatus?.(); };
@@ -48,7 +50,7 @@ async function push(name, h) {
 async function pull(name, h) {
   const seen = edits[name], text = await fetchText(name, h);
   if (edits[name] !== seen) return; // typed meanwhile: the next round treats it as a conflict
-  await hooks.onRemote(name, text);
+  half = true; await hooks.onRemote(name, text);
   Object.assign(L(name), { rev: h.rev, dirty: false }); keep();
 }
 async function syncOne(name) {
@@ -59,7 +61,7 @@ async function syncOne(name) {
     else if (h.rev === l.rev) { if (l.dirty && mine) await push(name, h); }
     else if (!mine || (!l.dirty && l.rev)) await pull(name, h);
     else {
-      const pick = await hooks.onConflict(name, h);
+      const pick = answer ||= await hooks.onConflict(name, h);
       if (pick === "mine") { await hooks.onLosing(name, await fetchText(name, h)); await push(name, h); }
       else if (pick === "theirs") { await hooks.onLosing(name, await vault.raw(name)); l.dirty = false; l.rev ||= "none"; await pull(name, h); }
       else throw new CloudError("choose");
@@ -84,13 +86,16 @@ export const cloud = {
   changed(name) { edits[name]++; if (!user) return; load(); const l = L(name); if (!l.dirty) { l.dirty = true; keep(); } clearTimeout(timer); timer = setTimeout(() => cloud.sync(), 2500); if (status.kind !== "bad") say("wait", "Saved here. Syncing…"); },
   sync() {
     clearTimeout(timer);
+    running++;
     return chain = chain.then(async () => {
       if (!user || !hooks.isOpen?.()) return;
-      say("wait", "Syncing…");
-      try { await syncOne("notebook"); await syncOne("workbench"); say("ok", "Synced " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })); }
+      say("wait", "Syncing…"); answer = null;
+      try { await syncOne("notebook"); await syncOne("workbench"); half = false; say("ok", "Synced " + new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })); }
       catch (e) { const k = e.kind || e.message; say(k === "offline" ? "wait" : "bad", TEXT[k] || TEXT.error); if (["busy", "error", "changed"].includes(k)) timer = setTimeout(() => cloud.sync(), 60000); }
-    });
+    }).finally(() => { if (!--running && !half) hooks.onIdle?.(); });
   },
+  // While copies are moving, the notebook and the team records may be from different moments.
+  busy: () => running > 0 || half,
   pending: () => !!(link.notebook?.dirty || link.workbench?.dirty),
   idle: () => clearTimeout(timer),
   async signOut() { clearTimeout(timer); await auth.signOut(); user = null; },

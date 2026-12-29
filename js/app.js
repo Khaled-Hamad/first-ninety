@@ -1,9 +1,10 @@
-import { vault } from "./vault.js?v=4";
-import { h, toast, hideToast, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=4";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=4";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=4";
-import { cloud, status } from "./cloud.js?v=4";
-import { prepKit, emptyPrep } from "./prep.js?v=4";
+import { vault } from "./vault.js?v=5";
+import { h, toast, hideToast, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=5";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=5";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=5";
+import { cloud, status } from "./cloud.js?v=5";
+import { prepKit, emptyPrep } from "./prep.js?v=5";
+import { merge } from "./merge.js?v=5";
 
 const root = document.getElementById("app");
 let S = null;            // decrypted state, only ever in memory
@@ -14,13 +15,13 @@ let saveTimer = null;
 /* ---------- saving ---------- */
 function save(later) {
   clearTimeout(saveTimer);
-  const go = () => { saveTimer = null; return vault.save(S).then(() => cloud.changed("notebook")).catch(() => toast("Couldn't save. This browser's storage is full or blocked.")); };
+  const go = () => { saveTimer = null; if (!S) return; blend("notebook"); return vault.save(S).then(() => cloud.changed("notebook")).catch(() => toast("Couldn't save. This browser's storage is full or blocked.")); };
   if (later) saveTimer = setTimeout(go, 400); else return go();
 }
-// Forget everything readable: the notes, the key, and Manager 360's window.
+// Forget everything readable: the notes, the key, and the team records' window.
 function shut() {
   S = null; vault.lock(); clearInterval(tick); clearTimeout(idle); clearTimeout(saveTimer); saveTimer = null; cloud.idle();
-  delete window.firstNinetyBridge; frame?.remove(); frame = null; document.body.classList.remove("in-m360");
+  delete window.firstNinetyBridge; dropFrame(); document.body.classList.remove("in-m360");
   document.querySelectorAll("dialog").forEach(d => d.close());
 }
 let locking = false;
@@ -28,8 +29,8 @@ async function lock(message) {
   if (!S || locking) return;
   locking = true;
   try {
+    await Promise.race([team?.save(), new Promise(ok => setTimeout(ok, 4000))]).catch(() => {});
     if (saveTimer) save();
-    await Promise.race([frame?.contentWindow?.M360?.saveNow?.(), new Promise(ok => setTimeout(ok, 4000))]).catch(() => {});
     await vault.settled();
     if (cloud.pending()) await Promise.race([cloud.sync(), new Promise(ok => setTimeout(ok, 4000))]);
   } finally { locking = false; }
@@ -48,7 +49,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && S &
 addEventListener("storage", e => {
   if (!S) return;
   if (e.key === vault.slot) { shut(); gate("Your notes changed in another tab. Unlock again to see the latest."); } // never overwrite the newer copy
-  else if (e.key === vault.mark && frame) { frame.remove(); frame = null; route(); }
+  else if (e.key === vault.mark && frame) { dropFrame(); openTeam(); }
 });
 
 /* ---------- signing in ---------- */
@@ -128,13 +129,13 @@ function restoreDialog() {
         const text = await file.files[0].text();
         await vault.settled();
         const got = await vault.restore(text, p.value);
-        clearTimeout(saveTimer); saveTimer = null; frame?.remove(); frame = null; S = got.state; cloud.changed("notebook"); if (got.workbench) cloud.changed("workbench"); close(); enter(); toast("Backup restored");
+        clearTimeout(saveTimer); saveTimer = null; dropFrame(); S = got.state; cloud.changed("notebook"); if (got.workbench) cloud.changed("workbench"); close(); enter(); toast("Backup restored");
       } catch { err.textContent = "That file and passphrase don't match. Check both and try again."; }
     } });
 }
 function eraseDialog() {
   const t = h("input", { type: "text", required: true, autocomplete: "off" }), err = h("p", { class: "error", role: "alert" });
-  dialog("Erase this notebook", [h("p", {}, "This permanently deletes every note, person and promise, and all Manager 360 records, on this device and in your account. Only a backup file can bring them back."), field("Type ERASE to confirm", t), err], {
+  dialog("Erase this notebook", [h("p", {}, "This permanently deletes every note, person and promise, and all team records, on this device and in your account. Only a backup file can bring them back."), field("Type ERASE to confirm", t), err], {
     label: "Erase notebook", danger: true, submit: async close => {
       if (t.value.trim() !== "ERASE") return void (err.textContent = "Type ERASE in capital letters.");
       err.textContent = "";
@@ -156,6 +157,7 @@ function workday(date) {
 const trackKey = (track, pid) => track === "person" ? pid : track;
 const person = id => S.people.find(p => p.id === id);
 const who = x => x.track === "person" ? person(x.pid)?.name || "Former team member" : TRACKS[x.track].name;
+const here = () => S.people.filter(p => !p.gone);
 const past = (track, pid) => S.sessions.filter(x => x.done && x.track === track && (x.pid || null) === (pid || null)).sort((a, b) => a.date < b.date ? -1 : 1);
 const drafts = (track, pid) => S.sessions.filter(x => !x.done && x.track === track && (x.pid || null) === (pid || null));
 
@@ -173,19 +175,19 @@ function next(track, pid) {
   const done = past(track, pid), held = new Set(done.map(x => x.tpl));
   const m = milestones(track).find(t => !held.has(t.id));
   const every = track === "person" ? (person(pid)?.every || 7) : 7;
-  const last = done.at(-1);
+  const last = done.at(-1), log = track === "person" && person(pid)?.log?.[0]?.d, met = !last || log > last.date ? log : last.date; // a 1:1 held in the team records counts too
   let tpl = m, date = m && dateOf(m.day);
-  if (last) {
-    const regular = addDays(last.date, every);
+  if (met) {
+    const regular = addDays(met, every);
     if (!m || between(regular, date) > 2) { tpl = MEETINGS[track + "-w"]; date = regular; }
   }
   if (date < today()) date = today();
   date = workday(date);
   // Spread key 1:1s out, two people a day, instead of putting everyone on the same date.
-  if (track === "person" && tpl.day) for (let i = Math.floor(S.people.findIndex(p => p.id === pid) / 2); i > 0; i--) date = workday(addDays(date, 1));
+  if (track === "person" && tpl.day) for (let i = Math.floor(here().findIndex(p => p.id === pid) / 2); i > 0; i--) date = workday(addDays(date, 1));
   return { track, pid, tpl, date: own || date, draft: mine.find(x => x.tpl === tpl.id) };
 }
-const upcoming = () => [next("manager"), next("team"), ...S.people.map(p => next("person", p.id))].sort((a, b) => !!b.live - !!a.live || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+const upcoming = () => [next("manager"), next("team"), ...here().map(p => next("person", p.id))].sort((a, b) => !!b.live - !!a.live || (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
 // Brings notebooks saved by earlier versions up to date.
 function upgrade(st) {
@@ -220,64 +222,114 @@ cloud.hook({
       try { next = JSON.parse(await vault.read(text)); }
       catch { await vault.setRaw(name, text); shut(); gate("The passphrase was changed on another device. Unlock with the new one."); throw Object.assign(new Error(), { kind: "other-passphrase" }); }
       await vault.setRaw(name, text); S = upgrade(next); refresh();
-    } else { await vault.read(text); await vault.setRaw(name, text); if (frame) { frame.remove(); frame = null; route(); } }
+    } else {
+      if (team?.pending()) { await team.save(); throw Object.assign(new Error(), { kind: "changed" }); }
+      await vault.read(text); await vault.setRaw(name, text); dropFrame(); openTeam();
+    }
   },
+  onIdle: () => { if (S && blend("cloud")?.book) { save(true); quiet(); } },
   onConflict: (name, h0) => new Promise(done => {
-    const what = name === "notebook" ? "your notes" : "your Manager 360 records", at = new Date(h0.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+    const at = new Date(h0.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     const sel = h("select", {}, h("option", { value: "theirs" }, `The copy saved on ${h0.device}, ${at}`), h("option", { value: "mine" }, "The copy on this device"));
     let picked = null;
-    dialog(`Two versions of ${what}`, [h("p", {}, "Both changed since they last matched. Choose the one to keep. The other is saved to your downloads as an encrypted file."), field("Keep", sel)], { label: "Keep this version", submit: close => { picked = sel.value; close(); } }).addEventListener("close", () => done(picked));
+    dialog("Two versions of your notebook", [h("p", {}, "Your notes or team records changed on two devices before they could sync. Choose the version to keep. The other is saved to your downloads as an encrypted file."), field("Keep", sel)], { label: "Keep this version", submit: close => { picked = sel.value; close(); } }).addEventListener("close", () => done(picked));
   }),
   onLosing: (name, text) => saveFile(name === "notebook" ? text : JSON.stringify({ app: "first-ninety", kind: "backup", notebook: localStorage.getItem(vault.slot), workbench: text }), `first-ninety-backup-other-version-${today()}.json`)
 });
 addEventListener("online", () => S && cloud.sync());
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S) cloud.sync(); });
 
-/* ---------- Manager 360 ---------- */
-let frame = null;
-function openWorkbench() {
+/* ---------- team records ---------- */
+// They run in their own window inside the page, opened quietly after unlocking so both sides stay the same.
+let frame = null, team = null;
+function dropFrame() { team = null; frame?.remove(); frame = null; }
+function openTeam() {
+  if (frame || !S) return;
+  const item = k => k === "state" ? "workbench" : k;
   window.firstNinetyBridge = {
-    get: k => vault.getItem(k === "state" ? "workbench" : k),
-    set: async (k, v) => { await vault.setItem(k === "state" ? "workbench" : k, v); if (k === "state") cloud.changed("workbench"); return true; },
-    del: k => vault.delItem(k === "state" ? "workbench" : k), touch
+    get: k => vault.getItem(item(k)), del: k => vault.delItem(item(k)), touch, backup,
+    set: async (k, v) => { await vault.setItem(item(k), v); if (k === "state") cloud.changed("workbench"); return true; },
+    path: () => view()[0] === "m360" ? view().slice(1).join("/") : "",
+    ready(api) { team = api; if (blend("start")?.book) save(true); if (view()[0] === "m360") team.open(view().slice(1).join("/")); else quiet(); },
+    blend() { if (blend("team")?.book) { save(true); tally(); } },
+    // The window moved to another screen: keep the address and the menu in step.
+    route(path) {
+      if (view()[0] !== "m360" || !team) return;
+      const to = "#m360/" + path; if (location.hash === to) return;
+      history[location.hash === "#m360" ? "replaceState" : "pushState"](null, "", to); tally();
+    },
+    rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; },
+    person(eid) { const p = S.people.find(q => q.eid === eid); go(p ? "person/" + p.id : "people"); }
   };
-  if (!frame) { frame = h("iframe", { class: "m360", src: "workbench/index.html?v=4", title: "Manager 360 Workbench" }); document.body.append(frame); }
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=5", title: "Team records" }); document.body.append(frame);
+}
+// Copies whatever changed on one side to the other.
+function blend(from) {
+  if (!S || !team || cloud.busy()) return null;
+  try {
+    const r = merge(S, team.state(), team.make, MEETINGS, uid);
+    if (r.work) team.changed(from !== "team");
+    return r;
+  } catch (e) { console.error("Couldn't match the notebook and the team records", e); return null; }
+}
+// Redraws a screen that shows shared facts, unless something is being typed or decided on it.
+function quiet() {
+  tally();
+  if (["today", "people", "person", "promises"].includes(view()[0]) && !document.querySelector("dialog[open]") && !document.activeElement?.matches("input, textarea, select")) refresh();
 }
 
 /* ---------- frame and routing ---------- */
-const NAV = [["today", "Today"], ["people", "People"], ["prepare", "Prepare"], ["promises", "Promises"], ["agendas", "Agendas"], ["say", "What to say"], ["m360", "Manager 360"]];
+const NAV = [[["today", "Today"], ["people", "People"], ["prepare", "Prepare"], ["promises", "Promises"], ["agendas", "Agendas"], ["say", "What to say"]],
+  [["m360/today", "Team overview"], ["m360/schedule", "Schedule and leave"], ["m360/reports", "Reports"], ["m360/leader", "Leadership view"], ["m360/lifecycle", "Plan and reviews"], ["m360/exports", "Files and setup"]]];
+const MAIN = ["today", "people", "prepare", "promises"]; // the ones that fit along the bottom of a phone
+const ABOUT = { agendas: "Every meeting in the plan", say: "Wording for hard moments", "m360/today": "What needs you, everyone at a glance, weekly wrap-up", "m360/schedule": "Shifts, leave requests and cover", "m360/reports": "Business, people, growth and time off", "m360/leader": "Strategy, goals, results and asks for leadership", "m360/lifecycle": "First-year plan, skills, upward and executive reviews", "m360/exports": "Excel, Word and PowerPoint files, imports, framework", settings: "Account, privacy and backup" };
+const GROUP = { today: "today", dashboard: "today", know: "today", wrapup: "today", schedule: "schedule", first: "schedule", reports: "reports", leader: "leader", lifecycle: "lifecycle", skills: "lifecycle", upward: "lifecycle", exec: "lifecycle", self: "lifecycle", exports: "exports", import: "exports", settings: "exports", guide: "exports" };
+const view = () => (location.hash.slice(1) || "today").split("/");
 function enter() {
   root.className = "shell"; upgrade(S); touch();
   navigator.storage?.persist?.().catch(() => {});
-  route(); cloud.sync();
+  cloud.sync(); route(); openTeam();
 }
 function go(path) { if (location.hash === "#" + path) route(); else location.hash = path; }
 addEventListener("hashchange", () => { if (S) route(); });
 
+// Which menu item the current screen belongs to.
+function where() {
+  const [v, id] = view();
+  if (v === "m360") return id === "engineer" ? "people" : "m360/" + (GROUP[id || "today"] || "today");
+  return { person: "people", meeting: S.sessions.find(q => q.id === id)?.pid ? "people" : "today" }[v] || v;
+}
+function tally() {
+  if (!S) return;
+  const at = where(), owed = S.promises.filter(p => !p.done && p.by === "me").length, n = root.querySelector(".side .count");
+  root.querySelectorAll(".side a[data-k]").forEach(a => { const on = a.dataset.k === at || (a.dataset.k === "more" && !MAIN.includes(at)); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
+  if (n) { n.hidden = !owed; n.textContent = owed; n.setAttribute("aria-label", `, ${owed} open`); }
+}
 function route() {
   clearInterval(tick);
-  const [view, id, ...rest] = (location.hash.slice(1) || "today").split("/");
-  const views = { today: todayView, people: peopleView, person: personView, agendas: agendasView, meeting: meetingView, promises: promisesView, say: sayView, settings: settingsView, prepare: () => prep.view([id, ...rest]), more: moreView, m360: () => { openWorkbench(); return h("h1", { class: "sr" }, "Manager 360"); } };
-  document.body.classList.toggle("in-m360", view === "m360");
-  const body = (views[view] || todayView)(id);
+  const [v, id, ...rest] = view();
+  const views = { today: todayView, people: peopleView, person: personView, agendas: agendasView, meeting: meetingView, promises: promisesView, say: sayView, settings: settingsView, prepare: () => prep.view([id, ...rest]), more: moreView, m360: () => [h("h1", { class: "sr" }, "Team records"), !team && h("p", { class: "opening", role: "status" }, "Opening the team records…")] };
+  document.body.classList.toggle("in-m360", v === "m360");
+  const body = (views[v] || todayView)(id);
   if (!body) return go("today");
-  const tab = { person: "people", meeting: S.sessions.find(q => q.id === id)?.pid ? "people" : "today" }[view] || view, extra = ["agendas", "say", "m360", "settings", "more"];
-  const owed = S.promises.filter(p => !p.done && p.by === "me").length;
-  const link = ([k, label]) => h("a", { href: "#" + k, class: extra.includes(k) ? "wide" : null, "aria-current": tab === k ? "page" : null }, label, k === "promises" && owed ? h("span", { class: "count", "aria-label": `, ${owed} open` }, owed) : null);
-  const main = h("main", { class: "view view-" + view, tabindex: "-1" }, body);
+  const link = ([k, label]) => h("a", { href: "#" + k, "data-k": k, class: MAIN.includes(k) ? null : "wide" }, label, k === "promises" ? h("span", { class: "count" }) : null);
+  const main = h("main", { class: "view view-" + v, tabindex: "-1" }, body);
   root.replaceChildren(
     h("header", { class: "side" },
       h("a", { class: "brand", href: "#today" }, "First Ninety"),
-      h("nav", { "aria-label": "Main" }, NAV.map(link), h("a", { href: "#more", class: "narrow-only", "aria-current": extra.includes(tab) ? "page" : null }, "More")),
-      h("div", { class: "side-end" }, h("p", { class: "sync", role: "status", "data-kind": status.kind }, status.text), h("a", { href: "#settings", "aria-current": tab === "settings" ? "page" : null }, "Settings"), h("button", { class: "lock", onclick: () => lock() }, "Lock"))),
+      h("nav", { "aria-label": "Main" }, NAV.map(g => h("div", { class: "group" }, g.map(link))), h("a", { href: "#more", "data-k": "more", class: "narrow-only" }, "More")),
+      h("div", { class: "side-end" }, h("p", { class: "sync", role: "status", "data-kind": status.kind }, status.text), h("a", { href: "#settings", "data-k": "settings" }, "Settings"), h("button", { class: "lock", onclick: () => lock() }, "Lock"))),
     main);
+  tally();
   document.title = (main.querySelector("h1")?.textContent || "First Ninety") + " | First Ninety";
-  scrollTo(0, 0); main.focus({ preventScroll: true });
+  scrollTo(0, 0);
+  if (v === "m360") { openTeam(); team?.open([id, ...rest].filter(Boolean).join("/")); } else main.focus({ preventScroll: true });
 }
 const refresh = () => { const y = scrollY; route(); scrollTo(0, y); };
 
 function moreView() {
-  return [h("h1", {}, "More"), h("ul", { class: "list more" }, [["agendas", "Agendas", "Every meeting in the plan"], ["say", "What to say", "Wording for hard moments"], ["m360", "Manager 360", "Reviews, skills, leave, leadership view and exports"], ["settings", "Settings", "Account, privacy and backup"]].map(([k, t, d]) => h("li", {}, h("a", { href: "#" + k }, h("strong", {}, t), h("span", {}, d))))), h("p", { class: "sync", "data-kind": status.kind }, status.text)];
+  const list = l => h("ul", { class: "list more" }, l.map(([k, label]) => h("li", {}, h("a", { href: "#" + k }, h("strong", {}, label), h("span", {}, ABOUT[k])))));
+  return [h("h1", {}, "More"), list([...NAV[0].filter(([k]) => !MAIN.includes(k)), ["settings", "Settings"]]), h("h2", {}, "Team records"), list(NAV[1]), h("p", { class: "sync", "data-kind": status.kind }, status.text)];
 }
 
 /* ---------- shared pieces ---------- */
@@ -382,6 +434,7 @@ function todayView() {
   const when = d < 1 ? (d === 0 ? "You start tomorrow." : `You start in ${1 - d} days.`) : d <= 90 ? `Day ${d} of 90.` : `Day ${d}. The first 90 are behind you.`;
   const owed = S.promises.filter(p => !p.done && p.by === "me").sort((a, b) => (a.due || "9") < (b.due || "9") ? -1 : 1);
   const listKey = d < 1 ? "before" : "week1";
+  const needs = team?.needs() || [];
   const items = CHECKLIST[listKey], open = items.filter((_, i) => !S.checks[listKey + i]);
   return [
     h("section", { class: `lead t-${n.track}` },
@@ -396,10 +449,11 @@ function todayView() {
     h("div", { class: "cols" },
       h("section", {}, h("h2", {}, "Coming up"),
         h("ul", { class: "list" }, list.slice(1, 8).map(meetingRow)),
-        !S.people.length && h("div", { class: "empty" }, h("p", {}, "Add the people who report to you, and each one gets their own series of 1:1s."), h("button", { class: "btn small", onclick: () => personDialog() }, "Add a person")),
-        list.length > 8 && h("p", {}, h("a", { href: "#people" }, `See all ${S.people.length} people`))),
+        !here().length && h("div", { class: "empty" }, h("p", {}, "Add the people who report to you, and each one gets their own series of 1:1s."), h("button", { class: "btn small", onclick: () => personDialog() }, "Add a person")),
+        list.length > 8 && h("p", {}, h("a", { href: "#people" }, `See all ${here().length} people`))),
       h("section", {}, h("h2", {}, "What you promised"),
         owed.length ? h("ul", { class: "list" }, owed.slice(0, 6).map(p => promiseRow(p))) : h("p", { class: "empty" }, "No open promises. Add them during a meeting and they appear here until you keep them."),
+        needs.length > 0 && [h("h2", { class: "gap" }, "Also waiting for you"), h("ul", { class: "list needs" }, needs.map(q => h("li", {}, h("a", { href: "#m360/" + q.path }, h("strong", { dir: "auto" }, q.title), h("span", { dir: "auto" }, q.sub)))))],
         (open.length > 0 && d <= 14) && [h("h2", { class: "gap" }, listKey === "before" ? "Before you start" : "Week 1 checklist"),
           h("ul", { class: "list checks" }, items.map((t, i) => h("li", {}, h("label", {}, h("input", { type: "checkbox", checked: !!S.checks[listKey + i], onchange: e => { S.checks[listKey + i] = e.target.checked; save(); } }), h("span", {}, t)))))]))
   ];
@@ -419,7 +473,7 @@ function ninety(d) {
   const btns = PHASES.map((p, i) => h("button", { class: "phase", onclick: () => show(i) }, p.name));
   const lane = t => {
     const doneIds = t === "person"
-      ? milestones(t).filter(m => S.people.length && S.people.every(p => past(t, p.id).some(x => x.tpl === m.id))).map(m => m.id)
+      ? milestones(t).filter(m => here().length && here().every(p => past(t, p.id).some(x => x.tpl === m.id))).map(m => m.id)
       : past(t).map(x => x.tpl);
     return h("div", { class: "lane t-" + t }, h("span", { class: "lane-name" }, TRACKS[t].short), h("div", { class: "rail" },
       milestones(t).map(m => h("i", { class: doneIds.includes(m.id) ? "done" : "", css: { "--x": (m.day - 1) / 90 }, title: `${m.name}, about day ${m.day}` }))));
@@ -435,41 +489,46 @@ function ninety(d) {
 /* ---------- people ---------- */
 function personDialog(p) {
   const name = h("input", { type: "text", required: true, value: p?.name || "", dir: "auto", maxlength: 80, autocomplete: "off" }), role = h("input", { type: "text", value: p?.role || "", dir: "auto", maxlength: 120, autocomplete: "off" });
-  const email = h("input", { type: "email", value: p?.email || "", maxlength: 120, autocomplete: "off" }), tenure = h("input", { type: "text", value: p?.tenure || "", placeholder: "3 years", dir: "auto", maxlength: 80, autocomplete: "off" }), joiner = h("input", { type: "checkbox", checked: !!p?.joiner });
+  const email = h("input", { type: "email", value: p?.email || "", maxlength: 120, autocomplete: "off" }), tenure = h("input", { type: "text", value: p?.tenure || "", placeholder: "3 years", dir: "auto", maxlength: 80, autocomplete: "off" }), joiner = h("input", { type: "checkbox", checked: !!p?.joiner }), gone = h("input", { type: "checkbox", checked: !!p?.gone });
   const kind = h("select", {}, Object.entries(SITUATIONS).map(([k, v]) => h("option", { value: k, selected: (p?.kind || "none") === k }, v[0])));
   const every = h("select", {}, h("option", { value: 7, selected: p?.every !== 14 }, "Every week"), h("option", { value: 14, selected: p?.every === 14 }, "Every two weeks"));
-  dialog(p ? "Edit person" : "Add a person", [field("Name", name), field("Role", role), field("Email", email, "Only used to fill in messages and invites."), field("Time in the team", tenure), h("label", { class: "tickline" }, joiner, h("span", {}, "New joiner. Adds a first-month checklist and an onboarding buddy.")), field("How often you meet", every), field("What to keep in mind", kind, "Changes the advice you see. You can update it as you learn more.")], {
+  dialog(p ? "Edit person" : "Add a person", [field("Name", name), field("Role", role), field("Email", email, "Only used to fill in messages and invites."), field("Time in the team", tenure), h("label", { class: "tickline" }, joiner, h("span", {}, "New joiner. Adds a first-month checklist and an onboarding buddy.")), field("How often you meet", every), field("What to keep in mind", kind, "Changes the advice you see. You can update it as you learn more."), p && h("label", { class: "tickline" }, gone, h("span", {}, "Has left the team. Keeps every record and stops planning 1:1s."))], {
     label: p ? "Save changes" : "Add person", submit: close => {
       if (!name.value.trim()) return;
-      const v = { name: name.value.trim(), role: role.value.trim(), kind: kind.value, every: +every.value, email: email.value.trim(), tenure: tenure.value.trim(), joiner: joiner.checked };
+      const v = { name: name.value.trim(), role: role.value.trim(), kind: kind.value, every: +every.value, email: email.value.trim(), tenure: tenure.value.trim(), joiner: joiner.checked, gone: gone.checked };
       if (p) { S.promises.forEach(q => { if (q.who === p.name) q.who = v.name; }); Object.assign(p, v); } else S.people.push({ id: uid(), ...v });
       save(); close(); toast(p ? "Changes saved" : "Person added"); refresh();
     } });
 }
 function peopleView() {
-  return [h("div", { class: "head" }, h("h1", {}, "People"), h("button", { class: "btn", onclick: () => personDialog() }, "Add a person")),
-    S.people.length ? h("ul", { class: "people" }, S.people.map(p => {
+  const left = S.people.filter(p => p.gone);
+  return [h("div", { class: "head" }, h("h1", {}, "People"), h("div", { class: "row" }, h("a", { class: "btn quiet", href: "#m360/import" }, "Import from Excel"), h("button", { class: "btn", onclick: () => personDialog() }, "Add a person"))),
+    here().length ? h("ul", { class: "people" }, here().map(p => {
       const n = next("person", p.id), done = past("person", p.id).length;
       return h("li", {}, h("a", { href: "#person/" + p.id }, h("strong", { dir: "auto" }, p.name), h("span", { dir: "auto" }, p.role || "Role not added")),
         h("div", { class: "beads", role: "img", "aria-label": `${done} meetings held` }, milestones("person").map(m => h("i", { class: past("person", p.id).some(x => x.tpl === m.id) ? "done" : "" }))),
         h("span", { class: "nextup" }, n.live ? "Meeting in progress" : `${n.tpl.name}, ${nice(n.date)}`),
         h("button", { class: "btn small quiet", onclick: () => openMeeting(n) }, n.live ? "Continue" : "Open 1:1"));
-    })) : h("div", { class: "empty big" }, h("p", {}, "Nobody here yet. Add each person who reports to you to plan their 1:1s, keep notes and track what you promised them."))];
+    })) : h("div", { class: "empty big" }, h("p", {}, "Nobody here yet. Add each person who reports to you to plan their 1:1s, keep notes and track what you promised them.")),
+    left.length ? h("details", { class: "record" }, h("summary", {}, h("strong", {}, "Left the team"), h("span", {}, left.length)), h("ul", { class: "list more" }, left.map(p => h("li", {}, h("a", { href: "#person/" + p.id }, h("strong", { dir: "auto" }, p.name), h("span", { dir: "auto" }, p.role || "Role not added")))))) : null];
 }
+const FORM = { weekly: "Weekly 1:1", monthly: "Monthly career 1:1", quarterly: "Quarterly review", discovery: "Discovery 1:1" };
 function personView(id) {
   const p = person(id); if (!p) return null;
   const n = next("person", id), done = past("person", id).reverse(), prom = S.promises.filter(q => q.who === p.name);
   return [h("div", { class: "head" }, h("div", {}, h("h1", { dir: "auto" }, p.name), (p.role || p.tenure) && h("p", { class: "sub", dir: "auto" }, [p.role, p.tenure].filter(Boolean).join(", "))),
     h("div", { class: "row" }, h("button", { class: "btn quiet", onclick: () => personDialog(p) }, "Edit"), h("button", { class: "btn quiet", onclick: () => removePerson(p) }, "Remove"))),
+    (!team || team.has(p.eid)) && p.eid && h("nav", { class: "tabs", "aria-label": p.name }, h("a", { href: "#person/" + p.id, "aria-current": "page" }, "1:1s and notes"), h("a", { href: "#m360/engineer/" + p.eid }, "Full record")),
     h("p", { class: "advice" }, h("b", {}, SITUATIONS[p.kind || "none"][0] + ". "), SITUATIONS[p.kind || "none"][1]),
-    h("h2", {}, "Next 1:1"), h("ul", { class: "list" }, meetingRow(n)), h("div", { class: "row" }, h("button", { class: "btn small quiet", onclick: () => prep.invite(n, p.name, p.email) }, "Save a calendar invite"), h("a", { class: "btn small quiet", href: "#prepare/messages/d4/" + p.id }, "Write the invitation")),
+    !p.gone && [h("h2", {}, "Next 1:1"), h("ul", { class: "list" }, meetingRow(n)), h("div", { class: "row" }, h("button", { class: "btn small quiet", onclick: () => prep.invite(n, p.name, p.email) }, "Save a calendar invite"), h("a", { class: "btn small quiet", href: "#prepare/messages/d4/" + p.id }, "Write the invitation"))],
     prep.personParts(p),
     h("h2", {}, "All 1:1s"), series("person", id),
     h("h2", {}, "Promises"), prom.length ? h("ul", { class: "list" }, prom.map(q => promiseRow(q, false))) : null, promiseForm(p.name, null, refresh),
-    h("h2", {}, "Past 1:1s"), done.length ? done.map(record) : h("p", { class: "empty" }, "Your answers from each 1:1 will appear here.")];
+    h("h2", {}, "Past 1:1s"), done.length ? done.map(record) : h("p", { class: "empty" }, "Your answers from each 1:1 will appear here."),
+    p.log?.length && (!team || team.has(p.eid)) ? [h("h2", {}, "1:1s in the full record"), h("ul", { class: "list more" }, p.log.map(l => h("li", {}, h("a", { href: `#m360/engineer/${p.eid}/sessions/${l.id}` }, h("strong", {}, FORM[l.t] || "1:1"), h("span", {}, nice(l.d))))))] : null];
 }
 function removePerson(p) {
-  dialog(`Remove ${p.name}?`, h("p", {}, "This also deletes the notes and promises you recorded for them. It can't be undone."), { label: "Remove person", danger: true, submit: close => {
+  dialog(`Remove ${p.name}?`, h("p", {}, "This deletes their 1:1 notes, promises and full record: skills, scorecards, reviews and leave. It can't be undone. To keep them, choose Edit and mark that they have left the team."), { label: "Remove person", danger: true, submit: close => {
     S.people = S.people.filter(q => q !== p); S.sessions = S.sessions.filter(x => x.pid !== p.id); S.promises = S.promises.filter(q => q.who !== p.name); delete S.dates[p.id]; delete S.prep.topics[p.id];
     save(); close(); go("people"); toast("Person removed");
   } });
@@ -674,7 +733,7 @@ function settingsView() {
       field("Lock after", opt("autolock", [[5, "5 minutes without activity"], [15, "15 minutes without activity"], [60, "1 hour without activity"]], true), "During a running meeting it waits two hours."),
       h("button", { class: "btn quiet", onclick: changePass }, "Change passphrase")),
     h("section", { class: "narrow" }, h("h2", {}, "Backup"),
-      h("p", {}, "Save a backup now and then, and before any big change. It holds your notes and your Manager 360 records, encrypted with your passphrase. Company templates uploaded to Manager 360 stay on each device."),
+      h("p", {}, "Save a backup now and then, and before any big change. It holds your notes and your team records, encrypted with your passphrase. Company templates you upload for exports stay on each device."),
       h("div", { class: "row" }, h("button", { class: "btn", onclick: backup }, "Save a backup"), h("button", { class: "btn quiet", onclick: restoreDialog }, "Restore a backup"))),
     h("section", { class: "narrow" }, h("h2", {}, "Bring in your prep"), h("p", {}, "Add a backup from the New Role 1:1 Prep app. It fills in what's empty and never replaces what you've written here."), h("button", { class: "btn quiet", onclick: importDialog }, "Import a prep backup")),
     h("section", { class: "narrow" }, h("h2", {}, "Copy your notes"), h("p", {}, "A plain-text summary to paste somewhere else. It isn't encrypted once you copy it."), h("button", { class: "btn quiet", onclick: () => prep.copy(summary(), "Summary") }, "Copy a summary")),
@@ -685,7 +744,7 @@ function saveFile(text, name) {
   h("a", { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 async function backup() {
-  await save(); await frame?.contentWindow?.M360?.saveNow?.();
+  await team?.save(); await save();
   saveFile(await vault.backup(), `first-ninety-backup-${today()}.json`); toast("Backup saved");
 }
 function importDialog() {
@@ -713,7 +772,7 @@ function changePass() {
     if (a.value.length < 10) return void (err.textContent = "Use at least 10 characters.");
     if (a.value !== b.value) return void (err.textContent = "The two new passphrases don't match.");
     if (!await vault.verify(old.value)) return void (err.textContent = "The current passphrase is wrong.");
-    await frame?.contentWindow?.M360?.saveNow?.();
+    await team?.save();
     try { await vault.changePassphrase(a.value, S); } catch { return void (err.textContent = "Couldn't re-encrypt your records, so the passphrase wasn't changed. Try again."); }
     cloud.changed("notebook"); cloud.changed("workbench"); close(); toast("Passphrase changed");
   } });

@@ -1,5 +1,5 @@
-import { connect } from "../vendor/firebase-popup.js?v=4";
-import { FIREBASE } from "./config.js?v=4";
+import { connect } from "../vendor/firebase-popup.js?v=5";
+import { FIREBASE } from "./config.js?v=5";
 const signIn = connect(FIREBASE), go = document.getElementById("go"), err = document.getElementById("err");
 const WHY = {
   "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again.",

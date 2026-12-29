@@ -1,7 +1,7 @@
 // Prepare: checklists, working notes, agreements, themes, the 90-day plan and ready-to-send messages.
-import { h, toast, dialog, field, parse, addDays, today, nice, soft, uid } from "./ui.js?v=4";
-import * as D from "./prep-data.js?v=4";
-import { MEETINGS } from "./plan.js?v=4";
+import { h, toast, dialog, field, parse, addDays, today, nice, soft, uid } from "./ui.js?v=5";
+import * as D from "./prep-data.js?v=5";
+import { MEETINGS } from "./plan.js?v=5";
 
 export const emptyPrep = () => ({ me: { first: "", full: "", role: "", team: "", mgrName: "", mgrEmail: "" }, mgr: {}, team: {}, intro: "", cover: {}, about: {}, wwm: {}, agreements: D.AGREEMENTS.map(a => ({ id: a.id, label: a.label, agreed: "", owner: "", by: "" })), themes: [], playback: {}, plan: {}, steps: [], d5: {}, sent: {}, withQs: true, topics: {} });
 const filled = v => !!String(v ?? "").trim();
@@ -46,13 +46,13 @@ export function prepKit(ctx) {
         `Success at 90 days: ${blank(a("success"), "what we agreed")}`, `My top three priorities: ${blank(a("priorities"), "priorities")}`, `How often we meet: ${blank(a("cadence"), "1:1 cadence")}`, `Updates: ${blank(a("update"), "update format")}`, `Decisions and escalation: ${blank([a("decide"), a("escalate")].filter(Boolean).join("; "), "decisions and escalation")}`, `People I will meet this month: ${blank(a("people"), "names")}`, `Next check-in on my plan: ${blank(a("checkin") || (by && long(by)), "date")}`,
         ...p.agreements.filter(x => !std.includes(x.id) && filled(x.agreed)).map(x => `${line(x.label) || "Also agreed"}: ${line(x.agreed)}`)].map(x => "- " + x).join("\n") + "\n\nPlease let me know if I have missed or misread anything." + sign };
     }
-    if (id === "d3") return { to: S().people.map(x => x.email).filter(filled).join("; "), subject: "Hello from your new manager", body: `Hi team,\n\nI am delighted to be joining you as ${blank(me.role, "role title")}. Over the next two weeks I would like to meet each of you 1:1 for 45 minutes, mainly to listen. I want to understand your work, what is going well, what gets in your way and what you need from me.\n\nIf you have a few minutes beforehand, please think about these five questions. Notes are welcome but not required.\n\n` + D.TEAM_QGROUPS[0].qs.map((q, i) => `${i + 1}. ${q}`).join("\n") + "\n\nYou will see an invitation from me shortly. I am looking forward to getting to know you." + sign };
+    if (id === "d3") return { to: S().people.filter(x => !x.gone).map(x => x.email).filter(filled).join("; "), subject: "Hello from your new manager", body: `Hi team,\n\nI am delighted to be joining you as ${blank(me.role, "role title")}. Over the next two weeks I would like to meet each of you 1:1 for 45 minutes, mainly to listen. I want to understand your work, what is going well, what gets in your way and what you need from me.\n\nIf you have a few minutes beforehand, please think about these five questions. Notes are welcome but not required.\n\n` + D.TEAM_QGROUPS[0].qs.map((q, i) => `${i + 1}. ${q}`).join("\n") + "\n\nYou will see an invitation from me shortly. I am looking forward to getting to know you." + sign };
     if (id === "d4") return { to: person?.email, subject: "Getting to know each other: our first 1:1", body: hi(person?.name) + "I would like to use this time to get to know you and to understand your work: what is going well, what gets in your way and what you need from me. There is nothing to prepare beyond the five questions in my introduction note, and notes are optional. If this time does not suit you, please suggest another." + sign };
     const d = p.d5, why = String(d.reason || "").trim().replace(/[.\s]+$/, "");
     return { to: d.buddyEmail, subject: `Would you be ${blank(first(d.joiner), "new joiner")}'s onboarding buddy?`, body: hi(d.buddy) + `${blank(d.joiner, "New joiner")} joins us on ${blank(d.date && long(d.date), "date")} as ${blank(d.role, "role title")}. I would like you to be their onboarding buddy, because ${blank(why, "your reason")}.\n\nThe role covers their first 90 days and involves:\n\n- A regular 1:1 with them throughout those 90 days.\n- Helping them find their way around the office, our tools and how work gets done here.\n- Being their first point of contact for questions, so they always know where to turn.\n\nI expect it to take about ${blank(d.time, "time")} a week at the start, and less once they settle in. I will protect that time, and we will add the role to your goals as a development activity.\n\nWould you be happy to take this on?` + sign };
   }
   function messagesView(id = "d1", pid) {
-    const t = D.TEMPLATES.find(x => x.id === id) || D.TEMPLATES[0], people = S().people, who = people.find(x => x.id === pid) || (id === "d4" ? people[0] : null), me = P().me;
+    const t = D.TEMPLATES.find(x => x.id === id) || D.TEMPLATES[0], people = S().people.filter(x => !x.gone), who = people.find(x => x.id === pid) || (id === "d4" ? people[0] : null), me = P().me;
     const out = h("div", { class: "mail" });
     const draw = () => {
       const m = message(t.id, who), mailto = `mailto:${String(m.to || "").split(/[;,]/).map(x => encodeURIComponent(x.trim()).replace(/%40/g, "@")).filter(Boolean).join(",")}?subject=${encodeURIComponent(plain(m.subject))}&body=${encodeURIComponent(plain(m.body).replace(/\n/g, "\r\n"))}`;

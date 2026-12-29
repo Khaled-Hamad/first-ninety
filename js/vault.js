@@ -1,5 +1,5 @@
 // Everything the user types is encrypted here before it touches storage or the network.
-// The passphrase is never stored or sent. Two things are kept: the notebook, and Manager 360's records.
+// The passphrase is never stored or sent. Two things are kept: the notebook, and the team records.
 const SLOT = "first-ninety.vault", MARK = "first-ninety.wb";
 const ROUNDS = 600000;
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -30,7 +30,7 @@ async function seal(text, k = key, s = salt) {
 const pack = v => JSON.stringify(v, (_, x) => x instanceof ArrayBuffer ? { $bytes: b64(x) } : x);
 const unpack = t => JSON.parse(t, (_, x) => x && typeof x === "object" && typeof x.$bytes === "string" ? bytes(x.$bytes).buffer : x);
 
-/* encrypted records for Manager 360, in IndexedDB because they can be large */
+/* encrypted team records, in IndexedDB because they can be large */
 let dbp = null;
 const db = () => dbp ||= new Promise((ok, no) => { const r = indexedDB.open("first-ninety", 1); r.onupgradeneeded = () => r.result.createObjectStore("sealed"); r.onsuccess = () => ok(r.result); r.onerror = () => { dbp = null; no(r.error); }; });
 const tx = async (mode, f) => { const d = await db(); return new Promise((ok, no) => { const t = d.transaction("sealed", mode), r = f(t.objectStore("sealed")); t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); };
@@ -73,7 +73,7 @@ export const vault = {
   async read(text) { const box = check(JSON.parse(text)); if (box.salt !== b64(salt)) throw new Error("other-passphrase"); return openBox(box, key); },
   raw: async name => name === "notebook" ? localStorage.getItem(SLOT) : (await rawGet(name)) || null,
   async setRaw(name, text) { check(JSON.parse(text)); if (name === "notebook") localStorage.setItem(SLOT, text); else { await rawSet(name, text); mark(); } },
-  /* used by Manager 360 */
+  /* used by the team records */
   async getItem(name) { const t = await rawGet(name); return t ? unpack(await openBox(JSON.parse(t), key)) : null; },
   async setItem(name, value) { if (!key) throw new Error("locked"); await rawSet(name, await seal(pack(value))); mark(); },
   async delItem(name) { await rawDel(name); mark(); },
