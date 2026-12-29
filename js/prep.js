@@ -1,7 +1,7 @@
 // Prepare: checklists, working notes, agreements, themes, the 90-day plan and ready-to-send messages.
-import { h, ic, toast, dialog, field, parse, addDays, today, nice, soft, uid } from "./ui.js?v=8";
-import * as D from "./prep-data.js?v=8";
-import { MEETINGS } from "./plan.js?v=8";
+import { h, ic, toast, dialog, field, parse, addDays, today, nice, soft, uid } from "./ui.js?v=9";
+import * as D from "./prep-data.js?v=9";
+import { MEETINGS } from "./plan.js?v=9";
 
 export const emptyPrep = () => ({ me: { first: "", full: "", role: "", team: "", mgrName: "", mgrEmail: "" }, mgr: {}, team: {}, intro: "", cover: {}, about: {}, wwm: {}, agreements: D.AGREEMENTS.map(a => ({ id: a.id, label: a.label, agreed: "", owner: "", by: "" })), themes: [], playback: {}, plan: {}, steps: [], d5: {}, sent: {}, withQs: true, topics: {} });
 const filled = v => !!String(v ?? "").trim();

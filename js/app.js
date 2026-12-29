@@ -1,12 +1,12 @@
-import { vault } from "./vault.js?v=8";
-import { h, ic, icons, toast, hideToast, toaster, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=8";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=8";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=8";
-import { cloud, status } from "./cloud.js?v=8";
-import { prepKit, emptyPrep } from "./prep.js?v=8";
-import { merge } from "./merge.js?v=8";
-import { merge3, graft, describe, show, same } from "./merge3.js?v=8";
-import { history as versions } from "./history.js?v=8";
+import { vault } from "./vault.js?v=9";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=9";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=9";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=9";
+import { cloud, status } from "./cloud.js?v=9";
+import { prepKit, emptyPrep } from "./prep.js?v=9";
+import { merge } from "./merge.js?v=9";
+import { merge3, graft, describe, show, same } from "./merge3.js?v=9";
+import { history as versions } from "./history.js?v=9";
 
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
@@ -356,7 +356,7 @@ function openTeam() {
     keep: why => versions.add(all(), why).catch(() => {}),
     rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=8", title: "Manager 360" }); document.body.append(frame);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=9", title: "Manager 360" }); document.body.append(frame);
   const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager 360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
 // Same theme and accent color for the sign-in, dialogs and lock screen.
