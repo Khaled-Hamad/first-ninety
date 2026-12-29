@@ -129,7 +129,7 @@ function openWorkHTML(eng) {
   return '<section class="card"><header class="sec-head"><h3>' + icon('check') + 'Open actions</h3><span class="pill ' + (od ? 'bad' : acts.length ? 'muted' : 'good') + '">' + acts.length + ' open' + (od ? ' · ' + od + ' overdue' : '') + '</span></header>' +
     (acts.length ? '<ul class="todo-list">' + actionItemsHTML(acts.slice(0, lim), true) + '</ul>' +
       (acts.length > 6 ? '<button type="button" class="link-btn more-btn" data-act="todo-all">' + (UI.todoAll ? 'Show fewer' : 'Show all ' + acts.length) + '</button>' : '')
-      : '<div class="empty-mini">No open actions. When you agree a next step, log it as an Action above.</div>') +
+      : '<div class="empty-mini">No open actions. When you agree a next step, log it as an action.</div>') +
     (blk.length ? '<div class="mini-h">' + icon('warn') + 'Blockers waiting on you</div><ul class="todo-list">' + blockerItemsHTML(blk, true) + '</ul>' : '') + '</section>';
 }
 function feedItem(x, who) {

@@ -1,12 +1,12 @@
-import { vault } from "./vault.js?v=10";
-import { h, ic, icons, toast, hideToast, toaster, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=10";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=10";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=10";
-import { cloud, status } from "./cloud.js?v=10";
-import { prepKit, emptyPrep } from "./prep.js?v=10";
-import { merge } from "./merge.js?v=10";
-import { merge3, graft, describe, show, same } from "./merge3.js?v=10";
-import { history as versions } from "./history.js?v=10";
+import { vault } from "./vault.js?v=11";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=11";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=11";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=11";
+import { cloud, status } from "./cloud.js?v=11";
+import { prepKit, emptyPrep } from "./prep.js?v=11";
+import { merge } from "./merge.js?v=11";
+import { merge3, graft, describe, show, same } from "./merge3.js?v=11";
+import { history as versions } from "./history.js?v=11";
 
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
@@ -332,7 +332,7 @@ function openTeam() {
   if (frame || !S) return;
   const item = k => k === "state" ? "workbench" : k;
   window.firstNinetyBridge = {
-    me: cloud.me(),
+    me: cloud.me(), motion: { spring, drag, rubber, project, reduced },
     get: k => vault.getItem(item(k)), del: k => vault.delItem(item(k)), touch, backup, look, go, lock: () => lock(), sync: () => cloud.sync(), status: () => status,
     set: async (k, v) => { await vault.setItem(item(k), v); if (k === "state") cloud.changed("workbench"); return true; },
     ready(api) {
@@ -357,7 +357,7 @@ function openTeam() {
     keep: why => versions.add(all(), why).catch(() => {}),
     rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=10", title: "Manager 360" }); document.body.append(frame);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=11", title: "Manager 360" }); document.body.append(frame);
   const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager 360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
 // Same theme and accent color for the sign-in, dialogs and lock screen.

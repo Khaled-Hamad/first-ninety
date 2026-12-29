@@ -26,10 +26,11 @@ const FN_NAV = [
   { v: 'nb-plan', l: '90-day plan', i: 'target' },
   { v: 'nb-people', l: 'People & 1:1s', i: 'chat' },
   { v: 'nb-promises', l: 'Promises', i: 'check' },
-  { v: 'nb-prepare', l: 'Prepare', i: 'clipboard' },
-  { v: 'nb-agendas', l: 'Agendas', i: 'list' },
-  { v: 'nb-say', l: 'What to say', i: 'spark' }
+  { v: 'nb-prepare', l: 'Prepare', i: 'clipboard' }
 ];
+/* three pages of one screen */
+const FN_PREP = [{ v: 'nb-prepare', l: 'Your notes', i: 'clipboard' }, { v: 'nb-agendas', l: 'Agendas', i: 'list' }, { v: 'nb-say', l: 'What to say', i: 'spark' }];
+const fnHome = v => FN_PREP.some(n => n.v === v) ? 'nb-prepare' : v === 'nb-meeting' || v === 'nb-person' ? 'nb-people' : v;
 const FN_ACCOUNT = { v: 'nb-account', l: 'Account & privacy', i: 'lock' };
 const FN_SYNC = { v: 'nb-sync', l: 'Sync & versions', i: 'history' };
 Object.assign(ICONS, {
@@ -40,6 +41,7 @@ Object.assign(ICONS, {
   swap: 'M7 4 3.5 7.5 7 11M3.5 7.5H17M17 13l3.5 3.5L17 20M20.5 16.5H7'
 });
 const fnParts = r => [r.id, r.tab, r.sel].filter(Boolean);
+const fnPrepTabs = v => FN_PREP.some(n => n.v === v) ? '<div class="seg-ctl prep-tabs" role="group" aria-label="Prepare">' + FN_PREP.map(n => '<button type="button" class="seg-btn' + (n.v === v ? ' on' : '') + '" data-act="nav" data-view="' + n.v + '"' + (n.v === v ? ' aria-current="page"' : '') + '>' + esc(n.l) + '</button>').join('') + '</div>' : '';
 function fnMount(sel, v) {
   const box = $(sel); if (!box) return;
   box.replaceChildren(...v.body);
@@ -54,7 +56,7 @@ function fnMount(sel, v) {
   VIEWS['nb-' + k] = () => {
     const v = FN.screen(k, fnParts(UI.route));
     if (!v) { UI.route = { view: 'today' }; return VIEWS.today(); }
-    return { title: v.title, sub: esc(v.sub || ''), html: '<div class="nb nb-' + k + '"></div>', after: () => fnMount('#view .nb', v) };
+    return { title: v.title, sub: esc(v.sub || ''), html: fnPrepTabs('nb-' + k) + '<div class="nb nb-' + k + '"></div>', after: () => fnMount('#view .nb', v) };
   };
 });
 const _topbarFn = topbarHTML;
@@ -131,7 +133,7 @@ render = function () {
 /* ------------------------------ menu, search, account ------------------------------ */
 const _sidebarFn = sidebarHTML;
 sidebarHTML = function () {
-  const v = UI.route.view, open = !PREFS.navFirstFold, owed = FN.owed();
+  const v = fnHome(UI.route.view), open = !PREFS.navFirstFold, owed = FN.owed();
   const item = n => '<button type="button" class="nav-item' + (v === n.v ? ' on' : '') + '" data-act="nav" data-view="' + n.v + '"' + (v === n.v ? ' aria-current="page"' : '') + ' title="' + esc(n.l) + '">' + icon(n.i) + '<span class="nl">' + esc(n.l) + '</span>' +
     (n.v === 'nb-promises' && owed.open ? '<span class="nbadge ' + (owed.late ? 'warn' : 'soft') + '" title="' + (owed.late ? owed.late + ' overdue' : owed.open + ' still to keep') + '">' + (owed.late || owed.open) + '</span>' : '') + '</button>';
   const here = FN_NAV.find(n => n.v === v);
@@ -166,7 +168,7 @@ menuItems = function (kind, d) {
 };
 const _finderFn = finderItems;
 finderItems = function () {
-  return _finderFn().concat(FN_NAV.concat([FN_SYNC, FN_ACCOUNT]).map(n => ({ l: n.l, d: { act: 'nav', view: n.v }, i: n.i, hint: 'Screen', base: true })), [{ l: 'Lock', d: { act: 'fn-lock' }, i: 'lock', hint: 'Action' }]);
+  return _finderFn().concat(FN_NAV.concat(FN_PREP.slice(1), [FN_SYNC, FN_ACCOUNT]).map(n => ({ l: n.l, d: { act: 'nav', view: n.v }, i: n.i, hint: 'Screen', base: true })), [{ l: 'Lock', d: { act: 'fn-lock' }, i: 'lock', hint: 'Action' }]);
 };
 ACTIONS['fn-lock'] = () => FN.lock();
 ACTIONS['fn-next'] = () => FN.openNext();
@@ -190,9 +192,11 @@ const _todayFn = VIEWS.today;
 VIEWS.today = function () {
   const out = _todayFn(), n = FN.next();
   if (n && !S.meta.sample) {
-    const card = '<section class="card"><header class="sec-head"><h3>' + icon('target') + 'First 90 days</h3><button type="button" class="link-btn small" data-act="nav" data-view="nb-plan">' + esc(n.day) + '</button></header>' +
-      '<ul class="wk-list"><li class="wk-row"><span class="wk-who"><span class="wk-txt"><span class="wk-name">' + esc(n.title) + '</span><span class="wk-sub">' + esc(n.sub) + '</span></span></span><button type="button" class="btn tiny" data-act="fn-next">' + (n.live ? 'Continue' : 'Open agenda') + '</button></li></ul></section>';
-    out.html = out.html.indexOf('<div class="today-side">') >= 0 ? out.html.replace('<div class="today-side">', () => '<div class="today-side">' + card) : out.html + card;
+    const day = /Day (\d+)/.exec(n.day), C = 2 * Math.PI * 32, p = day ? Math.min(1, day[1] / 90) : 0;
+    const card = '<section class="up-next"><div><p class="when">' + (n.live ? 'In progress' : 'Up next') + '</p><h2>' + esc(n.title) + '</h2><p>' + esc(n.sub) + '</p></div>' +
+      '<button type="button" class="btn primary" data-main="1" data-act="fn-next">' + (n.live ? 'Continue' : 'Open agenda') + '</button>' +
+      (day ? '<button type="button" class="ring" data-act="nav" data-view="nb-plan" title="Open your 90-day plan" aria-label="' + esc(n.day) + ', open your plan"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32"/><circle class="arc" cx="38" cy="38" r="32" transform="rotate(-90 38 38)" stroke-dasharray="' + (p * C).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><b><span>Day</span>' + day[1] + '</b></button>' : '') + '</section>';
+    out.html = card + out.html;
   }
   return out;
 };

@@ -1,8 +1,8 @@
 // Signs in with Google, then asks for the authenticator code if one is set up.
 // "signin.html#authenticator" sets that up. It always starts with a fresh sign-in, so an open session can't change it.
-import { connect, qr } from "../vendor/firebase-popup.js?v=10";
-import { FIREBASE } from "./config.js?v=10";
-import { h, field } from "./ui.js?v=10";
+import { connect, qr } from "../vendor/firebase-popup.js?v=11";
+import { FIREBASE } from "./config.js?v=11";
+import { h, field } from "./ui.js?v=11";
 const auth = connect(FIREBASE), box = document.getElementById("step"); let setup = location.hash === "#authenticator";
 const WHY = {
   "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again.",

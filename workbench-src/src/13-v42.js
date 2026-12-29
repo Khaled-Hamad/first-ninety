@@ -502,12 +502,12 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 
 /* ------------------------------ guided tour ------------------------------ */
 const TOUR42 = [
-  { sel: '.sb-cta', t: 'Quick log', b: 'Capture a note, win, action, feedback or blocker while it is fresh. It lands in the right record. Press L anywhere to open it.' },
+  { sel: isPhone() ? '.mn-log' : '.bar-log', t: 'Quick log', b: 'Capture a note, win, action, feedback or blocker while it is fresh. It lands in the right record. Press L anywhere to open it.' },
   { sel: '#view .need-card', t: 'Today', b: 'Your home screen starts with what needs you now: overdue 1:1s, decisions, blockers and leadership deliverables — each with its action.' },
   { sel: '#view .wk-list, #view .today-side .card', t: '1:1s', b: 'This week’s 1:1s. Start one to get the agenda; carried-over actions and today’s quick-log notes are already in it.' },
   { sel: '#sidebar [data-view="reports"]', t: 'Reports', b: 'Business, people, 360, growth and time & leave reports — and Export reports puts them into Excel, PowerPoint and Word.' },
   { sel: '#sidebar [data-view="leader"]', t: 'Leadership view', b: 'Strategy, OKRs, KPIs, achievements, risks and mandatory deliverables for C-suite — build the pack, or present it full screen.' },
-  { sel: '#sidebar .nav-pin [data-view="exports"]', t: 'Save & export', b: 'Connect a synced folder, generate every file, and keep a backup. These four links always stay at the bottom of the menu.' }
+  { sel: isPhone() ? '.bar-me' : '.sd-me', t: 'Everything else', b: 'Click your name for settings, themes, screen-share safe, export, import, backups and help.' }
 ];
 function maybeTour42() {
   if (PREFS.tourDone || navigator.webdriver || UI.present) return;
