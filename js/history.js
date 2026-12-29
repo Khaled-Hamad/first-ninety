@@ -1,6 +1,6 @@
 // Earlier versions of everything, sealed like the records themselves. Each one is kept on this device and in the cloud.
-import { vault } from "./vault.js?v=13";
-import { cloud } from "./cloud.js?v=13";
+import { vault } from "./vault.js?v=14";
+import { cloud } from "./cloud.js?v=14";
 const WAIT = "first-ninety.versions", PART = 700000, HERE = 12, DAY = 864e5;
 const waiting = () => { try { return JSON.parse(localStorage.getItem(WAIT)) || []; } catch { return []; } };
 const wait = l => localStorage.setItem(WAIT, JSON.stringify(l));
@@ -19,14 +19,20 @@ async function inCloud() {
   return (r?.documents || []).map(d => ({ id: d.name.split("/").at(-1), n: +d.fields.n.integerValue, meta: d.fields.meta.stringValue }));
 }
 const drop = v => cloud.store.commit([{ delete: cloud.store.path("history/" + v.id) }, ...Array.from({ length: v.n }, (_, i) => ({ delete: `${cloud.store.path("history/" + v.id)}/parts/${i}` }))]);
-// Keeps every version from the last day, then one a day for a month, then one a week for half a year. Named ones stay.
+const month = at => { const d = new Date(at); return d.getFullYear() * 12 + d.getMonth(); }, week = at => Math.floor((Date.parse(at) - 3 * DAY) / (7 * DAY)), day = at => new Date(at).toDateString();
+// Keeps every version from the last day, then one a day for a month, one a week for half a year and one a month for a year. Named ones stay.
 export function thin(list, now = Date.now()) {
   const seen = new Set(), out = [];
   for (const v of list) {
-    const age = now - Date.parse(v.at), slot = age < DAY ? v.id : age < 30 * DAY ? "d" + v.at.slice(0, 10) : age < 183 * DAY ? "w" + Math.floor(Date.parse(v.at) / (7 * DAY)) : null;
+    const age = now - Date.parse(v.at), slot = age < DAY ? v.id : age < 30 * DAY ? "d" + day(v.at) : age < 183 * DAY ? "w" + week(v.at) : age < 366 * DAY ? "m" + month(v.at) : null;
     if (v.label || (slot && !seen.has(slot))) { if (!v.label) seen.add(slot); } else out.push(v);
   }
   return out;
+}
+// How many different days, weeks and months the kept versions cover.
+export function cover(list, now = Date.now()) {
+  const n = (span, f) => new Set(list.filter(v => now - Date.parse(v.at) < span * DAY).map(v => f(v.at))).size;
+  return { daily: n(30, day), weekly: n(183, week), monthly: n(366, month) };
 }
 const open = async meta => { try { return JSON.parse(await vault.read(meta)); } catch { return null; } };
 const stamp = l => l.sort((a, b) => a.id < b.id ? 1 : -1);
@@ -41,6 +47,8 @@ export const history = {
     const meta = { at, why, label, device: cloud.device(), people: n?.people?.filter(p => !p.gone).length ?? 0, meetings: n?.sessions?.filter(x => x.done).length ?? 0, promises: n?.promises?.filter(p => !p.done).length ?? 0 };
     await vault.put("ver:" + id, await vault.seal(body)); await vault.put("vmeta:" + id, await vault.seal(JSON.stringify(meta)));
     last = plain; localStorage.setItem(WAIT + ".at", at); wait([...waiting(), id]);
+    // Without the cloud, this device keeps the daily, weekly and monthly ones itself.
+    if (!cloudy()) { for (const v of thin(stamp((await Promise.all((await vault.keys("vmeta:")).map(async k => ({ id: k.slice(6), ...(await open(await vault.get(k))) })))).filter(v => v.at)))) { await vault.drop("vmeta:" + v.id); await vault.drop("ver:" + v.id); } return id; }
     const mine = (await vault.keys("vmeta:")).sort().reverse().slice(HERE);
     for (const k of mine) { const old = k.slice(6), m = await open(await vault.get(k)); if (!m?.label && !waiting().includes(old)) { await vault.drop(k); await vault.drop("ver:" + old); } }
     if (cloudy()) try {
@@ -50,6 +58,8 @@ export const history = {
     } catch { /* offline: it goes up with the next one */ }
     return id;
   }),
+  // The first time the app is open on a new day.
+  today: () => day(localStorage.getItem(WAIT + ".at") || 0) === day(Date.now()),
   due: () => Date.now() - Date.parse(localStorage.getItem(WAIT + ".at") || 0) > 36e5,
   async list() {
     const map = new Map(); let reached = !cloudy();

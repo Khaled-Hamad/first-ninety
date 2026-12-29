@@ -54,7 +54,9 @@ Open `signin.html#authenticator`, sign in with Google and set up a new one. Beca
 - `index.html` is the public front page. The app itself is `app.html`; people who already use it on a device go straight there. Add `?home` to see the front page anyway.
 - `js/cloud.js` syncs by itself, and looks for changes from other devices twice a minute while the app is on screen.
 - `js/merge3.js` combines the cloud and this device when both changed. It compares each with the last copy they agreed on, and asks only when the same detail was changed differently in both places.
-- `js/history.js` keeps earlier versions, sealed like everything else, in the cloud and on the device: about one an hour, thinned to daily for a month and weekly for half a year. Named versions stay.
+- `js/history.js` keeps earlier versions, sealed like everything else, in the cloud and on the device: about one an hour, thinned to daily for a month, weekly for half a year and monthly for a year. One is always taken on the first use of each day. Named versions stay.
+- `js/backups.js` also writes backup files to a folder on the computer (Chrome or Edge): the last 7 daily, 5 weekly and 12 monthly ones, encrypted with the passphrase. It never touches other files in that folder. The site has no server, so all backups run while the app is open. Older files open with the passphrase they were made with.
+- The name on the sign-in page comes from the site's own address (`khaled-hamad.github.io`), and after sign-in from the Google account.
 - Each device can keep records in the cloud and locally, in the cloud only (removed at lock), or locally only (sync paused).
 
 ## How it fits together
@@ -86,7 +88,7 @@ Answers are stored with their question, so changing the lists doesn't mix up old
 After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 7 to 8):
 
 ```sh
-sed -i 's/?v=13/?v=14/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v13/first-ninety-v14/' sw.js
+sed -i 's/?v=14/?v=15/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v14/first-ninety-v15/' sw.js
 ```
 
 Manager 360 is built from `workbench-src/`: run `npm install` there, then `python3 build.py`. `vendor/` holds Firebase's authentication library, bundled with esbuild.

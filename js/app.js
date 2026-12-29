@@ -1,13 +1,14 @@
-import { vault } from "./vault.js?v=13";
-import { quick } from "./quick.js?v=13";
-import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=13";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=13";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=13";
-import { cloud, status } from "./cloud.js?v=13";
-import { prepKit, emptyPrep } from "./prep.js?v=13";
-import { merge } from "./merge.js?v=13";
-import { merge3, graft, describe, show, same } from "./merge3.js?v=13";
-import { history as versions } from "./history.js?v=13";
+import { vault } from "./vault.js?v=14";
+import { quick } from "./quick.js?v=14";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=14";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=14";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=14";
+import { cloud, status } from "./cloud.js?v=14";
+import { prepKit, emptyPrep } from "./prep.js?v=14";
+import { merge } from "./merge.js?v=14";
+import { merge3, graft, describe, show, same } from "./merge3.js?v=14";
+import { history as versions, cover } from "./history.js?v=14";
+import { backups } from "./backups.js?v=14";
 
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
@@ -23,7 +24,7 @@ function save(later) {
 }
 // Forget everything readable: the notes, the key, and the team records' window.
 function shut() {
-  S = null; last = null; vault.lock(); clearInterval(tick); clearTimeout(idle); clearTimeout(saveTimer); saveTimer = null; cloud.idle();
+  S = null; last = null; vault.lock(); clearInterval(tick); clearInterval(guard); clearTimeout(idle); clearTimeout(saveTimer); saveTimer = null; cloud.idle();
   delete window.firstNinetyBridge; dropFrame(); document.body.classList.remove("in-m360");
   document.querySelectorAll("dialog").forEach(d => d.close());
 }
@@ -47,7 +48,7 @@ function touch() {
   clearTimeout(idle);
   // A running meeting keeps the app open for longer.
   const running = S.sessions.some(x => x.startedAt);
-  idle = setTimeout(() => lock("Locked after a period without activity."), (running ? 120 : S.autolock) * 60000);
+  idle = setTimeout(() => lock("It locked itself after a period without activity."), (running ? 120 : S.autolock) * 60000);
 }
 ["pointerdown", "keydown"].forEach(e => addEventListener(e, touch));
 addEventListener("pagehide", () => { if (S && saveTimer) save(); });
@@ -127,7 +128,7 @@ function setupForm() {
     field("Your first day in the job", start),
     field("Choose a passphrase", a, "At least 10 characters. It can't be recovered, so keep it somewhere safe."),
     field("Repeat the passphrase", b), err, h("div", { class: "gate-foot" }, btn),
-    h("p", { class: "aside" }, `Signed in as ${cloud.email()}. `, h("button", { type: "button", class: "link-btn", onclick: signOut }, "Sign out"), ". Already have a backup? ", h("button", { type: "button", class: "link-btn", onclick: restoreDialog }, "Restore a backup")));
+    h("p", { class: "aside" }, "Signed in as ", h("bdi", { title: cloud.email() }, owner(cloud.me().name) || cloud.email()), ". ", h("button", { type: "button", class: "link-btn", onclick: signOut }, "Sign out"), ". Already have a backup? ", h("button", { type: "button", class: "link-btn", onclick: restoreDialog }, "Restore a backup")));
 }
 function unlockForm(message, typed = false) {
   if (!typed && vault.exists() && quick.ready()) return deviceForm(message);
@@ -147,12 +148,12 @@ function unlockForm(message, typed = false) {
     try { S = await vault.unlock(a.value); if (quick.stale()) quick.off(); quick.typed(); enter(); if (!fetched) offerQuick(); }
     catch { if (fetched) { await vault.forget(); cloud.unlink(); } btn.disabled = false; btn.textContent = "Unlock"; err.textContent = "That passphrase isn't right."; a.select(); }
   } },
-    h("h1", {}, "Manager 360 is locked"), message && h("p", {}, message),
+    h("h1", {}, hello("Welcome back", cloud.me().name)), h("p", {}, "Manager 360 is locked. " + (message || "Type your passphrase to open it.")),
     field("Passphrase", a), err, h("div", { class: "gate-foot" }, btn),
     h("p", { class: "aside" }, "Forgot it? Your records can't be recovered, but you can ",
       h("button", { type: "button", class: "link-btn", onclick: restoreDialog }, "restore a backup"), " or ",
       h("button", { type: "button", class: "link-btn", onclick: eraseDialog }, "erase and start again"), "."),
-    h("p", { class: "aside" }, `Signed in as ${cloud.email()}. `, h("button", { type: "button", class: "link-btn", onclick: signOut }, "Sign out")), about());
+    h("p", { class: "aside" }, "Signed in as ", h("bdi", { title: cloud.email() }, owner(cloud.me().name) || cloud.email()), ". ", h("button", { type: "button", class: "link-btn", onclick: signOut }, "Sign out")), about());
 }
 // The lock screen on a device that unlocks with a face, a finger or a PIN.
 function deviceForm(message) {
@@ -162,9 +163,9 @@ function deviceForm(message) {
     try { S = await quick.unlock(); enter(); }
     catch (e) { btn.disabled = false; err.textContent = e.name === "NotAllowedError" ? "That was cancelled. Try again, or use your passphrase." : "That didn't work here. Use your passphrase."; }
   } }, "Unlock");
-  return h("div", {}, h("h1", {}, "Manager 360 is locked"), h("p", {}, message || `Use ${quick.name} to open it.`), err,
+  return h("div", {}, h("h1", {}, hello("Welcome back", cloud.me().name)), h("p", {}, "Manager 360 is locked. " + (message || `Use ${quick.name} to open it.`)), err,
     h("div", { class: "gate-foot" }, h("button", { type: "button", class: "btn", onclick: other }, "Use passphrase"), btn),
-    h("p", { class: "aside" }, `Signed in as ${cloud.email()}. `, h("button", { type: "button", class: "link-btn", onclick: signOut }, "Sign out")), about());
+    h("p", { class: "aside" }, "Signed in as ", h("bdi", { title: cloud.email() }, owner(cloud.me().name) || cloud.email()), ". ", h("button", { type: "button", class: "link-btn", onclick: signOut }, "Sign out")), about());
 }
 async function offerQuick() {
   if (quick.on() || cloud.place() === "cloud" || localStorage.getItem("first-ninety.quick-asked") || !await quick.able()) return;
@@ -197,12 +198,12 @@ function restoreDialog() {
 }
 function eraseDialog() {
   const t = h("input", { type: "text", required: true, autocomplete: "off" }), err = h("p", { class: "error", role: "alert" });
-  dialog("Erase everything", [h("p", {}, "This permanently deletes every note, person and promise, and all team records, on this device and in your account. Only a backup file can bring them back."), field("Type ERASE to confirm", t), err], {
+  dialog("Erase everything", [h("p", {}, "This permanently deletes every note, person and promise, and all team records, on this device and in your account, with its cloud backups. Backup files you saved to a folder stay there, and only they can bring your records back."), field("Type ERASE to confirm", t), err], {
     label: "Erase everything", danger: true, submit: async close => {
       if (t.value.trim() !== "ERASE") return void (err.textContent = "Type ERASE in capital letters.");
       err.textContent = "";
       try { await versions.wipe(); await cloud.wipe(); } catch { return void (err.textContent = "Your account couldn't be reached, so nothing was erased. Check your connection and try again."); }
-      await vault.settled(); shut(); await vault.erase(); cloud.setPlace("both"); gate();
+      await vault.settled(); shut(); await vault.erase(); await backups.stop(); cloud.setPlace("both"); gate();
     } });
 }
 
@@ -363,7 +364,7 @@ function openTeam() {
   if (frame || !S) return;
   const item = k => k === "state" ? "workbench" : k;
   window.firstNinetyBridge = {
-    me: cloud.me(), motion: { spring, drag, rubber, project, reduced },
+    me: { ...cloud.me(), name: owner(cloud.me().name) }, motion: { spring, drag, rubber, project, reduced },
     get: k => vault.getItem(item(k)), del: k => vault.delItem(item(k)), touch, backup, look, go, lock: () => lock(), sync: () => cloud.sync(), status: () => status,
     set: async (k, v) => { await vault.setItem(item(k), v); if (k === "state") cloud.changed("workbench"); return true; },
     ready(api) {
@@ -392,7 +393,7 @@ function openTeam() {
     keep: why => versions.add(all(), why).catch(() => {}),
     rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=13", title: "Manager 360" }); document.body.append(frame);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=14", title: "Manager 360" }); document.body.append(frame);
   const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager 360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
 // Same theme and accent color for the sign-in, dialogs and lock screen.
@@ -433,7 +434,19 @@ function enter() {
   upgrade(S); tidy(); last = JSON.stringify(S); touch();
   navigator.storage?.persist?.().catch(() => {});
   cloud.sync(); openTeam();
+  clearInterval(guard); guard = setInterval(autoBackup, 60000); setTimeout(autoBackup, 12000);
 }
+// Daily, weekly and monthly copies: one a day in the cloud whatever happens, and files in the chosen folder.
+let guard = 0, nudged = "";
+async function autoBackup() {
+  if (!S || !team || team.sample() || document.hidden && backups.info()?.day === today()) return;
+  if (!S.people.length && !S.sessions.length && !team.state().engineers.length) return; // nothing worth keeping yet
+  if (!versions.today()) versions.add(all(), "daily").then(() => backupNote?.()).catch(() => {});
+  if (!backups.due()) return;
+  if (await backups.state() !== "granted") { if (nudged !== today() && S) { nudged = today(); toast(`Backups to "${backups.info().name}" are paused until you allow the folder again.`, allowFolder, "Allow"); } return; }
+  await team.save(); await save(); await backups.run().catch(() => {}); backupNote?.();
+}
+async function allowFolder() { try { if (await backups.allow()) { await team.save(); await save(); await backups.run(); toast("Backups are running again"); } } catch { toast("Couldn't write to that folder. Choose it again in Account & privacy."); } backupNote?.(); }
 function go(path) { if (location.hash === "#" + path) route(); else location.hash = path; }
 addEventListener("hashchange", () => { if (S) route(); });
 function route() { if (!team) return; opening = true; try { team.open(pathOf(location.hash)); } finally { opening = false; } }
@@ -834,6 +847,29 @@ function sayView() {
 }
 
 /* ---------- account ---------- */
+let backupNote = null;
+function backupCard() {
+  const cells = n => ["daily", "weekly", "monthly"].map(k => h("td", {}, n ? String(n[k]) : "…")), place = cloud.place();
+  const cloudRow = h("tr", {}, h("th", { scope: "row" }, place === "device" ? "This device" : "Cloud"), cells()), fileRow = h("tr", {}), last = h("p", { class: "muted", role: "status" }), row = h("div", { class: "btn-row" });
+  const draw = async () => {
+    const st = await backups.state(), info = backups.info();
+    if (st === "off" || !info) { fileRow.replaceChildren(h("th", { scope: "row" }, "Folder on this computer"), h("td", { colspan: 3 }, !backups.can() ? "Needs Chrome or Edge on a computer" : place === "cloud" ? "Not with Cloud only" : "Not set up")); last.textContent = ""; }
+    else { let n = null; if (st === "granted") try { n = await backups.counts(); } catch { /* folder moved */ } fileRow.replaceChildren(h("th", { scope: "row", dir: "auto" }, `Folder "${info.name}"`), ...(n ? cells(n) : [h("td", { colspan: 3 }, st === "prompt" ? "Paused until you allow it" : "Can't be opened")]));
+      last.textContent = info.failed && n ? "The last file couldn't be written. It tries again every minute." : info.at ? `Last file: ${when(new Date(info.at).toISOString())}` : ""; }
+    const may = backups.can() && place !== "cloud";
+    row.replaceChildren(...[may && st === "off" && btn("Choose a folder", pick, "primary", "folder"), st === "prompt" && btn("Allow the folder", allowFolder, "primary"), st === "granted" && btn("Back up now", now, "", "save"), may && st !== "off" && btn("Change folder", pick), st !== "off" && btn("Stop", () => { backups.stop().then(draw); toast("Folder backups are off. The files stay where they are."); }),
+      btn("Save a backup file", backup), btn("Restore a backup", restoreDialog)].filter(Boolean));
+  };
+  const now = async () => { try { await team.save(); await save(); await backups.run(); toast("Backed up"); } catch { toast("Couldn't write to that folder. Allow it or choose another one."); } draw(); };
+  const pick = async () => { try { if (await backups.choose()) await now(); } catch { toast("Couldn't use that folder. Choose another one, not a system folder."); } draw(); };
+  backupNote = () => { if (row.isConnected) { draw(); tally(); } else backupNote = null; };
+  const tally = () => versions.list().then(r => cloudRow.replaceChildren(cloudRow.firstChild, ...cells(cover(r.list.filter(v => place === "device" || v.cloud || !r.reached))))).catch(() => {});
+  draw(); tally();
+  return sec("Backups", "save", h("span", { class: "pill good" }, "Automatic"),
+    h("p", { class: "sec-help" }, "Copies are made by themselves whenever you use the app. Everything in them is encrypted with your passphrase. For a copy outside your Google account, choose a folder on this computer, for example one that OneDrive keeps in step."),
+    h("table", { class: "cmp kept" }, h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Copies kept"), ["Daily", "Weekly", "Monthly"].map(x => h("th", { scope: "col" }, x)))), h("tbody", {}, cloudRow, fileRow)), last, row,
+    h("p", { class: "muted kept-more" }, "To go back to a cloud copy, open ", h("a", { href: "#sync" }, "Sync & versions"), "."));
+}
 function quickCard() {
   const on = quick.on(), card = sec("Unlock with your device", "phone", h("span", { class: "pill " + (on ? "good" : "muted") }, on ? "On" : "Off"),
     h("p", { class: "sec-help" }, `Open the app on this device with ${quick.name} instead of typing your passphrase. The passphrase is still asked for once a month and on new devices.`));
@@ -848,7 +884,7 @@ function accountView() {
   cloud.coded().then(on => { coded.className = "pill " + (on ? "good" : "muted"); coded.textContent = on ? "Used for this sign-in" : "Not used for this sign-in"; });
   const set = (k, num) => e => { if (!e.target.value) return; S[k] = num ? +e.target.value : e.target.value; save(); touch(); toast("Saved"); };
   const opt = (k, pairs, num) => h("select", { onchange: set(k, num) }, pairs.map(([v, l]) => h("option", { value: v, selected: String(S[k]) === String(v) }, l)));
-  return page("Account & privacy", `Signed in as ${cloud.email()}`, btn("Lock", () => lock(), "", "lock"),
+  return page("Account & privacy", `Signed in as ${[owner(cloud.me().name), cloud.email()].filter(Boolean).join(", ")}`, btn("Lock", () => lock(), "", "lock"),
     h("div", { class: "two-col even" },
       h("div", {},
         sec("Privacy", "lock", null, h("p", { class: "sec-help" }, "Everything is encrypted with your passphrase in this browser. The copy in your account is encrypted too, so Google stores it but can't read it. Only your Google account can open this app."),
@@ -860,8 +896,7 @@ function accountView() {
         sec("Your first 90 days", "target", null, h("div", { class: "fgrid" }, field("Your first day in the job", h("input", { type: "date", value: S.start, onchange: set("start") })),
           field("Weekend", opt("weekend", [["fri", "Friday and Saturday"], ["sat", "Saturday and Sunday"]]), "Suggested dates skip these days.")))),
       h("div", {},
-        sec("Backup", "save", null, h("p", { class: "sec-help" }, "Save a backup now and then, and before any big change. It holds all your records, encrypted with your passphrase. Company templates you upload for exports stay on each device."),
-          h("div", { class: "btn-row" }, btn("Save a backup", backup, "primary", "save"), btn("Restore a backup", restoreDialog))),
+        backupCard(),
         sec("Account", "people", null, h("p", { class: "sec-help" }, "See where your records are kept, and go back to an earlier version."), h("div", { class: "btn-row" }, h("a", { class: "btn", href: "#sync" }, ic("history"), "Sync & versions"), btn("Sign out", signOut))),
         sec("Bring in and copy out", "upload", null, h("p", { class: "sec-help" }, "Import a backup from the New Role 1:1 Prep app. It fills in what's empty and never replaces what you've written. The summary is plain text and isn't encrypted once you copy it."),
           h("div", { class: "btn-row" }, btn("Import a prep backup", importDialog), btn("Copy a summary", () => prep.copy(summary(), "Summary")))),
@@ -869,7 +904,7 @@ function accountView() {
 }
 /* ---------- sync and versions ---------- */
 let syncNote = null;
-const WHY = { auto: "Saved automatically", manual: "Saved by you", replaced: "The version you didn't keep", restore: "Before going back to an earlier version", sample: "Before the team was replaced", import: "Before an import" };
+const WHY = { auto: "Saved automatically", daily: "Daily backup", manual: "Saved by you", replaced: "The version you didn't keep", restore: "Before going back to an earlier version", sample: "Before the team was replaced", import: "Before an import" };
 function syncView() {
   const cloudAt = h("span", {}, "Checking…"), here = h("span", {}), link = h("div", { class: "sync-link", role: "status" }), list = h("div", {}, none("Loading versions…"));
   const place = cloud.place();
@@ -901,7 +936,7 @@ function syncView() {
   const here2 = s => s.people.filter(p => !p.gone).length;
   const choice = (name, now, value, title, text, act) => h("label", { class: "choice" }, h("input", { type: "radio", name, checked: now === value, onchange: () => act(value) }), h("span", {}, h("b", {}, title), h("span", {}, text)));
   const label = h("input", { type: "text", maxlength: 60, placeholder: "Name it, for example Before the review", "aria-label": "Name for this version", dir: "auto" });
-  const setPlace = p => { cloud.setPlace(p); if (p === "cloud") quick.off(); toast({ both: "Kept in the cloud and on this device", cloud: "This device's copy goes when you lock", device: "Sync is paused on this device" }[p]); cloud.sync().then(refresh); };
+  const setPlace = p => { cloud.setPlace(p); if (p === "cloud") { quick.off(); backups.stop(); } toast({ both: "Kept in the cloud and on this device", cloud: "This device's copy goes when you lock", device: "Sync is paused on this device" }[p]); cloud.sync().then(refresh); };
   syncNote(); draw(); setTimeout(() => syncNote?.());
   return page("Sync & versions", "Your records are encrypted before they are kept anywhere", status.text === "Sign in again to sync." ? btn("Sign in again", async () => { await lock(); location.href = "signin.html"; }, "primary") : place !== "device" && btn("Sync now", () => cloud.sync(), "", "swap"),
     h("section", { class: "card sync-map" }, h("div", { class: "end" }, ic("monitor"), h("b", {}, `This device (${cloud.device()})`), here), link, h("div", { class: "end" }, ic("cloud"), h("b", {}, "Cloud"), cloudAt)),
@@ -913,7 +948,7 @@ function syncView() {
       sec("When the cloud and this device differ", "swap", null, h("div", { class: "choices", role: "radiogroup", "aria-label": "When they differ" },
         choice("ask", S.ask || "auto", "auto", "Combine them automatically", "Asks only if the same detail was changed in both places.", v => { S.ask = v; save(); toast("Saved"); }),
         choice("ask", S.ask || "auto", "always", "Always ask me", "Choose the cloud, this device or both each time.", v => { S.ask = v; save(); toast("Saved"); })))),
-    sec("Versions", "history", null, h("p", { class: "sec-help" }, "A version of everything is saved about once an hour while you work, and before big changes. Daily versions stay for a month, weekly ones for half a year, and named ones until you delete them."),
+    sec("Versions", "history", null, h("p", { class: "sec-help" }, "A version of everything is saved about once an hour while you work, and before big changes. Daily versions stay for a month, weekly ones for half a year, monthly ones for a year, and named ones until you delete them."),
       h("form", { class: "own", onsubmit: async e => { e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true; try { await team.save(); await save(); await versions.add(all(), "manual", label.value.trim()); toast("Version saved"); label.value = ""; } catch { toast("Couldn't save a version. This browser's storage is full or blocked."); } b.disabled = false; draw(); } }, label, h("button", { class: "btn" }, "Save a version now")), list));
 }
 const views = { sync: syncView, plan: planView, people: peopleView, person: personView, promises: promisesView, prepare: (...rest) => prep.view(rest), agendas: agendasView, meeting: meetingView, say: sayView, account: accountView };

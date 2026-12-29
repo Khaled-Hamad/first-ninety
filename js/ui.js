@@ -1,4 +1,4 @@
-import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=13";
+import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=14";
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -79,6 +79,9 @@ export function dialog(title, body, actions) {
 // The logo, in the color of the chosen theme.
 export const logo = () => { const t = document.createElement("template"); t.innerHTML = `<svg class="mark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="mk" x1="0" y1="0" x2="0" y2="1"><stop class="mk-a"/><stop class="mk-b" offset="1"/></linearGradient></defs><rect width="512" height="512" rx="116" fill="url(#mk)"/><g fill="none" stroke="#fff" stroke-width="54" stroke-linecap="round"><path d="M256 374V300a62 62 0 0 1 124 0v74" stroke-opacity=".6"/><path d="M132 374V300a62 62 0 0 1 124 0v74"/></g><g fill="#fff"><circle cx="194" cy="158" r="36"/><circle cx="318" cy="158" r="36" fill-opacity=".6"/></g></svg>`; return t.content.firstChild; };
 export const field = (label, input, hint) => h("label", { class: "field" }, h("span", { class: "lbl" }, label), input, hint && h("small", { class: "help" }, hint));
+// Whose app this is: the name on the Google account, or before sign-in the one in the site's own address (khaled-hamad.github.io).
+export const owner = (name = "", host = location.hostname) => name.trim() || (/^(.+)\.github\.io$/.exec(host)?.[1] || "").split("-").filter(Boolean).map(w => w[0].toUpperCase() + w.slice(1)).join(" ");
+export const hello = (lead, name) => { const n = owner(name).split(/\s+/)[0]; return n ? [lead + ", ", h("bdi", {}, n)] : [lead]; };
 export const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 export const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };

@@ -1,8 +1,8 @@
 // Signs in with Google, then asks for the authenticator code if one is set up.
 // "signin.html#authenticator" sets that up. It always starts with a fresh sign-in, so an open session can't change it.
-import { connect, qr } from "../vendor/firebase-popup.js?v=13";
-import { FIREBASE } from "./config.js?v=13";
-import { h, field } from "./ui.js?v=13";
+import { connect, qr } from "../vendor/firebase-popup.js?v=14";
+import { FIREBASE } from "./config.js?v=14";
+import { h, field, hello, owner } from "./ui.js?v=14";
 const auth = connect(FIREBASE), box = document.getElementById("step"); let setup = location.hash === "#authenticator";
 const WHY = {
   "auth/popup-blocked": "Your browser blocked the Google window. Allow pop-ups for this site and try again.",
@@ -23,7 +23,7 @@ const WHY = {
 const why = e => WHY[e.code] || `That didn't work (${e.code || "unknown reason"}). Try again.`;
 try { const t = JSON.parse(localStorage.getItem("manager360.ui") || "{}").theme; if (t === "light" || t === "dark") document.documentElement.setAttribute("data-theme", t); const a = localStorage.getItem("first-ninety.look"); if (a && a !== "blue") document.documentElement.setAttribute("data-accent", a); } catch { /* default theme */ }
 
-const show = (title, ...body) => { document.title = `${title} | Manager 360`; box.replaceChildren(h("h1", { tabindex: "-1" }, title), ...body.flat().filter(Boolean)); (box.querySelector("[autofocus]") || box.querySelector("h1")).focus(); };
+const show = (title, ...body) => { document.title = `${title} | Manager 360`; box.replaceChildren(h("h1", { tabindex: "-1" }, title === "Sign in" ? hello("Welcome") : title), ...body.flat().filter(Boolean)); (box.querySelector("[autofocus]") || box.querySelector("h1")).focus(); };
 const foot = (...b) => h("div", { class: "gate-foot" }, b);
 const alert = () => h("p", { class: "error", role: "alert" });
 // Runs one step with its button switched off, and puts any problem into words.
@@ -41,7 +41,7 @@ const enter = () => setup ? manage() : location.replace("app.html");
 
 function first() {
   const err = alert(), btn = h("button", { type: "button", class: "btn primary", autofocus: true, onclick: () => work(btn, err, "Waiting for Google…", async () => { const next = await auth.signIn(); next ? askCode(next) : enter(); }) }, "Sign in with Google");
-  show(setup ? "Confirm it's you" : "Sign in", h("p", {}, setup ? "Sign in again before you change your authenticator." : "Google opens in a small window. Choose the account your records belong to."), err,
+  show(setup ? "Confirm it's you" : "Sign in", h("p", {}, setup ? "Sign in again before you change your authenticator." : owner() ? ["This app is private to ", h("bdi", {}, owner()), ". Google opens in a small window, and only your account can open the records."] : "Google opens in a small window. Choose the account your records belong to."), err,
     foot(h("a", { class: "btn", href: setup ? "app.html#account" : "./?home" }, "Back"), btn));
 }
 function askCode(send) {
