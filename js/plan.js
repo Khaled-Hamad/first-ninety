@@ -1,5 +1,5 @@
 // The plan itself: meetings, timed agendas and wording. Edit this file to change the content.
-import { MGR_QGROUPS, TEAM_QGROUPS } from "./prep-data.js?v=14";
+import { MGR_QGROUPS, TEAM_QGROUPS } from "./prep-data.js?v=15";
 const s = (m, t, p, extra) => ({ m, t, p, ...extra });
 
 // Questions from the prep pack, by group and number.

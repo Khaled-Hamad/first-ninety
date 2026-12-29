@@ -59,6 +59,14 @@ Open `signin.html#authenticator`, sign in with Google and set up a new one. Beca
 - The name on the sign-in page comes from the site's own address (`khaled-hamad.github.io`), and after sign-in from the Google account.
 - Each device can keep records in the cloud and locally, in the cloud only (removed at lock), or locally only (sync paused).
 
+## Outlook and Teams
+
+There is no link to a Microsoft account, so nothing needs an administrator's approval and the app can't read anything in Microsoft 365.
+
+- **Schedule** and **Follow up** open a filled-in draft in Outlook or Teams, which the person sends. A follow-up is built from promises only, never notes or answers. The text travels in the link, so the browser's history may keep it. Messages too long for a link are copied for pasting. Microsoft documents the Teams links; the Outlook ones are widely used but not documented, so check them if they stop working (`links` in `js/office.js`).
+- **Bring in your calendar** reads an `.ics` file and sets the next date and time with each person. **Bring in a transcript** reads a Teams `.vtt` or `.docx` file, suggests follow-ups and saves only the ticked lines. Both files are read in the browser and not kept.
+- `js/office.js` holds the links and file readers, and `js/ms.js` the screens.
+
 ## How it fits together
 
 Manager 360 (`workbench/`) draws the whole app. The first-90-days screens (`js/`) are built next to the decrypted notes and placed inside it as ordinary Manager 360 screens, using its colours, controls and themes. `js/merge.js` keeps both in step:
@@ -88,7 +96,7 @@ Answers are stored with their question, so changing the lists doesn't mix up old
 After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 7 to 8):
 
 ```sh
-sed -i 's/?v=14/?v=15/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v14/first-ninety-v15/' sw.js
+sed -i 's/?v=15/?v=16/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v15/first-ninety-v16/' sw.js
 ```
 
 Manager 360 is built from `workbench-src/`: run `npm install` there, then `python3 build.py`. `vendor/` holds Firebase's authentication library, bundled with esbuild.

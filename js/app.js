@@ -1,14 +1,15 @@
-import { vault } from "./vault.js?v=14";
-import { quick } from "./quick.js?v=14";
-import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=14";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=14";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=14";
-import { cloud, status } from "./cloud.js?v=14";
-import { prepKit, emptyPrep } from "./prep.js?v=14";
-import { merge } from "./merge.js?v=14";
-import { merge3, graft, describe, show, same } from "./merge3.js?v=14";
-import { history as versions, cover } from "./history.js?v=14";
-import { backups } from "./backups.js?v=14";
+import { vault } from "./vault.js?v=15";
+import { quick } from "./quick.js?v=15";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=15";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=15";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=15";
+import { cloud, status } from "./cloud.js?v=15";
+import { prepKit, emptyPrep } from "./prep.js?v=15";
+import { merge } from "./merge.js?v=15";
+import { merge3, graft, describe, show, same } from "./merge3.js?v=15";
+import { history as versions, cover } from "./history.js?v=15";
+import { backups } from "./backups.js?v=15";
+import { msKit } from "./ms.js?v=15";
 
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
@@ -272,7 +273,12 @@ function upgrade(st) {
   return st;
 }
 const question = (x, key) => MEETINGS[x.tpl].segs.flatMap((_, i) => asks(x, i)).find(([k]) => k === key)?.[1];
-const prep = prepKit({ S: () => S, save: l => save(l), refresh: () => refresh(), go: p => go(p), day: () => dayOf(today()), question, newSession, setDate: (n, d) => { S.dates[trackKey(n.track, n.pid)] = d; save(); } });
+const prep = prepKit({ S: () => S, save: l => save(l), refresh: () => refresh(), go: p => go(p), day: () => dayOf(today()), question, newSession, send: (k, m) => ms.open(k, m) });
+const timeOf = n => { const k = trackKey(n.track, n.pid); return S.dates[k] && S.dates[k] === n.date ? S.times?.[k] || "" : ""; };
+const plan = (n, d, t) => { const k = trackKey(n.track, n.pid); S.dates[k] = d; S.times ||= {}; if (t) S.times[k] = t; else delete S.times[k]; save(); };
+const unplan = k => { delete S.dates[k]; if (S.times) delete S.times[k]; };
+const ms = msKit({ S: () => S, save: () => save(), refresh: () => refresh(), person, here, who, timeOf, plan, name: () => owner(cloud.me().name), lastSeg: x => MEETINGS[x.tpl].segs.length - 1,
+  due: t => { try { return W().qlDue?.(t) || ""; } catch { return ""; } } });
 
 /* ---------- the cloud and this device ---------- */
 const when = at => { const d = new Date(at), day = nice(iso(d)); return `${day === "Today" ? "today" : day === "Yesterday" ? "yesterday" : day}, ${d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`; };
@@ -393,7 +399,7 @@ function openTeam() {
     keep: why => versions.add(all(), why).catch(() => {}),
     rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=14", title: "Manager 360" }); document.body.append(frame);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=15", title: "Manager 360" }); document.body.append(frame);
   const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager 360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
 // Same theme and accent color for the sign-in, dialogs and lock screen.
@@ -471,13 +477,13 @@ const TRACK_ICON = { manager: "up", person: "chat", team: "people" };
 const mark = n => { const p = n.track === "person" && person(n.pid); return p ? face(p, "sm") : h("span", { class: `track-ic t-${n.track}` }, ic(TRACK_ICON[n.track])); };
 function meetingRow(n) {
   return h("li", { class: "wk-row meet" }, mark(n),
-    h("div", { class: "wk-txt grow" }, h("span", { class: "wk-name", dir: "auto" }, who(n)), h("span", { class: "wk-sub" }, `${n.tpl.name}, ${n.tpl.total} min`)),
+    h("div", { class: "wk-txt grow" }, h("span", { class: "wk-name", dir: "auto" }, who(n)), h("span", { class: "wk-sub" }, `${timeOf(n) ? `At ${timeOf(n)}, ` : ""}${n.tpl.name}, ${n.tpl.total} min`)),
     n.live ? pill("In progress", "info") : h("button", { type: "button", class: "link-btn when", title: "Change the date", onclick: () => dateDialog(n) }, nice(n.date)),
     btn(n.live ? "Continue" : "Open", () => openMeeting(n), "small"));
 }
 function dateDialog(n) {
-  const i = h("input", { type: "date", required: true, value: n.date, min: today() });
-  dialog(`When do you meet ${n.track === "person" ? who(n) : n.track === "manager" ? "your manager" : "the team"}?`, field("Date", i), { label: "Save date", submit: close => { S.dates[trackKey(n.track, n.pid)] = i.value; save(); close(); refresh(); } });
+  const i = h("input", { type: "date", required: true, value: n.date, min: today() }), t = h("input", { type: "time", value: timeOf(n) });
+  dialog(`When do you meet ${n.track === "person" ? who(n) : n.track === "manager" ? "your manager" : "the team"}?`, h("div", { class: "fgrid" }, field("Date", i), field("Time, if you know it", t)), { label: "Save date", submit: close => { plan(n, i.value, t.value); close(); refresh(); } });
 }
 function newSession(track, pid, tpl, date) {
   const picked = {};
@@ -567,11 +573,11 @@ function planView() {
         h("header", { class: "sec-head" }, h("h3", {}, ic("cal"), "Next meeting"), pill(n.live ? "In progress" : nice(n.date), "info")),
         h("h2", {}, n.live ? "Carry on with " : "Meet ", h("bdi", {}, target)),
         h("p", {}, h("b", {}, n.tpl.name + ". "), n.tpl.goal),
-        h("div", { class: "btn-row" }, btn(n.live ? "Continue meeting" : "Open the agenda", () => openMeeting(n), "primary"), !n.live && btn("Change the date", () => dateDialog(n)))),
+        h("div", { class: "btn-row" }, btn(n.live ? "Continue meeting" : "Open the agenda", () => openMeeting(n), "primary"), !n.live && btn("Schedule", () => ms.schedule(n), "", "cal"), !n.live && btn("Change the date", () => dateDialog(n)))),
       agendaBlocks(n.tpl, null, Math.min(5.5, 240 / n.tpl.total))),
     ninety(d),
     h("div", { class: "today-grid" },
-      h("div", { class: "today-main" }, sec("Coming up", "timer", null, h("ul", { class: "wk-list" }, list.slice(1, 9).map(meetingRow)),
+      h("div", { class: "today-main" }, sec("Coming up", "timer", btn("Bring in your calendar", ms.calendar, "small"), h("ul", { class: "wk-list" }, list.slice(1, 9).map(meetingRow)),
         !here().length && h("div", { class: "callout" }, ic("people"), h("div", {}, "Add the people who report to you, and each one gets their own series of 1:1s.", h("div", { class: "btn-row" }, btn("Add a person", () => personDialog(), "small", "plus")))),
         list.length > 9 && h("p", { class: "more-btn" }, h("a", { class: "link-btn small", href: "#people" }, `See all ${here().length} people`)))),
       h("div", { class: "today-side" },
@@ -642,7 +648,7 @@ function personView(id) {
     h("div", { class: "banner soft" }, ic("info"), h("div", {}, h("b", {}, SITUATIONS[kind][0] + ". "), SITUATIONS[kind][1]), h("div", { class: "btn-row" }, btn("Edit", () => personDialog(p), "small"), btn("Remove", () => removePerson(p), "small ghost danger-text"))),
     h("div", { class: "today-grid" },
       h("div", { class: "today-main" },
-        !p.gone && sec("Next 1:1", "cal", null, h("ul", { class: "wk-list" }, meetingRow(n)), h("div", { class: "btn-row nb-top" }, btn("Save a calendar invite", () => prep.invite(n, p.name, p.email), "small"), h("a", { class: "btn small", href: "#prepare/messages/d4/" + p.id }, "Write the invitation"))),
+        !p.gone && sec("Next 1:1", "cal", null, h("ul", { class: "wk-list" }, meetingRow(n)), h("div", { class: "btn-row nb-top" }, btn("Schedule", () => ms.schedule(n), "small", "cal"), h("a", { class: "btn small", href: "#prepare/messages/d4/" + p.id }, "Write the invitation"))),
         sec("All 1:1s", "chat", `${done.length} held`, series("person", id)),
         sec("Past 1:1s", "note", null, done.length ? done.map(record) : none("Your answers from each 1:1 will appear here."),
           p.log?.length && team.has(p.eid) ? [h("h4", {}, "Held with the 1:1 forms"), h("ul", { class: "wk-list" }, p.log.map(l => h("li", { class: "wk-row" }, h("a", { class: "wk-who", href: `#m360/engineer/${p.eid}/sessions/${l.id}` }, h("span", { class: "wk-txt" }, h("span", { class: "wk-name" }, FORM[l.t] || "1:1"), h("span", { class: "wk-sub" }, nice(l.d)))))))] : null)),
@@ -653,7 +659,7 @@ function personView(id) {
 }
 function removePerson(p) {
   dialog(`Remove ${p.name}?`, h("p", {}, "This deletes their 1:1 notes, promises and full record: skills, scorecards, reviews and leave. It can't be undone. To keep them, choose Edit and mark that they have left the team."), { label: "Remove person", danger: true, submit: close => {
-    S.people = S.people.filter(q => q !== p); S.sessions = S.sessions.filter(x => x.pid !== p.id); S.promises = S.promises.filter(q => q.who !== p.name); delete S.dates[p.id]; delete S.prep.topics[p.id];
+    S.people = S.people.filter(q => q !== p); S.sessions = S.sessions.filter(x => x.pid !== p.id); S.promises = S.promises.filter(q => q.who !== p.name); unplan(p.id); delete S.prep.topics[p.id];
     save(); close(); go("people"); toast("Person removed");
   } });
 }
@@ -663,7 +669,7 @@ function record(x, lead = "") {
     return (qa.length || more) && [h("h4", {}, g.t), h("dl", { class: "nb-qa" }, qa.map(([k]) => [h("dt", { dir: "auto" }, x.answers[k].q), h("dd", { dir: "auto" }, x.answers[k].a)]), more && [h("dt", {}, "Other notes"), h("dd", { dir: "auto" }, more)])];
   }).filter(Boolean);
   return h("details", { class: `nb-more t-${x.track}` }, h("summary", {}, h("strong", {}, lead + t.name), h("span", {}, nice(x.date))),
-    rows.length ? rows : h("p", {}, "No answers were written down."), h("a", { class: "btn small", href: "#meeting/" + x.id }, "Open and edit"));
+    rows.length ? rows : h("p", {}, "No answers were written down."), h("div", { class: "btn-row" }, h("a", { class: "btn small", href: "#meeting/" + x.id }, "Open and edit"), btn("Follow up", () => ms.followUp(x), "small")));
 }
 
 /* ---------- agendas ---------- */
@@ -806,7 +812,7 @@ function meetingView(id) {
   const name = who(x), mine = S.promises.filter(q => q.who === name && (!q.done || q.sid === x.id));
   const home = x.pid ? "person/" + x.pid : "plan";
   const finish = x.done ? h("a", { class: "btn primary", href: "#" + home }, "Done editing")
-    : btn("Finish meeting", () => { if (x.startedAt) x.spent = spent(); x.startedAt = null; x.done = true; x.date = today(); delete S.dates[trackKey(x.track, x.pid)]; save(); go(home); toast("Meeting finished and saved"); }, "primary", "check");
+    : btn("Finish meeting", () => { if (x.startedAt) x.spent = spent(); x.startedAt = null; x.done = true; x.date = today(); unplan(trackKey(x.track, x.pid)); save(); go(home); toast("Meeting finished and saved", () => ms.followUp(x), "Follow up"); }, "primary", "check");
   if (!x.done) tick = setInterval(paint, 1000);
   const key = trackKey(x.track, x.pid), advice = p && p.kind && p.kind !== "none";
   const before = past(x.track, x.pid).filter(q => q !== x && q.date <= x.date).at(-1);
@@ -817,7 +823,7 @@ function meetingView(id) {
     x.track !== "team" && (S.prep.topics[key] || []).some(q => !q.done) && sec("Topics you saved for this meeting", "list", null, prep.topics(key)),
     h("div", { class: "run" }, h("div", { class: "card rail-card" }, strip), stage),
     sec("Promises", "check", null, mine.length ? h("ul", { class: "nb-list" }, mine.map(q => promiseRow(q, false))) : h("p", { class: "sec-help" }, "Write down who will do what before you leave the room."), promiseForm(name, x.id, refresh)),
-    h("div", { class: "btn-row nb-end" }, btn("Delete", () => dialog("Delete this meeting?", h("p", {}, "Its answers are deleted for good. Promises stay on your list."), { label: "Delete meeting", danger: true, submit: close => { S.sessions = S.sessions.filter(q => q !== x); save(); close(); go(home); toast("Meeting deleted"); } }), "ghost danger-text"), btn("Print", () => W().print(), "", "print"), finish));
+    h("div", { class: "btn-row nb-end" }, btn("Delete", () => dialog("Delete this meeting?", h("p", {}, "Its answers are deleted for good. Promises stay on your list."), { label: "Delete meeting", danger: true, submit: close => { S.sessions = S.sessions.filter(q => q !== x); save(); close(); go(home); toast("Meeting deleted"); } }), "ghost danger-text"), btn("Print", () => W().print(), "", "print"), btn("Bring in a transcript", () => ms.transcript(x), "", "upload"), btn("Follow up", () => ms.followUp(x), "", "mail"), finish));
   show();
   new ResizeObserver(() => { if (stage.isConnected && stage.offsetWidth !== level.width) { level.width = stage.offsetWidth; fit(stage); if (!listed()) level(); paint(); } }).observe(stage);
   return out;
@@ -898,6 +904,7 @@ function accountView() {
       h("div", {},
         backupCard(),
         sec("Account", "people", null, h("p", { class: "sec-help" }, "See where your records are kept, and go back to an earlier version."), h("div", { class: "btn-row" }, h("a", { class: "btn", href: "#sync" }, ic("history"), "Sync & versions"), btn("Sign out", signOut))),
+        sec("Outlook & Teams", "mail", null, ms.section()),
         sec("Bring in and copy out", "upload", null, h("p", { class: "sec-help" }, "Import a backup from the New Role 1:1 Prep app. It fills in what's empty and never replaces what you've written. The summary is plain text and isn't encrypted once you copy it."),
           h("div", { class: "btn-row" }, btn("Import a prep backup", importDialog), btn("Copy a summary", () => prep.copy(summary(), "Summary")))),
         sec("Start again", "warn", null, h("p", { class: "sec-help" }, "Deletes every record on this device and in your account."), h("div", { class: "btn-row" }, btn("Erase everything", eraseDialog, "ghost danger-text"))))));

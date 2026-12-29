@@ -1,4 +1,4 @@
-import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=14";
+import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=15";
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -50,7 +50,7 @@ export function dialog(title, body, actions) {
   };
   const dismiss = () => run(1);
   const commit = () => { committed = true; card.inert = true; run(1); };
-  const card = h("form", { class: "modal", method: "dialog", onsubmit: e => { e.preventDefault(); if (!committed) actions.submit(commit); } },
+  const card = h("form", { class: "modal" + (actions.wide ? " wide" : ""), method: "dialog", onsubmit: e => { e.preventDefault(); if (!committed) actions.submit(commit); } },
     handle, h("div", { class: "modal-body" }, body),
     h("div", { class: "modal-foot" },
       h("button", { type: "submit", class: "btn " + (actions.danger ? "danger" : "primary") }, actions.label),

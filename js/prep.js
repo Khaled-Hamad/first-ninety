@@ -1,7 +1,7 @@
 // Prepare: checklists, working notes, agreements, themes, the 90-day plan and ready-to-send messages.
-import { h, ic, toast, dialog, field, parse, addDays, today, nice, soft, uid } from "./ui.js?v=14";
-import * as D from "./prep-data.js?v=14";
-import { MEETINGS } from "./plan.js?v=14";
+import { h, ic, toast, dialog, field, parse, addDays, today, nice, soft, uid } from "./ui.js?v=15";
+import * as D from "./prep-data.js?v=15";
+import { MEETINGS } from "./plan.js?v=15";
 
 export const emptyPrep = () => ({ me: { first: "", full: "", role: "", team: "", mgrName: "", mgrEmail: "" }, mgr: {}, team: {}, intro: "", cover: {}, about: {}, wwm: {}, agreements: D.AGREEMENTS.map(a => ({ id: a.id, label: a.label, agreed: "", owner: "", by: "" })), themes: [], playback: {}, plan: {}, steps: [], d5: {}, sent: {}, withQs: true, topics: {} });
 const filled = v => !!String(v ?? "").trim();
@@ -59,7 +59,7 @@ export function prepKit(ctx) {
       const left = (m.subject + m.body).split("\u0001").length - 1, sent = P().sent[t.id];
       out.replaceChildren(h("dl", { class: "mail-head" }, h("div", {}, h("dt", {}, "To"), h("dd", {}, m.to || "No address yet")), h("div", {}, h("dt", {}, "Subject"), h("dd", {}, rich(m.subject)))), h("div", { class: "mail-body" }, rich(m.body)),
         h("p", { class: left ? "late small" : "sec-help" }, left ? `${left} highlighted ${left === 1 ? "blank" : "blanks"} to fill before you send it.` : "Nothing left to fill in."),
-        h("div", { class: "btn-row" }, button("Copy message", () => copy(plain(m.body), "Message"), false), button("Copy subject", () => copy(plain(m.subject), "Subject")), h("a", { class: "btn small", href: mailto }, "Open in email"),
+        h("div", { class: "btn-row" }, button("Copy message", () => copy(plain(m.body), "Message"), false), button("Copy subject", () => copy(plain(m.subject), "Subject")), h("a", { class: "btn small", href: mailto }, "Open in email"), button("Open in Outlook", () => ctx.send("mail", { to: m.to, subject: plain(m.subject), body: plain(m.body) })), t.id !== "d3" && m.to && button("Teams chat", () => ctx.send("chat", { to: m.to, body: plain(m.body) })),
           button(sent ? `Sent ${soft(sent)}. Undo` : "Mark as sent", () => { sent ? delete P().sent[t.id] : P().sent[t.id] = today(); save(); draw(); })));
     };
     const f = (o, k, l, opt) => text(o, k, l, { ...opt, after: draw });
@@ -125,19 +125,6 @@ export function prepKit(ctx) {
         h("div", { class: "btn-row" }, button("Write the buddy request", () => { Object.assign(P().d5, { joiner: p.name, date: p.joinDate || "", role: p.role || "", buddy: p.buddy || "", buddyEmail: p.buddyEmail || "" }); save(); go("prepare/messages/d5"); })))].filter(Boolean);
   }
 
-  /* ---- calendar file ---- */
-  const icsText = s => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
-  function invite(n, name, email) {
-    const date = h("input", { type: "date", required: true, value: n.date }), time = h("input", { type: "time", required: true, value: "10:00" });
-    dialog("Save a calendar invite", [h("p", {}, "This saves a calendar file. Open it to add the meeting. The file isn't encrypted, but it holds only the title, time and names."), field("Date", date), field("Time", time)], { label: "Save invite", submit: close => {
-      const at = new Date(`${date.value}T${time.value}`), z = d => d.toISOString().replace(/[-:]|\.\d{3}/g, ""), title = n.track === "person" ? `1:1 with ${name}` : n.track === "manager" ? "1:1 with my manager" : n.tpl.name;
-      const fold = l => { const out = []; let cur = "", size = 0; for (const c of l) { const b = new TextEncoder().encode(c).length; if (size + b > 73) { out.push(cur); cur = " "; size = 1; } cur += c; size += b; } return [...out, cur].join("\r\n"); };
-      const body = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//First Ninety//EN", "METHOD:PUBLISH", "BEGIN:VEVENT", `UID:${uid()}@first-ninety`, `DTSTAMP:${z(new Date())}`, `DTSTART:${z(at)}`, `DTEND:${z(new Date(+at + n.tpl.total * 6e4))}`, `SUMMARY:${icsText(title)}`, email && /^[^\s;:,]+@[^\s;:,]+$/.test(email) && `ATTENDEE;RSVP=TRUE:mailto:${email}`, "END:VEVENT", "END:VCALENDAR"].filter(Boolean).map(fold).join("\r\n") + "\r\n";
-      const url = URL.createObjectURL(new Blob([body], { type: "text/calendar" })); h("a", { href: url, download: "1-on-1 meeting.ics" }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
-      ctx.setDate(n, date.value); close(); refresh(); toast("Invite saved");
-    } });
-  }
-
   /* ---- bring in a backup from the New Role 1:1 Prep app ---- */
   function importPrep(o) {
     if (!o?.me || !o?.mgr || !o?.team) throw new Error("not-prep");
@@ -177,5 +164,5 @@ export function prepKit(ctx) {
     }
     return n;
   }
-  return { view, personParts, topics, invite, importPrep, copy, filled, line };
+  return { view, personParts, topics, importPrep, copy, filled, line };
 }
