@@ -13,13 +13,13 @@ for name, path in {"jszip.js": "jszip/dist/jszip.min.js", "pptxgen.js": "pptxgen
 <html lang="en" dir="ltr">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src data:; connect-src data: blob:; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://lh3.googleusercontent.com; font-src data:; connect-src data: blob:; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark">
 <title>Manager 360</title>
-<link rel="stylesheet" href="app.css?v=9">
-<link rel="stylesheet" href="../css/app.css?v=9">
+<link rel="stylesheet" href="app.css?v=10">
+<link rel="stylesheet" href="../css/app.css?v=10">
 </head>
 <body>
 <div class="app" id="app">
@@ -36,10 +36,10 @@ for name, path in {"jszip.js": "jszip/dist/jszip.min.js", "pptxgen.js": "pptxgen
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite"></div>
 <div class="progress" id="progress" hidden><div class="spinner"></div><span>Working\u2026</span></div>
-<script src="jszip.js?v=9"></script>
-<script src="pptxgen.js?v=9"></script>
-<script src="docx.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="jszip.js?v=10"></script>
+<script src="pptxgen.js?v=10"></script>
+<script src="docx.js?v=10"></script>
+<script src="app.js?v=10"></script>
 </body>
 </html>
 """, encoding="utf-8")

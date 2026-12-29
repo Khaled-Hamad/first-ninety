@@ -14130,7 +14130,7 @@ async function initStorage() {
   IDB.del = k => FN.del(k);
   ['pointerdown', 'keydown'].forEach(e => addEventListener(e, () => FN.touch(), true));
   Store.backend = 'idb';
-  const t = setInterval(() => { if (window.M360) { clearInterval(t); FN.ready(fnApi); } }, 15);
+  const t = setInterval(() => { if (window.M360) { clearInterval(t); FN.ready(fnApi); fnName(); } }, 15);
 }
 /* the first start is an empty team, filled from the notebook, not the fictional one */
 const _sampleFn = makeSample;
@@ -14201,6 +14201,7 @@ const fnPath = r => (/^nb-/.test(r.view) ? [r.view].concat(fnParts(r)) : [r.view
 const fnTyping = () => { const a = document.activeElement; return (a && a.matches('input:not([type=checkbox]), textarea, select')) || UI.route.view === 'nb-meeting' || !!document.querySelector('.modal-wrap, .finder-wrap, .drawer-wrap, .menu'); };
 function fnShell() { if (!S) return; $('#sidebar').innerHTML = termify(sidebarHTML()); renderSaveStatus(); }
 let fnUndo = {}, fnUndoN = 0;
+const fnMeBar = h => { const i = h.indexOf('data-menu="me"'); return i < 0 ? h : h.slice(0, i) + fnPhoto(h.slice(i)); };
 const fnApi = {
   state: () => S, icons: ICONS,
   make: { uid, engineer: newEngineer, session: newSession },
@@ -14256,13 +14257,25 @@ sidebarHTML = function () {
 };
 ACTIONS['fn-fold'] = () => { PREFS.navFirstFold = !PREFS.navFirstFold; savePrefs(); fnShell(); };
 const _suitebarFn = suitebarHTML;
+/* the profile is the Google account that signed in, except in the sample team */
+const fnMe = () => FN && S && !S.meta.sample ? FN.me : null;
+const fnPhoto = h => { const me = fnMe(); return me && me.photo ? h.replace(/(<span class="avatar)(" style="[^"]*">)([^<]*)(<\/span>)/, (x, a, b, c, d) => a + ' has-photo' + b + c + '<img src="' + esc(me.photo) + '" alt="" referrerpolicy="no-referrer">' + d) : h; };
+/* a blank name is filled from Google once; a name typed in Settings is never replaced */
+function fnName() {
+  const me = fnMe(); if (!me || !me.name || S.settings.nameFilled) return;
+  if (!S.settings.managerName) { S.settings.managerName = me.name; S.settings.nameFilled = true; touch(); fnApi.refresh(); }
+}
 suitebarHTML = function () {
-  return _suitebarFn().replace('data-act="save-now" role="status"', 'data-act="nav" data-view="nb-sync" role="status"').replace('<button type="button" class="sb-btn sb-me"', '<button type="button" class="sb-btn sb-lock" data-act="fn-lock" aria-label="Lock" title="Lock — your passphrase opens it again">' + icon('lock') + '</button><button type="button" class="sb-btn sb-me"');
+  return fnMeBar(_suitebarFn()).replace('data-act="save-now" role="status"', 'data-act="nav" data-view="nb-sync" role="status"').replace('<button type="button" class="sb-btn sb-me"', '<button type="button" class="sb-btn sb-lock" data-act="fn-lock" aria-label="Lock" title="Lock — your passphrase opens it again">' + icon('lock') + '</button><button type="button" class="sb-btn sb-me"');
 };
 const _menuFn = menuItems;
 menuItems = function (kind, d) {
   const list = _menuFn(kind, d), as = n => ({ l: n.l, i: n.i, a: 'data-act="nav" data-view="' + n.v + '"' });
   if (kind === 'launcher') return list.concat(FN_NAV.map(as), [as(FN_SYNC), as(FN_ACCOUNT)]);
+  if (kind === 'me') {
+    const me = fnMe();
+    if (me) list[0] = { html: fnPhoto(list[0].html).replace('</div></div></div>', '</div>' + (me.email ? '<div class="me-sub me-mail">' + esc(me.email) + '</div>' : '') + '</div></div>') };
+  }
   if (kind === 'me') return list.concat([{ sep: true }, as(FN_SYNC), as(FN_ACCOUNT), { l: 'Lock', i: 'lock', a: 'data-act="fn-lock"' }]);
   return list;
 };

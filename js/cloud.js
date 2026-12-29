@@ -1,7 +1,7 @@
 // Keeps an encrypted copy in the owner's own Firestore database. Only sealed text from vault.js passes through here.
-import { connect } from "../vendor/firebase-auth.js?v=9";
-import { FIREBASE } from "./config.js?v=9";
-import { vault } from "./vault.js?v=9";
+import { connect } from "../vendor/firebase-auth.js?v=10";
+import { FIREBASE } from "./config.js?v=10";
+import { vault } from "./vault.js?v=10";
 
 const DOCS = `projects/${FIREBASE.projectId}/databases/(default)/documents`, API = "https://firestore.googleapis.com/v1/";
 const LINK = "first-ninety.sync", PART = 700000;
@@ -85,6 +85,8 @@ const TEXT = { offline: "Offline. Saved on this device.", denied: "Sign in again
 export const cloud = {
   async user() { user = await auth.ready(); if (user) load(); return user; },
   email: () => user?.email || "",
+  // The signed-in person, shown as the profile. The photo has to come from Google's own picture address.
+  me: () => ({ email: user?.email || "", name: user?.displayName || "", photo: /^https:\/\/lh3\.googleusercontent\.com\//.test(user?.photoURL || "") ? user.photoURL : "" }),
   // Whether this sign-in included an authenticator code. The database rules check the same thing.
   async coded() { try { return !!JSON.parse(atob((await auth.token()).split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).firebase?.sign_in_second_factor; } catch { return false; } },
   hook(h) { hooks = h; },

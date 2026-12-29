@@ -8,7 +8,7 @@ A private workbench for a manager: team records, 1:1s, reviews, skills, leave an
 
 The code is public. The notebook is not.
 
-- **Sign-in:** Google sign-in through Firebase. The database rules only allow the owner's verified account (`firestore.rules` shows their shape).
+- **Sign-in:** Google sign-in through Firebase. The database rules only allow the owner's verified account (`firestore.rules` shows their shape). New accounts are switched off. The app shows the account's name and photo as the profile; the photo loads from Google.
 - **Encryption:** everything is encrypted in the browser with AES-256-GCM before it is stored or synced. The key comes from a passphrase (PBKDF2, SHA-256, 600,000 rounds) that is never stored or sent. The database only holds encrypted text.
 - **Isolation:** Google's sign-in script runs only on `signin.html`, which never holds any notes. The app itself loads no third-party scripts, and its security policy only lets it contact Firebase.
 - **Team records** save through the same encryption and only open inside the unlocked app.
@@ -82,7 +82,7 @@ Answers are stored with their question, so changing the lists doesn't mix up old
 After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 7 to 8):
 
 ```sh
-sed -i 's/?v=9/?v=10/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v9/first-ninety-v10/' sw.js
+sed -i 's/?v=10/?v=11/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v10/first-ninety-v11/' sw.js
 ```
 
 Manager 360 is built from `workbench-src/`: run `npm install` there, then `python3 build.py`. `vendor/` holds Firebase's authentication library, bundled with esbuild.
