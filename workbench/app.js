@@ -14134,11 +14134,11 @@ async function initStorage() {
   IDB.del = k => FN.del(k);
   ['pointerdown', 'keydown'].forEach(e => addEventListener(e, () => FN.touch(), true));
   Store.backend = 'idb';
-  const t = setInterval(() => { if (window.M360) { clearInterval(t); FN.ready(fnApi); fnName(); } }, 15);
+  const t = setInterval(() => { if (window.M360) { clearInterval(t); FN.ready(fnApi); fnName(); fnOffer(); } }, 15);
 }
 /* the first start is an empty team, filled from the notebook, not the fictional one */
 const _sampleFn = makeSample;
-makeSample = function () { return S ? _sampleFn.apply(this, arguments) : blankState(); };
+makeSample = function () { return S ? fnMine(_sampleFn.apply(this, arguments)) : blankState(); };
 
 /* ------------------------------ screens ------------------------------ */
 const FN_NAV = [
@@ -14218,9 +14218,9 @@ const fnApi = {
   render: () => render(),
   open(path) { const r = fnRoute(path); if (fnPath(r) !== fnPath(UI.route) || r.sel) go(r.view, r); else render(); },
   /* another device saved newer records */
-  async reload() { const d = await loadStoredState(); if (d) S = migrate(d); fnApi.refresh(); },
+  async reload() { const d = await loadStoredState(); if (d) S = migrate(d); fnName(); fnApi.refresh(); },
   /* combined records, or an earlier version */
-  async put(v) { S = migrate(structuredClone(v)); await _saveFn(); fnApi.refresh(); },
+  async put(v) { S = migrate(structuredClone(v)); fnName(); await _saveFn(); fnApi.refresh(); },
   has: id => !S.meta.sample && !!engById(id),
   sample: () => !!S.meta.sample,
   status: () => renderSaveStatus(),
@@ -14264,14 +14264,33 @@ sidebarHTML = function () {
 };
 ACTIONS['fn-fold'] = () => { PREFS.navFirstFold = !PREFS.navFirstFold; savePrefs(); fnShell(); };
 const _suitebarFn = suitebarHTML;
-/* the profile is the Google account that signed in, except in the sample team */
-const fnMe = () => FN && S && !S.meta.sample ? FN.me : null;
+/* the profile is always the Google account that signed in, even while the sample team is loaded */
+const fnMe = () => FN && S ? FN.me : null;
+/* the sample team is fictional, but its manager is you */
+const FN_SAM = 'Sample Manager';
+function fnMine(st) {
+  const n = FN && FN.me && FN.me.name; if (!n || !st) return st;
+  const s = JSON.stringify(st); return s.includes(FN_SAM) ? JSON.parse(s.split(FN_SAM).join(JSON.stringify(n).slice(1, -1))) : st;
+}
 const fnPhoto = h => { const me = fnMe(); return me && me.photo ? h.replace(/(<span class="avatar)(" style="[^"]*">)([^<]*)(<\/span>)/, (x, a, b, c, d) => a + ' has-photo' + b + c + '<img src="' + esc(me.photo) + '" alt="" referrerpolicy="no-referrer">' + d) : h; };
 /* a blank name is filled from Google once; a name typed in Settings is never replaced */
 function fnName() {
-  const me = fnMe(); if (!me || !me.name || S.settings.nameFilled) return;
-  if (!S.settings.managerName) { S.settings.managerName = me.name; S.settings.nameFilled = true; touch(); fnApi.refresh(); }
+  const me = fnMe(); if (!me || !me.name) return;
+  let hit = false;
+  if (S.settings.managerName === FN_SAM) { S = fnMine(S); hit = true; }
+  if (!S.settings.managerName && !S.settings.nameFilled) { S.settings.managerName = me.name; S.settings.nameFilled = true; hit = true; }
+  if (me.role && !S.meta.sample && S.settings.managerTitle === 'People Manager') { S.settings.managerTitle = me.role; hit = true; }
+  if (hit) { touch(); fnApi.refresh(); }
 }
+/* while the sample team is loaded, opening the app offers your own until you choose to keep it */
+async function fnOffer() {
+  if (!S || !S.meta.sample || S.meta.sampleKept) return;
+  const own = FN.count(), pick = await choose('Open your own team?', '<p>Your account still has the fictional sample team in it. ' + (own ? 'Your ' + (own === 1 ? 'person' : own + ' people') + ' from the first 90 days will take its place.' : 'Your own team starts empty, ready for you to add people.') + '</p><p>Your 1:1s, promises and plan stay as they are. A copy of the sample team is kept in Sync &amp; versions, with anything you typed into it.</p>',
+    [{ id: 'own', label: 'Open my team', primary: true }, { id: 'keep', label: 'Keep the sample for now' }]);
+  if (pick === 'own') return fnOwn();
+  if (pick === 'keep') { S.meta.sampleKept = true; touch(); }
+}
+async function fnOwn() { if (!await FN.keep('sample')) { toast('Nothing was changed, because a copy could not be saved. Try again.', 'bad'); return; } S = blankState(); FN.blend(); fnName(); touch(); go('today'); toast('This is your own team now.'); }
 suitebarHTML = function () {
   return fnMeBar(_suitebarFn()).replace('data-act="save-now" role="status"', 'data-act="nav" data-view="nb-sync" role="status"').replace('<button type="button" class="sb-btn sb-me"', '<button type="button" class="sb-btn sb-lock" data-act="fn-lock" aria-label="Lock" title="Lock — your passphrase opens it again">' + icon('lock') + '</button><button type="button" class="sb-btn sb-me"');
 };
@@ -14329,13 +14348,13 @@ bannerHTML = function () {
 };
 ACTIONS['start-own'] = async () => {
   if (!S.meta.sample) return setupWizard();
-  if (!await confirmDanger('Use your own people?', 'The fictional team is removed, with anything you typed into it. The people from your first 90 days take its place.', 'Use my people')) return;
-  S = blankState(); FN.blend(); touch(); go('today');
+  if (!await confirmDanger('Use your own people?', 'The people from your first 90 days take the place of the fictional team. A copy of it is kept in Sync & versions, with anything you typed into it.', 'Use my people')) return;
+  await fnOwn();
 };
 ACTIONS['load-sample'] = async (b, d) => {
   if (!S.meta.sample && S.engineers.length && !await confirmDanger('Replace your team records with the sample team?', 'Skills, scorecards, reviews, leave and exports are replaced for good. Your first 90 days keep their people, 1:1s and promises. Save a backup first.', 'Load sample')) return;
   if (!S.meta.sample && S.engineers.length) await FN.keep('sample');
-  S = _sampleFn(d && d.big ? { big: Number(d.big) } : null); touch(); go('today');
+  S = fnMine(_sampleFn(d && d.big ? { big: Number(d.big) } : null)); S.meta.sampleKept = true; touch(); go('today');
 };
 ACTIONS.backup = () => FN.backup();
 ACTIONS['eng-del'] = async (b, d) => {
