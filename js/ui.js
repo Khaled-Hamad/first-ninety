@@ -1,4 +1,4 @@
-import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=16";
+import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=17";
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {

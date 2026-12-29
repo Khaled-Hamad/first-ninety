@@ -1,15 +1,15 @@
-import { vault } from "./vault.js?v=16";
-import { quick } from "./quick.js?v=16";
-import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=16";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=16";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=16";
-import { cloud, status } from "./cloud.js?v=16";
-import { prepKit, emptyPrep } from "./prep.js?v=16";
-import { merge } from "./merge.js?v=16";
-import { merge3, graft, describe, show, same } from "./merge3.js?v=16";
-import { history as versions, cover } from "./history.js?v=16";
-import { backups } from "./backups.js?v=16";
-import { msKit } from "./ms.js?v=16";
+import { vault } from "./vault.js?v=17";
+import { quick } from "./quick.js?v=17";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=17";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=17";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=17";
+import { cloud, status } from "./cloud.js?v=17";
+import { prepKit, emptyPrep } from "./prep.js?v=17";
+import { merge } from "./merge.js?v=17";
+import { merge3, graft, describe, show, same } from "./merge3.js?v=17";
+import { history as versions, cover } from "./history.js?v=17";
+import { backups } from "./backups.js?v=17";
+import { msKit } from "./ms.js?v=17";
 
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
@@ -86,8 +86,8 @@ async function start(message) {
   plate(h("p", { class: "muted", role: "status" }, "Opening…"));
   let user = null;
   try { user = await cloud.user(); } catch { /* treated as signed out */ }
-  if (!user) return plate(h("h1", {}, "Sign in"),
-    h("p", {}, "Your team records, 1:1s and first 90 days. Private to its owner."),
+  if (!user) return plate(h("h1", {}, hello("Welcome")),
+    h("p", {}, "Your team records, 1:1s and first 90 days. Private to ", owner() ? h("bdi", {}, owner()) : "its owner", "."),
     vault.exists() && h("p", {}, "Your records are still on this device. Sign in to open them."),
     h("div", { class: "gate-foot" }, h("a", { class: "btn primary", href: "signin.html" }, "Sign in with Google")), about());
   if (cloud.place() === "cloud") { // the download waits for the passphrase, so a locked device holds nothing
@@ -399,7 +399,7 @@ function openTeam() {
     keep: why => versions.add(all(), why).catch(() => {}),
     rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=16", title: "Manager 360" }); document.body.append(frame);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=17", title: "Manager 360" }); document.body.append(frame);
   const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager 360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
 // Same theme and accent color for the sign-in, dialogs and lock screen.
