@@ -208,6 +208,8 @@ function finderItems() {
   add('Your files', { act: 'files-open' }, { i: 'save', hint: 'Panel' });
   add('Download a backup', { act: 'backup' }, { ft: 'json', hint: 'Action' });
   add(UI.privacy ? 'Turn screen-share safe off' : 'Turn screen-share safe on', { act: 'privacy' }, { i: UI.privacy ? 'eye' : 'eyeoff', hint: 'Action' });
+  THEMES.forEach(t => add('Theme: ' + t.l, { act: 'theme', v: t.id }, { i: t.i, hint: 'Appearance' }));
+  add(PREFS.collapsed ? 'Expand the menu' : 'Collapse the menu', { act: 'side-collapse' }, { i: 'sidebar', hint: 'Appearance' });
   return out;
 }
 function finderMatch(items, q) {

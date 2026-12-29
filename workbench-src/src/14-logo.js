@@ -12,6 +12,6 @@ suitebarHTML = function () {
 const _guide42 = VIEWS.guide;
 VIEWS.guide = function () {
   const out = _guide42();
-  out.html = '<section class="card logo-card"><img src="' + M360_LOGO_WIDE + '" alt="Manager 360" height="60"><p class="muted">Version ' + APP_VERSION + ' · part of First Ninety. Records are encrypted with your passphrase.</p></section>' + out.html;
+  out.html = '<section class="card logo-card"><img src="' + M360_LOGO_WIDE + '" alt="Manager 360" height="60"><p class="muted">Version ' + APP_VERSION + '. Records are encrypted with your passphrase.</p></section>' + out.html;
   return out;
 };

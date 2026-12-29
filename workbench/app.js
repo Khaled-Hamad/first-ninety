@@ -12729,6 +12729,8 @@ function finderItems() {
   add('Your files', { act: 'files-open' }, { i: 'save', hint: 'Panel' });
   add('Download a backup', { act: 'backup' }, { ft: 'json', hint: 'Action' });
   add(UI.privacy ? 'Turn screen-share safe off' : 'Turn screen-share safe on', { act: 'privacy' }, { i: UI.privacy ? 'eye' : 'eyeoff', hint: 'Action' });
+  THEMES.forEach(t => add('Theme: ' + t.l, { act: 'theme', v: t.id }, { i: t.i, hint: 'Appearance' }));
+  add(PREFS.collapsed ? 'Expand the menu' : 'Collapse the menu', { act: 'side-collapse' }, { i: 'sidebar', hint: 'Appearance' });
   return out;
 }
 function finderMatch(items, q) {
@@ -13467,7 +13469,7 @@ suitebarHTML = function () {
 const _guide42 = VIEWS.guide;
 VIEWS.guide = function () {
   const out = _guide42();
-  out.html = '<section class="card logo-card"><img src="' + M360_LOGO_WIDE + '" alt="Manager 360" height="60"><p class="muted">Version ' + APP_VERSION + ' · part of First Ninety. Records are encrypted with your passphrase.</p></section>' + out.html;
+  out.html = '<section class="card logo-card"><img src="' + M360_LOGO_WIDE + '" alt="Manager 360" height="60"><p class="muted">Version ' + APP_VERSION + '. Records are encrypted with your passphrase.</p></section>' + out.html;
   return out;
 };
 
@@ -14112,29 +14114,73 @@ function knSample(s) {
 }
 
 /* =====================================================================
-   First Ninety: these screens run inside the unlocked app. It draws the menu,
-   encrypts and stores the records, and keeps people, 1:1s and promises the
-   same on both sides (js/merge.js).
+   First 90 days: the notebook lives inside Manager 360 as ordinary screens.
+   The app around this window (js/app.js) holds the key, encrypts and stores
+   the records, and keeps people, 1:1s and promises the same on both sides
+   (js/merge.js). This file adds its screens to the menu, search and tabs.
    ===================================================================== */
 let FN = null; /* the app around this window */
 async function initStorage() {
   await null; /* the rest of this file runs first */
   try { FN = window.parent !== window && window.parent.firstNinetyBridge; } catch (e) { FN = null; }
-  if (!FN) { location.replace('../#m360'); return new Promise(() => {}); }
+  if (!FN) { location.replace('../'); return new Promise(() => {}); }
   ENV.embedded = false;
   IDB.get = k => FN.get(k);
   IDB.set = (k, v) => k === 'dirHandle' ? Promise.resolve(true) : FN.set(k, v);
   IDB.del = k => FN.del(k);
   ['pointerdown', 'keydown'].forEach(e => addEventListener(e, () => FN.touch(), true));
   Store.backend = 'idb';
-  UI.route = fnRoute(FN.path());
-  const t = setInterval(() => { if (window.M360) { clearInterval(t); FN.ready(fnApi); } }, 20);
+  const t = setInterval(() => { if (window.M360) { clearInterval(t); FN.ready(fnApi); } }, 15);
 }
 /* the first start is an empty team, filled from the notebook, not the fictional one */
 const _sampleFn = makeSample;
 makeSample = function () { return S ? _sampleFn.apply(this, arguments) : blankState(); };
 
-const fnPath = r => [r.view, r.id || (r.tab ? '-' : ''), r.tab || ''].join('/').replace(/\/+$/, '');
+/* ------------------------------ screens ------------------------------ */
+const FN_NAV = [
+  { v: 'nb-plan', l: '90-day plan', i: 'target' },
+  { v: 'nb-people', l: 'People & 1:1s', i: 'chat' },
+  { v: 'nb-promises', l: 'Promises', i: 'check' },
+  { v: 'nb-prepare', l: 'Prepare', i: 'clipboard' },
+  { v: 'nb-agendas', l: 'Agendas', i: 'list' },
+  { v: 'nb-say', l: 'What to say', i: 'spark' }
+];
+const FN_ACCOUNT = { v: 'nb-account', l: 'Account & privacy', i: 'lock' };
+const fnParts = r => [r.id, r.tab, r.sel].filter(Boolean);
+function fnMount(sel, v) {
+  const box = $(sel); if (!box) return;
+  box.replaceChildren(...v.body);
+  if (v.actions && v.actions.length) {
+    const bar = $('#topbar'); let right = bar.querySelector('.tb-right');
+    if (!right) { right = document.createElement('div'); right.className = 'tb-right'; bar.appendChild(right); }
+    right.replaceChildren(...v.actions);
+  }
+  if (v.ready) v.ready();
+}
+['plan', 'people', 'person', 'promises', 'prepare', 'agendas', 'meeting', 'say', 'account'].forEach(k => {
+  VIEWS['nb-' + k] = () => {
+    const v = FN.screen(k, fnParts(UI.route));
+    if (!v) { UI.route = { view: 'today' }; return VIEWS.today(); }
+    return { title: v.title, sub: esc(v.sub || ''), html: '<div class="nb nb-' + k + '"></div>', after: () => fnMount('#view .nb', v) };
+  };
+});
+const _topbarFn = topbarHTML;
+topbarHTML = function (out) { const h = _topbarFn(out); return /^nb-/.test(UI.route.view) ? h.replace(/<div class="tb-right">[\s\S]*$/, '') : h; }; /* nothing to export there */
+/* the notebook page of a person is a tab in their record */
+ENG_TABS.splice(ENG_TABS.findIndex(t => t[0] === 'sessions') + 1, 0, ['first90', 'First 90 days']);
+ENG_TABS_MAIN.splice(ENG_TABS_MAIN.indexOf('sessions') + 1, 0, 'first90');
+ENG_TAB_VIEWS.first90 = () => '<div class="nb nb-person"></div>';
+const _engineerFn = VIEWS.engineer;
+VIEWS.engineer = function () {
+  const out = _engineerFn(), r = UI.route;
+  if (r.view !== 'engineer' || r.tab !== 'first90') return out;
+  const v = FN.screen('person', [FN.pid(r.id)]);
+  out.after = () => v ? fnMount('#view .nb', { body: v.body }) : null;
+  if (!v) out.html = out.html.replace('<div class="nb nb-person"></div>', '<section class="card"><p class="muted">Use your own people to plan their first 90 days here.</p></section>');
+  return out;
+};
+
+/* ------------------------------ addresses ------------------------------ */
 function fnRoute(path) {
   const p = String(path || '').split('/'), view = VIEWS[p[0]] ? p[0] : 'today', r = { view };
   if (p[1] && p[1] !== '-') r.id = p[1];
@@ -14142,93 +14188,143 @@ function fnRoute(path) {
   if (p[3]) r.sel = p[3];
   return r;
 }
+const fnPath = r => (/^nb-/.test(r.view) ? [r.view].concat(fnParts(r)) : [r.view, r.id || (r.tab ? '-' : ''), r.tab || '']).join('/').replace(/\/+$/, '');
+
+const fnTyping = () => { const a = document.activeElement; return (a && a.matches('input:not([type=checkbox]), textarea, select')) || UI.route.view === 'nb-meeting' || !!document.querySelector('.modal-wrap, .finder-wrap, .drawer-wrap, .menu'); };
+function fnShell() { if (!S) return; $('#sidebar').innerHTML = termify(sidebarHTML()); renderSaveStatus(); }
+let fnUndo = {}, fnUndoN = 0;
 const fnApi = {
-  state: () => S,
+  state: () => S, icons: ICONS,
   make: { uid, engineer: newEngineer, session: newSession },
-  save: saveNowFn, pending: () => Store.pending || Store.saving,
-  changed(redraw) { touch(); if (redraw) render(); },
+  save: () => saveNow(), pending: () => Store.pending || Store.saving,
+  changed(redraw) { touch(); if (redraw) fnApi.refresh(); },
+  /* redraws, unless something is being typed or decided right now */
+  refresh() { if (fnTyping()) fnShell(); else render(); },
+  render: () => render(),
   open(path) { const r = fnRoute(path); if (fnPath(r) !== fnPath(UI.route) || r.sel) go(r.view, r); else render(); },
+  /* another device saved newer records */
+  async reload() { const d = await loadStoredState(); if (d) S = migrate(d); fnApi.refresh(); },
   has: id => !S.meta.sample && !!engById(id),
-  /* what waits for a decision, for First Ninety's Today screen */
-  needs() {
-    if (S.meta.sample) return [];
-    return needsNow42(activeEngineers()).filter(x => x.chip[0] && !/^(Overdue|Your action)$/.test(x.chip[1]) || /data-act="ld-build"/.test(x.btn)).slice(0, 4).map(x => {
-      const at = k => (new RegExp('data-' + k + '="([^"]*)"').exec(x.btn) || [])[1] || '', act = at('act');
-      return { title: tx(x.t), sub: tx(x.sub), path: act === 'eng' ? 'engineer/' + at('id') + '/' + at('tab') + '/' + at('sel') : act === 'wfm-open' ? 'schedule' : 'leader' };
-    });
-  }
+  sample: () => !!S.meta.sample,
+  status: () => renderSaveStatus(),
+  toast(msg, undo, kind) { const k = ++fnUndoN; if (undo) fnUndo[k] = undo; toast(msg, kind || 'ok', undo ? { duration: 7000, action: { label: 'Undo', act: 'fn-undo', data: { k } } } : {}); },
+  hush() { $$('#toast-root .toast').forEach(t => t.remove()); },
+  avatar(id, name, size) { const t = document.createElement('template'); t.innerHTML = '<span class="avatar ' + (size || '') + '" aria-hidden="true" style="background:' + avatarColor(id) + '">' + esc(initials(name)) + '</span>'; return t.content.firstChild; }
 };
 const _saveFn = saveNow;
-function saveNowFn() { return saveNow(); }
 saveNow = function () { if (S) FN.blend(); return _saveFn.apply(this, arguments); };
 
-/* ------------------------------ one menu: the app has it, this bar has the tabs ------------------------------ */
-const FN_TABS = [
-  [['today', 'Needs you now'], ['dashboard', 'Everyone'], ['know', 'Know your people'], ['wrapup', 'Weekly wrap-up']],
-  [['lifecycle', 'First-year plan'], ['skills', 'Skills'], ['upward', 'Upward 1:1s'], ['exec', 'Executive reviews'], ['self', 'My README and 360']],
-  [['exports', 'Export'], ['import', 'Import'], ['settings', 'Setup'], ['guide', 'How it works']]
-];
-sidebarHTML = () => '';
-drawMobNav = () => {};
-maybeTour42 = () => {};
-suitebarHTML = function () {
-  const v = UI.route.view, set = FN_TABS.find(g => g.some(t => t[0] === v)), n = UI.files.length;
-  const tab = (l, on, attrs) => '<button type="button" class="fn-tab"' + (on ? ' aria-current="page"' : '') + ' ' + attrs + '>' + esc(l) + '</button>';
-  const tabs = v === 'engineer' && !S.meta.sample ? tab('1:1s and notes', false, 'data-act="fn-person" data-id="' + esc(UI.route.id || '') + '"') + tab('Full record', true, 'data-act="eng" data-id="' + esc(UI.route.id || '') + '"')
-    : set ? set.map(t => tab(tx(t[1]), t[0] === v, 'data-act="nav" data-view="' + t[0] + '"')).join('') : '';
-  const tool = (act, ic, label, extra) => '<button type="button" class="fn-tool" data-act="' + act + '" title="' + label + '" aria-label="' + label + '"' + (extra || '') + '>' + icon(ic);
-  return '<nav class="fn-tabs" aria-label="Screens in this section">' + tabs + '</nav><div class="fn-tools">' +
-    tool('finder', 'search', 'Search people, screens and actions') + '</button>' +
-    tool('ql-open', 'note', 'Quick log') + '<span>Quick log</span></button>' +
-    tool('privacy', UI.privacy ? 'eyeoff' : 'eye', 'Hide private notes while you share your screen', ' aria-pressed="' + !!UI.privacy + '"') + '</button>' +
-    tool('files-open', 'file', 'Files you exported in this session') + '<b id="files-count"' + (n ? '' : ' hidden') + '>' + n + '</b></button></div>';
+/* links and theme reach the app around this window */
+document.addEventListener('click', ev => {
+  const a = ev.target.closest && ev.target.closest('a[href^="#"]');
+  if (a && a.closest('.nb, .topbar')) { ev.preventDefault(); FN.go(a.getAttribute('href').slice(1)); }
+});
+const _appearanceFn = applyAppearance;
+applyAppearance = function () { _appearanceFn(); if (FN) FN.look(PREFS.theme, (S && S.settings.accent) || 'blue'); };
+let fnY = 0;
+const _renderFn = render;
+render = function () {
+  const same = UI.lastRouteKey === routeKey(UI.route), y = window.scrollY;
+  _renderFn.apply(this, arguments);
+  if (!S) return;
+  document.body.classList.toggle('in-nb', /^nb-/.test(UI.route.view));
+  if (same) window.scrollTo(0, y); /* notebook screens fill in after the original restored the scroll */
+  FN.route(fnPath(UI.route), document.title);
 };
-ACTIONS['fn-person'] = (b, d) => FN.person(d.id);
-applyAppearance = function () { document.documentElement.setAttribute('data-theme', 'light'); document.documentElement.removeAttribute('data-accent'); };
+
+/* ------------------------------ menu, search, account ------------------------------ */
+const _sidebarFn = sidebarHTML;
+sidebarHTML = function () {
+  const v = UI.route.view, open = !PREFS.navFirstFold, owed = FN.owed();
+  const item = n => '<button type="button" class="nav-item' + (v === n.v ? ' on' : '') + '" data-act="nav" data-view="' + n.v + '"' + (v === n.v ? ' aria-current="page"' : '') + ' title="' + esc(n.l) + '">' + icon(n.i) + '<span class="nl">' + esc(n.l) + '</span>' +
+    (n.v === 'nb-promises' && owed.open ? '<span class="nbadge ' + (owed.late ? 'warn' : 'soft') + '" title="' + (owed.late ? owed.late + ' overdue' : owed.open + ' still to keep') + '">' + (owed.late || owed.open) + '</span>' : '') + '</button>';
+  const here = FN_NAV.find(n => n.v === v);
+  const block = '<div class="nav-group nav-fold nav-fhead"><button type="button" class="nav-fold-hit" data-act="fn-fold" aria-expanded="' + open + '" aria-label="First 90 days" title="' + (open ? 'Fold away' : 'Show') + ' the first 90 days"></button>' +
+    '<span class="nl neh-l" aria-hidden="true">First 90 days</span><i class="neh-gap" aria-hidden="true"></i>' + icon(open ? 'down' : 'chevron') + '</div>' + (open ? FN_NAV.map(item).join('') : here ? item(here) : '');
+  const h = _sidebarFn(), at = h.indexOf('<div class="nav-group nav-fold nav-fhead nav-eng-head');
+  return at < 0 ? h : h.slice(0, at) + block + h.slice(at);
+};
+ACTIONS['fn-fold'] = () => { PREFS.navFirstFold = !PREFS.navFirstFold; savePrefs(); fnShell(); };
+const _suitebarFn = suitebarHTML;
+suitebarHTML = function () {
+  return _suitebarFn().replace('<button type="button" class="sb-btn sb-me"', '<button type="button" class="sb-btn sb-lock" data-act="fn-lock" aria-label="Lock" title="Lock — your passphrase opens it again">' + icon('lock') + '</button><button type="button" class="sb-btn sb-me"');
+};
+const _menuFn = menuItems;
+menuItems = function (kind, d) {
+  const list = _menuFn(kind, d), as = n => ({ l: n.l, i: n.i, a: 'data-act="nav" data-view="' + n.v + '"' });
+  if (kind === 'launcher') return list.concat(FN_NAV.map(as), [as(FN_ACCOUNT)]);
+  if (kind === 'me') return list.concat([{ sep: true }, as(FN_ACCOUNT), { l: 'Lock', i: 'lock', a: 'data-act="fn-lock"' }]);
+  return list;
+};
+const _finderFn = finderItems;
+finderItems = function () {
+  return _finderFn().concat(FN_NAV.concat([FN_ACCOUNT]).map(n => ({ l: n.l, d: { act: 'nav', view: n.v }, i: n.i, hint: 'Screen', base: true })), [{ l: 'Lock', d: { act: 'fn-lock' }, i: 'lock', hint: 'Action' }]);
+};
+ACTIONS['fn-lock'] = () => FN.lock();
+ACTIONS['fn-next'] = () => FN.openNext();
+ACTIONS['fn-undo'] = (b, d) => { const f = fnUndo[d.k]; delete fnUndo[d.k]; if (f) f(); };
+ACTIONS['save-now'] = async () => { await saveNow(); FN.sync(); toast('Saved.'); };
+const _statusFn = renderSaveStatus;
+renderSaveStatus = function () {
+  _statusFn(); const el = $('#save-status'), s = FN && FN.status(); if (!el || !s || !s.text || Store.error || Store.saving || Store.pending) return;
+  el.className = 'save-status ' + ({ ok: 'good', bad: 'bad' }[s.kind] || 'watch'); el.textContent = s.text;
+  el.title = 'Encrypted, then saved on this device and in your account. Click to save now (Ctrl+S).';
+};
+const _settingsFn = VIEWS.settings;
+VIEWS.settings = function () {
+  const out = _settingsFn();
+  out.html = '<div class="banner soft">' + icon('lock') + '<div>Passphrase, auto-lock, backup and your first day in the job are in <b>Account & privacy</b>.</div><button type="button" class="btn small" data-act="nav" data-view="nb-account">Open</button></div>' + out.html;
+  return out;
+};
+
+/* ------------------------------ Today: the next meeting of the 90-day plan ------------------------------ */
+const _todayFn = VIEWS.today;
+VIEWS.today = function () {
+  const out = _todayFn(), n = FN.next();
+  if (n && !S.meta.sample) {
+    const card = '<section class="card"><header class="sec-head"><h3>' + icon('target') + 'First 90 days</h3><button type="button" class="link-btn small" data-act="nav" data-view="nb-plan">' + esc(n.day) + '</button></header>' +
+      '<ul class="wk-list"><li class="wk-row"><span class="wk-who"><span class="wk-txt"><span class="wk-name">' + esc(n.title) + '</span><span class="wk-sub">' + esc(n.sub) + '</span></span></span><button type="button" class="btn tiny" data-act="fn-next">' + (n.live ? 'Continue' : 'Open agenda') + '</button></li></ul></section>';
+    out.html = out.html.indexOf('<div class="today-side">') >= 0 ? out.html.replace('<div class="today-side">', () => '<div class="today-side">' + card) : out.html + card;
+  }
+  return out;
+};
+
+/* ------------------------------ actions that behave differently here ------------------------------ */
 const _bannerFn = bannerHTML;
 bannerHTML = function () {
   PREFS.hideSample = false; /* it is the way back to the real team */
-  return _bannerFn().replace('Start my team', 'Use my people').replace('a fictional team to explore.', 'a fictional team. Nothing here is linked to your own people.');
+  return _bannerFn().replace('Start my team', 'Use my people').replace(/<button[^>]*data-act="sample-hide".*?<\/button>/, '');
 };
-const _renderFn = render;
-render = function () {
-  _renderFn.apply(this, arguments);
-  if (S) FN.route(fnPath(UI.route));
-  const on = document.querySelector('.fn-tabs [aria-current]');
-  if (on && on.parentNode.scrollWidth > on.parentNode.clientWidth) on.parentNode.scrollLeft = on.offsetLeft - 40;
-};
-
-/* ------------------------------ the two actions that behave differently here ------------------------------ */
 ACTIONS['start-own'] = async () => {
   if (!S.meta.sample) return setupWizard();
-  if (!await confirmDanger('Use your own people?', 'The fictional team is removed, with anything you typed into it. The people from your notebook take its place.', 'Use my people')) return;
-  S = blankState(); FN.blend(); touch(); go('dashboard');
+  if (!await confirmDanger('Use your own people?', 'The fictional team is removed, with anything you typed into it. The people from your first 90 days take its place.', 'Use my people')) return;
+  S = blankState(); FN.blend(); touch(); go('today');
 };
 ACTIONS['load-sample'] = async (b, d) => {
-  if (!S.meta.sample && S.engineers.length && !await confirmDanger('Replace your team records with the sample team?', 'Skills, scorecards, reviews, leave and exports are replaced for good. Your notebook keeps its people, 1:1s and promises. Save a backup first.', 'Load sample')) return;
+  if (!S.meta.sample && S.engineers.length && !await confirmDanger('Replace your team records with the sample team?', 'Skills, scorecards, reviews, leave and exports are replaced for good. Your first 90 days keep their people, 1:1s and promises. Save a backup first.', 'Load sample')) return;
   S = _sampleFn(d && d.big ? { big: Number(d.big) } : null); touch(); go('today');
 };
 ACTIONS.backup = () => FN.backup();
 ACTIONS['eng-del'] = async (b, d) => {
   const e = engById(d.eid); if (!e) return;
-  if (!await confirmDanger('Delete ' + e.name + '?', 'This deletes the full record and also the 1:1 notes and promises in your notebook. To keep them, set the status to “Moved on” instead.')) return;
+  if (!await confirmDanger('Delete ' + e.name + '?', 'This deletes the full record and also their 1:1 notes and promises from your first 90 days. To keep them, set the status to “Moved on” instead.')) return;
   S.engineers = S.engineers.filter(x => x.id !== e.id);
   delete S.private[e.id];
   Object.values(S.manager.spof).forEach(p => { if (p.primary === e.id) p.primary = ''; if (p.backup === e.id) p.backup = ''; });
-  touch(); go('dashboard'); toast(e.name + ' deleted.');
+  touch(); go('today'); toast(e.name + ' deleted.');
 };
 /* answers from a finished 1:1 with your manager */
 const _upwardFn = VIEWS.upward;
 VIEWS.upward = function () {
-  const out = _upwardFn(), rec = S.manager.upward.slice().sort(byDateDesc()).find((r, i, l) => r.id === pickSel(l));
+  const out = _upwardFn(), items = S.manager.upward.slice().sort(byDateDesc()), rec = items.find(r => r.id === pickSel(items));
   const qa = ((rec && rec.qa) || []).filter(q => q.a);
-  if (qa.length) out.html += '<section class="card"><h3>What you wrote in the 1:1</h3><dl class="fn-qa">' + qa.map(q => '<dt>' + esc(q.q) + '</dt><dd dir="auto">' + esc(q.a) + '</dd>').join('') + '</dl></section>';
+  if (qa.length) out.html += '<section class="card"><header class="sec-head"><h3>' + icon('chat') + 'What you wrote in the 1:1</h3></header><dl class="nb-qa">' + qa.map(q => '<dt>' + esc(q.q) + '</dt><dd dir="auto">' + esc(q.a) + '</dd>').join('') + '</dl></section>';
   return out;
 };
-/* any 1:1 counts towards the rhythm, and the rhythm is the one chosen for that person in the notebook */
+/* any 1:1 counts towards the rhythm, and the rhythm is the one chosen for that person */
 const _cadenceFn = cadence;
 cadence = function (e) {
-  const out = _cadenceFn(e), plan = S.meta.sample ? null : FN.rhythm(e.id); if (!plan) return out;
+  const out = _cadenceFn(e), plan = S.meta.sample || !FN ? null : FN.rhythm(e.id); if (!plan) return out;
   const last = e.sessions.filter(s => s.type !== 'adhoc' && s.date).sort(byDateDesc())[0], days = last && daysSince(last.date), next = plan.next ? 'Next ' + fmtShort(plan.next) : 'Due this week';
   out.weekly = !last ? (lifeDay() <= 14 ? { state: 'due', label: plan.next ? 'First one ' + fmtShort(plan.next) : 'Not started', last: '' } : { state: 'over', label: 'Not started', last: '' })
     : last.date >= weekStartISO(todayISO(), S.settings.weekStart) ? { state: 'ok', label: 'Done this week', last: last.date }
@@ -14236,10 +14332,4 @@ cadence = function (e) {
     : days <= plan.every + 3 ? { state: 'due', label: next, last: last.date }
     : { state: 'over', label: days + ' days since last', last: last.date };
   return out;
-};
-/* the page title says the same as its tab */
-const _topbarFn = topbarHTML;
-topbarHTML = function (out) {
-  const t = FN_TABS.flat().find(x => x[0] === UI.route.view);
-  return _topbarFn(t ? Object.assign({}, out, { title: t[1] }) : out);
 };

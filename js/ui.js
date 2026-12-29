@@ -1,4 +1,4 @@
-import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=5";
+import { spring, drag, rubber, project, reduced, phone } from "./motion.js?v=6";
 export function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -12,10 +12,20 @@ export function h(tag, props, ...kids) {
   for (const c of kids.flat(Infinity)) if (c != null && c !== false) el.append(c);
   return el;
 }
-let timer;
+// Manager 360's own icon set. It arrives with the app; this one is needed before that.
+export const icons = { x: "M6 6l12 12M18 6L6 18" };
+const SVG = "http://www.w3.org/2000/svg";
+export function ic(name) {
+  const s = document.createElementNS(SVG, "svg"), p = document.createElementNS(SVG, "path");
+  s.setAttribute("class", "ic"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", icons[name] || ""); s.append(p); return s;
+}
+// While the app is open its own messages are used. Before that, a plain one.
+let team = null, timer;
+export const toaster = t => { team = t; };
 const toastEl = () => document.getElementById("toast");
-export function hideToast() { clearTimeout(timer); const t = toastEl(); t.classList.remove("on"); t.replaceChildren(); }
+export function hideToast() { team?.hush(); clearTimeout(timer); const t = toastEl(); t.classList.remove("on"); t.replaceChildren(); }
 export function toast(text, undo) {
+  if (team) return team.toast(text, undo, text.startsWith("Couldn't") ? "bad" : "ok");
   const t = toastEl();
   t.replaceChildren(h("span", {}, text), undo ? h("button", { onclick: () => { hideToast(); undo(); } }, "Undo") : "");
   t.classList.add("on");
@@ -24,7 +34,7 @@ export function toast(text, undo) {
 // On a phone this is a sheet that can be dragged away. On larger screens it is a centered dialog.
 export function dialog(title, body, actions) {
   const sheet = phone(), calm = reduced();
-  const titleId = "d" + uid(), scrim = h("div", { class: "scrim" }), handle = h("div", { class: "handle" }, h("h2", { id: titleId, tabindex: "-1", autofocus: sheet }, title));
+  const titleId = "d" + uid(), scrim = h("div", { class: "scrim" }), handle = h("div", { class: "modal-head handle" }, h("h2", { id: titleId, tabindex: "-1", autofocus: sheet }, title), h("button", { type: "button", class: "icon-btn", "aria-label": "Close", onclick: () => dismiss() }, ic("x")));
   const d = h("dialog", { "aria-labelledby": titleId, class: sheet ? "as-sheet" : "" });
   let p = 1, motion = null, size = 1, committed = false; // p: 0 is open, 1 is gone
   const put = v => {
@@ -40,11 +50,11 @@ export function dialog(title, body, actions) {
   };
   const dismiss = () => run(1);
   const commit = () => { committed = true; card.inert = true; run(1); };
-  const card = h("form", { class: "card", method: "dialog", onsubmit: e => { e.preventDefault(); if (!committed) actions.submit(commit); } },
-    handle, body,
-    h("div", { class: "row end" },
-      h("button", { type: "button", class: "btn quiet", onclick: dismiss }, "Cancel"),
-      h("button", { type: "submit", class: "btn" + (actions.danger ? " danger" : "") }, actions.label)));
+  const card = h("form", { class: "modal", method: "dialog", onsubmit: e => { e.preventDefault(); if (!committed) actions.submit(commit); } },
+    handle, h("div", { class: "modal-body" }, body),
+    h("div", { class: "modal-foot" },
+      h("button", { type: "submit", class: "btn " + (actions.danger ? "danger" : "primary") }, actions.label),
+      h("button", { type: "button", class: "btn", onclick: dismiss }, "Cancel")));
   d.append(scrim, card);
   scrim.addEventListener("click", dismiss);
   d.addEventListener("cancel", e => { e.preventDefault(); dismiss(); });
@@ -66,7 +76,7 @@ export function dialog(title, body, actions) {
   size = card.offsetHeight || 1; put(1); run(0);
   return d;
 }
-export const field = (label, input, hint) => h("label", { class: "field" }, h("span", {}, label), input, hint && h("small", {}, hint));
+export const field = (label, input, hint) => h("label", { class: "field" }, h("span", { class: "lbl" }, label), input, hint && h("small", { class: "help" }, hint));
 export const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 export const parse = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
 export const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); return iso(d); };

@@ -1,12 +1,11 @@
-import { vault } from "./vault.js?v=5";
-import { h, toast, hideToast, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=5";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=5";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=5";
-import { cloud, status } from "./cloud.js?v=5";
-import { prepKit, emptyPrep } from "./prep.js?v=5";
-import { merge } from "./merge.js?v=5";
+import { vault } from "./vault.js?v=6";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, iso, parse, addDays, between, today, nice, soft, uid } from "./ui.js?v=6";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=6";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, CHECKLIST, WORDING, LIBRARY, PREREAD } from "./plan.js?v=6";
+import { cloud, status } from "./cloud.js?v=6";
+import { prepKit, emptyPrep } from "./prep.js?v=6";
+import { merge } from "./merge.js?v=6";
 
-const root = document.getElementById("app");
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
 let idle = null;         // auto-lock
@@ -49,38 +48,33 @@ document.addEventListener("visibilitychange", () => { if (document.hidden && S &
 addEventListener("storage", e => {
   if (!S) return;
   if (e.key === vault.slot) { shut(); gate("Your notes changed in another tab. Unlock again to see the latest."); } // never overwrite the newer copy
-  else if (e.key === vault.mark && frame) { dropFrame(); openTeam(); }
+  else if (e.key === vault.mark && frame) { team ? team.reload() : (dropFrame(), openTeam()); }
 });
 
 /* ---------- signing in ---------- */
+const root = document.getElementById("app");
 function plate(...body) {
-  hideToast(); document.title = "First Ninety"; root.className = "gate";
-  root.replaceChildren(h("div", { class: "gate-art", "aria-hidden": "true" }, agendaBlocks(MEETINGS["team-1"], null, 4)), h("main", { class: "gate-form" }, h("div", { class: "stack" }, body)));
+  hideToast(); document.title = "Manager 360"; document.body.classList.remove("open");
+  root.replaceChildren(h("main", { class: "card gate" }, h("div", { class: "gate-brand" }, h("img", { src: "img/icon-192.png", alt: "", width: 40, height: 40 }), h("span", {}, "Manager 360")), body));
 }
 async function start() {
-  plate(h("p", { role: "status" }, "Opening your notebook…"));
+  plate(h("p", { class: "muted", role: "status" }, "Opening…"));
   let user = null;
   try { user = await cloud.user(); } catch { /* treated as signed out */ }
-  if (!user) return plate(h("h1", {}, "Run every meeting of your first 90 days as a manager"),
-    h("p", {}, "Timed agendas, the right questions, and a record of every promise. This notebook is private to its owner."),
-    vault.exists() && h("p", {}, "Your notes are still on this device. Sign in to open them."),
-    h("a", { class: "btn", href: "signin.html" }, "Sign in with Google"));
+  if (!user) return plate(h("h1", {}, "Sign in"),
+    h("p", {}, "Your team records, 1:1s and first 90 days. Private to its owner."),
+    vault.exists() && h("p", {}, "Your records are still on this device. Sign in to open them."),
+    h("div", { class: "gate-foot" }, h("a", { class: "btn primary", href: "signin.html" }, "Sign in with Google")));
   const found = await cloud.preflight();
-  if (found === "denied") return plate(h("h1", {}, "This account can't open the notebook"), h("p", {}, `You're signed in as ${cloud.email()}. Only the owner's Google account has access.`), h("button", { class: "btn", onclick: async () => { await cloud.signOut(); location.href = "signin.html"; } }, "Use another account"));
+  if (found === "denied") return plate(h("h1", {}, "This account can't open Manager 360"), h("p", {}, `You're signed in as ${cloud.email()}. Only the owner's Google account has access.`), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: async () => { await cloud.signOut(); location.href = "signin.html"; } }, "Use another account")));
   if (found === "signed-out") { await cloud.signOut(); return start(); }
-  if (!vault.exists() && found !== "empty") return plate(h("h1", {}, "Couldn't reach your notebook"), h("p", {}, "This device doesn't have a copy yet, so it needs a connection the first time."), h("button", { class: "btn", onclick: start }, "Try again"));
+  if (!vault.exists() && found !== "empty") return plate(h("h1", {}, "Couldn't reach your records"), h("p", {}, "This device doesn't have a copy yet, so it needs a connection the first time."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: start }, "Try again")));
   gate();
 }
 
 /* ---------- lock screen ---------- */
 function gate(message) {
-  hideToast(); // an undo button must not outlive the unlocked notebook
-  document.title = "First Ninety";
-  root.className = "gate";
-  const isNew = !vault.exists();
-  root.replaceChildren(
-    h("div", { class: "gate-art", "aria-hidden": "true" }, agendaBlocks(MEETINGS["person-1"], null, 4)),
-    h("main", { class: "gate-form" }, isNew ? setupForm() : unlockForm(message)));
+  plate(vault.exists() ? unlockForm(message) : setupForm()); // also clears toasts: an undo button must not outlive the unlocked app
   root.querySelector("input")?.focus();
 }
 const pass = (auto, extra) => h("input", { type: "password", required: true, autocomplete: auto, ...extra });
@@ -88,7 +82,7 @@ const pass = (auto, extra) => h("input", { type: "password", required: true, aut
 function setupForm() {
   const a = pass("new-password", { minlength: 10 }), b = pass("new-password"), err = h("p", { class: "error", role: "alert" });
   const start = h("input", { type: "date", required: true, value: today() });
-  const btn = h("button", { class: "btn" }, "Create my notebook");
+  const btn = h("button", { class: "btn primary" }, "Create");
   return h("form", { onsubmit: async e => {
     e.preventDefault(); err.textContent = "";
     if (a.value.length < 10) return void (err.textContent = "Use at least 10 characters. A few unrelated words work well.");
@@ -96,32 +90,32 @@ function setupForm() {
     btn.disabled = true; btn.textContent = "Encrypting…";
     S = { v: 1, start: start.value, weekend: "fri", autolock: 15, people: [], sessions: [], promises: [], checks: {}, dates: {}, prep: emptyPrep() };
     try { await vault.create(a.value, S); enter(); }
-    catch { S = null; btn.disabled = false; btn.textContent = "Create my notebook"; err.textContent = "This browser is blocking storage. Leave private browsing and try again."; }
+    catch { S = null; btn.disabled = false; btn.textContent = "Create"; err.textContent = "This browser is blocking storage. Leave private browsing and try again."; }
   } },
-    h("h1", {}, "Run every meeting of your first 90 days as a manager"),
-    h("p", {}, "Timed agendas, the right questions, and a record of every promise. Your notes are encrypted on this device with a passphrase only you know, before a copy is saved to your account."),
+    h("h1", {}, "Set up Manager 360"),
+    h("p", {}, "Everything is encrypted on this device with a passphrase only you know, before a copy is saved to your account."),
     field("Your first day in the job", start),
     field("Choose a passphrase", a, "At least 10 characters. It can't be recovered, so keep it somewhere safe."),
-    field("Repeat the passphrase", b), err, btn,
-    h("p", { class: "aside" }, `Signed in as ${cloud.email()}. `, h("button", { type: "button", class: "link", onclick: signOut }, "Sign out"), ". Already have a backup? ", h("button", { type: "button", class: "link", onclick: restoreDialog }, "Restore a backup")));
+    field("Repeat the passphrase", b), err, h("div", { class: "gate-foot" }, btn),
+    h("p", { class: "aside" }, `Signed in as ${cloud.email()}. `, h("button", { type: "button", class: "link-btn", onclick: signOut }, "Sign out"), ". Already have a backup? ", h("button", { type: "button", class: "link-btn", onclick: restoreDialog }, "Restore a backup")));
 }
 function unlockForm(message) {
-  const a = pass("current-password"), err = h("p", { class: "error", role: "alert" }), btn = h("button", { class: "btn" }, "Unlock");
+  const a = pass("current-password"), err = h("p", { class: "error", role: "alert" }), btn = h("button", { class: "btn primary" }, "Unlock");
   return h("form", { onsubmit: async e => {
     e.preventDefault(); btn.disabled = true; btn.textContent = "Unlocking…"; err.textContent = "";
     try { S = await vault.unlock(a.value); enter(); }
-    catch { btn.disabled = false; btn.textContent = "Unlock"; err.textContent = "That passphrase doesn't open this notebook."; a.select(); }
+    catch { btn.disabled = false; btn.textContent = "Unlock"; err.textContent = "That passphrase isn't right."; a.select(); }
   } },
-    h("h1", {}, "Your notebook is locked"), message && h("p", {}, message),
-    field("Passphrase", a), err, btn,
-    h("p", { class: "aside" }, "Forgot it? The notes can't be recovered, but you can ",
-      h("button", { type: "button", class: "link", onclick: restoreDialog }, "restore a backup"), " or ",
-      h("button", { type: "button", class: "link", onclick: eraseDialog }, "erase and start again"), "."),
-    h("p", { class: "aside" }, `Signed in as ${cloud.email()}. `, h("button", { type: "button", class: "link", onclick: signOut }, "Sign out")));
+    h("h1", {}, "Manager 360 is locked"), message && h("p", {}, message),
+    field("Passphrase", a), err, h("div", { class: "gate-foot" }, btn),
+    h("p", { class: "aside" }, "Forgot it? Your records can't be recovered, but you can ",
+      h("button", { type: "button", class: "link-btn", onclick: restoreDialog }, "restore a backup"), " or ",
+      h("button", { type: "button", class: "link-btn", onclick: eraseDialog }, "erase and start again"), "."),
+    h("p", { class: "aside" }, `Signed in as ${cloud.email()}. `, h("button", { type: "button", class: "link-btn", onclick: signOut }, "Sign out")));
 }
 function restoreDialog() {
   const file = h("input", { type: "file", accept: ".json,application/json", required: true }), p = pass("current-password"), err = h("p", { class: "error", role: "alert" });
-  dialog("Restore a backup", [h("p", {}, vault.exists() ? "This replaces the notebook on this device." : "Choose the backup file you saved from another device."),
+  dialog("Restore a backup", [h("p", {}, vault.exists() ? "This replaces the records on this device." : "Choose the backup file you saved from another device."),
     field("Backup file", file), field("Passphrase for that backup", p), err], {
     label: "Restore backup", submit: async close => {
       err.textContent = "";
@@ -135,8 +129,8 @@ function restoreDialog() {
 }
 function eraseDialog() {
   const t = h("input", { type: "text", required: true, autocomplete: "off" }), err = h("p", { class: "error", role: "alert" });
-  dialog("Erase this notebook", [h("p", {}, "This permanently deletes every note, person and promise, and all team records, on this device and in your account. Only a backup file can bring them back."), field("Type ERASE to confirm", t), err], {
-    label: "Erase notebook", danger: true, submit: async close => {
+  dialog("Erase everything", [h("p", {}, "This permanently deletes every note, person and promise, and all team records, on this device and in your account. Only a backup file can bring them back."), field("Type ERASE to confirm", t), err], {
+    label: "Erase everything", danger: true, submit: async close => {
       if (t.value.trim() !== "ERASE") return void (err.textContent = "Type ERASE in capital letters.");
       err.textContent = "";
       try { await cloud.wipe(); } catch { return void (err.textContent = "Your account couldn't be reached, so nothing was erased. Check your connection and try again."); }
@@ -214,17 +208,17 @@ const prep = prepKit({ S: () => S, save: l => save(l), refresh: () => refresh(),
 /* ---------- two devices ---------- */
 cloud.hook({
   isOpen: () => !!S,
-  onStatus: () => document.querySelectorAll(".sync").forEach(el => { el.textContent = status.text; el.dataset.kind = status.kind; }),
+  onStatus: () => team?.status(),
   async onRemote(name, text) {
     if (name === "notebook") {
       if (saveTimer) { await save(); throw Object.assign(new Error(), { kind: "changed" }); }
       let next;
       try { next = JSON.parse(await vault.read(text)); }
       catch { await vault.setRaw(name, text); shut(); gate("The passphrase was changed on another device. Unlock with the new one."); throw Object.assign(new Error(), { kind: "other-passphrase" }); }
-      await vault.setRaw(name, text); S = upgrade(next); refresh();
+      await vault.setRaw(name, text); S = upgrade(next); quiet();
     } else {
       if (team?.pending()) { await team.save(); throw Object.assign(new Error(), { kind: "changed" }); }
-      await vault.read(text); await vault.setRaw(name, text); dropFrame(); openTeam();
+      await vault.read(text); await vault.setRaw(name, text); if (team) await team.reload(); else { dropFrame(); openTeam(); }
     }
   },
   onIdle: () => { if (S && blend("cloud")?.book) { save(true); quiet(); } },
@@ -232,37 +226,62 @@ cloud.hook({
     const at = new Date(h0.at).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
     const sel = h("select", {}, h("option", { value: "theirs" }, `The copy saved on ${h0.device}, ${at}`), h("option", { value: "mine" }, "The copy on this device"));
     let picked = null;
-    dialog("Two versions of your notebook", [h("p", {}, "Your notes or team records changed on two devices before they could sync. Choose the version to keep. The other is saved to your downloads as an encrypted file."), field("Keep", sel)], { label: "Keep this version", submit: close => { picked = sel.value; close(); } }).addEventListener("close", () => done(picked));
+    dialog("Two versions of your records", [h("p", {}, "Your notes or team records changed on two devices before they could sync. Choose the version to keep. The other is saved to your downloads as an encrypted file."), field("Keep", sel)], { label: "Keep this version", submit: close => { picked = sel.value; close(); } }).addEventListener("close", () => done(picked));
   }),
   onLosing: (name, text) => saveFile(name === "notebook" ? text : JSON.stringify({ app: "first-ninety", kind: "backup", notebook: localStorage.getItem(vault.slot), workbench: text }), `first-ninety-backup-other-version-${today()}.json`)
 });
 addEventListener("online", () => S && cloud.sync());
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S) cloud.sync(); });
 
-/* ---------- team records ---------- */
-// They run in their own window inside the page, opened quietly after unlocking so both sides stay the same.
-let frame = null, team = null;
-function dropFrame() { team = null; frame?.remove(); frame = null; }
+/* ---------- the Manager 360 window ---------- */
+// It draws the whole app. The 90-day screens below are built here, next to the decrypted notes, and placed inside it.
+let frame = null, team = null, opening = false;
+const W = () => frame?.contentWindow || window;
+function dropFrame() { team = null; toaster(null); document.body.classList.remove("open"); frame?.remove(); frame = null; }
+// "#promises" is the screen "nb-promises", "#m360/reports" is the screen "reports".
+const OLD = { today: "nb-plan", settings: "nb-account", more: "today" }, SCREENS = ["plan", "people", "person", "promises", "prepare", "agendas", "meeting", "say", "account"];
+function pathOf(hash) {
+  const [v, ...rest] = hash.replace(/^#/, "").split("/"), eid = v === "person" && person(rest[0])?.eid;
+  if (eid && team?.has(eid)) return `engineer/${eid}/first90`;
+  return v === "m360" ? rest.join("/") || "today" : OLD[v] || (SCREENS.includes(v) ? ["nb-" + v, ...rest].join("/") : "today");
+}
+const hashOf = path => "#" + (path.startsWith("nb-") ? path.slice(3) : "m360/" + path);
 function openTeam() {
   if (frame || !S) return;
   const item = k => k === "state" ? "workbench" : k;
   window.firstNinetyBridge = {
-    get: k => vault.getItem(item(k)), del: k => vault.delItem(item(k)), touch, backup,
+    get: k => vault.getItem(item(k)), del: k => vault.delItem(item(k)), touch, backup, look, go, lock: () => lock(), sync: () => cloud.sync(), status: () => status,
     set: async (k, v) => { await vault.setItem(item(k), v); if (k === "state") cloud.changed("workbench"); return true; },
-    path: () => view()[0] === "m360" ? view().slice(1).join("/") : "",
-    ready(api) { team = api; if (blend("start")?.book) save(true); if (view()[0] === "m360") team.open(view().slice(1).join("/")); else quiet(); },
-    blend() { if (blend("team")?.book) { save(true); tally(); } },
-    // The window moved to another screen: keep the address and the menu in step.
-    route(path) {
-      if (view()[0] !== "m360" || !team) return;
-      const to = "#m360/" + path; if (location.hash === to) return;
-      history[location.hash === "#m360" ? "replaceState" : "pushState"](null, "", to); tally();
+    ready(api) {
+      team = api; Object.assign(icons, api.icons); toaster(api); if (blend("start")?.book) save(true);
+      route(); document.body.classList.add("open"); root.replaceChildren(); W().focus();
     },
-    rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; },
-    person(eid) { const p = S.people.find(q => q.eid === eid); go(p ? "person/" + p.id : "people"); }
+    blend() { if (blend("team")?.book) { save(true); if (!location.hash.startsWith("#m360")) setTimeout(quiet); } },
+    screen: (name, rest) => views[name]?.(...rest) || null,
+    pid: eid => S.people.find(p => p.eid === eid)?.id,
+    owed() { const l = S ? S.promises.filter(p => !p.done && p.by === "me") : []; return { open: l.length, late: l.filter(p => p.due && p.due < today()).length }; },
+    next() {
+      if (!S) return null; const n = upcoming()[0], d = dayOf(today());
+      return { title: n.track === "person" ? who(n) : n.track === "manager" ? "Your manager" : "The whole team", sub: `${n.live ? "In progress" : nice(n.date)} · ${n.tpl.name}, ${n.tpl.total} min`, live: n.live, day: d < 1 ? "Not started yet" : d <= 90 ? `Day ${d} of 90` : `Day ${d}` };
+    },
+    openNext: () => openMeeting(upcoming()[0]),
+    // The window moved to another screen: keep the address in step.
+    route(path, title) {
+      if (!team) return;
+      document.title = title; const to = hashOf(path); if (location.hash === to) return;
+      history[opening || !location.hash ? "replaceState" : "pushState"](null, "", to);
+    },
+    rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=5", title: "Team records" }); document.body.append(frame);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=6", title: "Manager 360" }); document.body.append(frame);
+  const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager 360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
+// Same theme and accent color for the sign-in, dialogs and lock screen.
+function look(theme, accent = "blue") {
+  const d = document.documentElement; theme === "light" || theme === "dark" ? d.setAttribute("data-theme", theme) : d.removeAttribute("data-theme");
+  accent && accent !== "blue" ? d.setAttribute("data-accent", accent) : d.removeAttribute("data-accent");
+}
+try { look(JSON.parse(localStorage.getItem("manager360.ui") || "{}").theme); } catch { /* default theme */ }
 // Copies whatever changed on one side to the other.
 function blend(from) {
   if (!S || !team || cloud.busy()) return null;
@@ -272,81 +291,42 @@ function blend(from) {
     return r;
   } catch (e) { console.error("Couldn't match the notebook and the team records", e); return null; }
 }
-// Redraws a screen that shows shared facts, unless something is being typed or decided on it.
-function quiet() {
-  tally();
-  if (["today", "people", "person", "promises"].includes(view()[0]) && !document.querySelector("dialog[open]") && !document.activeElement?.matches("input, textarea, select")) refresh();
-}
+const quiet = () => { if (!document.querySelector("dialog[open]")) team?.refresh(); };
+const refresh = () => team?.render();
 
-/* ---------- frame and routing ---------- */
-const NAV = [[["today", "Today"], ["people", "People"], ["prepare", "Prepare"], ["promises", "Promises"], ["agendas", "Agendas"], ["say", "What to say"]],
-  [["m360/today", "Team overview"], ["m360/schedule", "Schedule and leave"], ["m360/reports", "Reports"], ["m360/leader", "Leadership view"], ["m360/lifecycle", "Plan and reviews"], ["m360/exports", "Files and setup"]]];
-const MAIN = ["today", "people", "prepare", "promises"]; // the ones that fit along the bottom of a phone
-const ABOUT = { agendas: "Every meeting in the plan", say: "Wording for hard moments", "m360/today": "What needs you, everyone at a glance, weekly wrap-up", "m360/schedule": "Shifts, leave requests and cover", "m360/reports": "Business, people, growth and time off", "m360/leader": "Strategy, goals, results and asks for leadership", "m360/lifecycle": "First-year plan, skills, upward and executive reviews", "m360/exports": "Excel, Word and PowerPoint files, imports, framework", settings: "Account, privacy and backup" };
-const GROUP = { today: "today", dashboard: "today", know: "today", wrapup: "today", schedule: "schedule", first: "schedule", reports: "reports", leader: "leader", lifecycle: "lifecycle", skills: "lifecycle", upward: "lifecycle", exec: "lifecycle", self: "lifecycle", exports: "exports", import: "exports", settings: "exports", guide: "exports" };
-const view = () => (location.hash.slice(1) || "today").split("/");
+/* ---------- opening and moving around ---------- */
 function enter() {
-  root.className = "shell"; upgrade(S); touch();
+  upgrade(S); touch();
   navigator.storage?.persist?.().catch(() => {});
-  cloud.sync(); route(); openTeam();
+  cloud.sync(); openTeam();
 }
 function go(path) { if (location.hash === "#" + path) route(); else location.hash = path; }
 addEventListener("hashchange", () => { if (S) route(); });
+function route() { if (!team) return; opening = true; try { team.open(pathOf(location.hash)); } finally { opening = false; } }
 
-// Which menu item the current screen belongs to.
-function where() {
-  const [v, id] = view();
-  if (v === "m360") return id === "engineer" ? "people" : "m360/" + (GROUP[id || "today"] || "today");
-  return { person: "people", meeting: S.sessions.find(q => q.id === id)?.pid ? "people" : "today" }[v] || v;
-}
-function tally() {
-  if (!S) return;
-  const at = where(), owed = S.promises.filter(p => !p.done && p.by === "me").length, n = root.querySelector(".side .count");
-  root.querySelectorAll(".side a[data-k]").forEach(a => { const on = a.dataset.k === at || (a.dataset.k === "more" && !MAIN.includes(at)); on ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
-  if (n) { n.hidden = !owed; n.textContent = owed; n.setAttribute("aria-label", `, ${owed} open`); }
-}
-function route() {
-  clearInterval(tick);
-  const [v, id, ...rest] = view();
-  const views = { today: todayView, people: peopleView, person: personView, agendas: agendasView, meeting: meetingView, promises: promisesView, say: sayView, settings: settingsView, prepare: () => prep.view([id, ...rest]), more: moreView, m360: () => [h("h1", { class: "sr" }, "Team records"), !team && h("p", { class: "opening", role: "status" }, "Opening the team records…")] };
-  document.body.classList.toggle("in-m360", v === "m360");
-  const body = (views[v] || todayView)(id);
-  if (!body) return go("today");
-  const link = ([k, label]) => h("a", { href: "#" + k, "data-k": k, class: MAIN.includes(k) ? null : "wide" }, label, k === "promises" ? h("span", { class: "count" }) : null);
-  const main = h("main", { class: "view view-" + v, tabindex: "-1" }, body);
-  root.replaceChildren(
-    h("header", { class: "side" },
-      h("a", { class: "brand", href: "#today" }, "First Ninety"),
-      h("nav", { "aria-label": "Main" }, NAV.map(g => h("div", { class: "group" }, g.map(link))), h("a", { href: "#more", "data-k": "more", class: "narrow-only" }, "More")),
-      h("div", { class: "side-end" }, h("p", { class: "sync", role: "status", "data-kind": status.kind }, status.text), h("a", { href: "#settings", "data-k": "settings" }, "Settings"), h("button", { class: "lock", onclick: () => lock() }, "Lock"))),
-    main);
-  tally();
-  document.title = (main.querySelector("h1")?.textContent || "First Ninety") + " | First Ninety";
-  scrollTo(0, 0);
-  if (v === "m360") { openTeam(); team?.open([id, ...rest].filter(Boolean).join("/")); } else main.focus({ preventScroll: true });
-}
-const refresh = () => { const y = scrollY; route(); scrollTo(0, y); };
-
-function moreView() {
-  const list = l => h("ul", { class: "list more" }, l.map(([k, label]) => h("li", {}, h("a", { href: "#" + k }, h("strong", {}, label), h("span", {}, ABOUT[k])))));
-  return [h("h1", {}, "More"), list([...NAV[0].filter(([k]) => !MAIN.includes(k)), ["settings", "Settings"]]), h("h2", {}, "Team records"), list(NAV[1]), h("p", { class: "sync", "data-kind": status.kind }, status.text)];
-}
+/* ---------- building blocks, in Manager 360's own classes ---------- */
+const page = (title, sub, actions, ...body) => ({ title, sub, actions: [actions].flat().filter(Boolean), body: body.flat(Infinity).filter(Boolean) });
+const sec = (title, icon, meta, ...body) => h("section", { class: "card" }, h("header", { class: "sec-head" }, h("h3", {}, icon && ic(icon), title), meta && (typeof meta === "string" ? h("span", { class: "muted small" }, meta) : meta)), body);
+const none = text => h("p", { class: "empty-mini" }, text);
+const pill = (text, tone = "") => h("span", { class: "pill " + tone }, text);
+const face = (p, size) => team.avatar(p.eid || p.id, p.name, size);
+const btn = (label, onclick, kind = "", icon, extra) => h("button", { type: "button", class: "btn " + kind, onclick, ...extra }, icon && ic(icon), label);
 
 /* ---------- shared pieces ---------- */
 function agendaBlocks(tpl, onpick, px = 7) {
   return h(onpick ? "ol" : "div", { class: `agenda t-${tpl.track}` }, tpl.segs.map((x, i) => {
     const inner = [h("b", {}, x.t), h("span", {}, `${x.m} min`)];
     const css = { "--h": `${Math.max(x.m * px, 30)}px`, "--m": x.m };
-    return onpick ? h("li", { css }, h("button", { onclick: () => onpick(i) }, inner)) : h("div", { class: "seg", css }, inner);
+    return onpick ? h("li", { css }, h("button", { type: "button", onclick: () => onpick(i) }, inner)) : h("div", { class: "seg", css }, inner);
   }));
 }
+const TRACK_ICON = { manager: "up", person: "chat", team: "people" };
+const mark = n => { const p = n.track === "person" && person(n.pid); return p ? face(p, "sm") : h("span", { class: `track-ic t-${n.track}` }, ic(TRACK_ICON[n.track])); };
 function meetingRow(n) {
-  return h("li", { class: `meet t-${n.track}` },
-    h("div", { class: "meet-main" },
-      h("strong", { dir: "auto" }, who(n)),
-      h("span", {}, `${n.tpl.name}, ${n.tpl.total} min`)),
-    n.live ? h("span", { class: "when" }, "In progress") : h("button", { class: "when link", title: "Change the date", onclick: () => dateDialog(n) }, nice(n.date)),
-    h("button", { class: "btn small quiet", onclick: () => openMeeting(n) }, n.live ? "Continue" : "Open"));
+  return h("li", { class: "wk-row meet" }, mark(n),
+    h("div", { class: "wk-txt grow" }, h("span", { class: "wk-name", dir: "auto" }, who(n)), h("span", { class: "wk-sub" }, `${n.tpl.name}, ${n.tpl.total} min`)),
+    n.live ? pill("In progress", "info") : h("button", { type: "button", class: "link-btn when", title: "Change the date", onclick: () => dateDialog(n) }, nice(n.date)),
+    btn(n.live ? "Continue" : "Open", () => openMeeting(n), "small"));
 }
 function dateDialog(n) {
   const i = h("input", { type: "date", required: true, value: n.date, min: today() });
@@ -373,13 +353,13 @@ function dropPromise(p) {
   S.promises.splice(at, 1); save(); refresh();
   toast("Promise deleted", () => { S.promises.splice(at, 0, p); save(); refresh(); });
 }
-// Swipe right to keep, left to delete. The checkbox and × do the same without a gesture.
+// Swipe right to keep, left to delete. The checkbox and the bin do the same without a gesture.
 function promiseRow(p, showWho = true) {
   const late = !p.done && p.due && p.due < today();
   const face = h("div", { class: "face" },
     h("label", {}, h("input", { type: "checkbox", checked: p.done, onchange: e => keepPromise(p, e.target.checked) }), h("span", { dir: "auto" }, p.text)),
-    h("span", { class: late ? "late" : "meta" }, [showWho && p.who, p.due && (late ? `was due ${soft(p.due)}` : `due ${soft(p.due)}`)].filter(Boolean).join(", ")),
-    h("button", { class: "x", "aria-label": `Delete promise: ${p.text}`, onclick: () => dropPromise(p) }, "×"));
+    h("span", { class: late ? "late" : "meta" }, [showWho && p.who, p.due && (late ? `was due ${soft(p.due)}` : `due ${soft(p.due)}`)].filter(Boolean).join(" · ")),
+    h("button", { type: "button", class: "icon-btn del", "aria-label": `Delete promise: ${p.text}`, title: "Delete", onclick: () => dropPromise(p) }, ic("trash")));
   const li = h("li", { class: "promise" + (p.done ? " kept" : "") },
     h("div", { class: "under", "aria-hidden": "true" }, h("span", { class: "yes" }, p.done ? "Reopen" : "Kept"), h("span", { class: "no" }, "Delete")), face);
   let x = 0, base = 0, motion = null, armed = 0, leaving = false;
@@ -406,13 +386,13 @@ function promiseRow(p, showWho = true) {
 }
 const openTemplate = (track, pid, tpl) => openMeeting({ track, pid, tpl, date: today(), draft: drafts(track, pid).find(x => x.tpl === tpl.id) });
 function series(track, pid) {
-  return h("ul", { class: "list series t-" + track }, [...milestones(track), MEETINGS[track + "-w"]].map(t => {
+  return h("ul", { class: "wk-list series t-" + track }, [...milestones(track), MEETINGS[track + "-w"]].map(t => {
     const held = t.day && past(track, pid).findLast(x => x.tpl === t.id), open = drafts(track, pid).find(x => x.tpl === t.id), x = held || open;
-    const total = x ? asked(x) : t.segs.reduce((n, g) => n + g.p.length, 0), n = x ? answered(x) : 0;
-    return h("li", {}, h("i", { class: held ? "done" : "", "aria-hidden": "true" }),
-      h("div", {}, h("strong", {}, t.name), h("span", {}, `${held ? "Held " + soft(held.date) : t.day ? "About day " + t.day : "Between key meetings"}, ${t.total} min`)),
-      h("span", { class: "tally" }, n ? `${n} of ${total} answered` : `${total} questions`),
-      h("button", { class: "btn small quiet", "aria-label": `${held ? "Review" : open && begun(open) ? "Continue" : "Open"} ${t.name}`, onclick: () => held ? go("meeting/" + held.id) : openTemplate(track, pid, t) }, held ? "Review" : open && begun(open) ? "Continue" : "Open"));
+    const total = x ? asked(x) : t.segs.reduce((n, g) => n + g.p.length, 0), n = x ? answered(x) : 0, verb = held ? "Review" : open && begun(open) ? "Continue" : "Open";
+    return h("li", { class: "wk-row" }, h("span", { class: "dot " + (held ? "good" : open && begun(open) ? "watch" : "muted"), title: held ? "Held" : "" }),
+      h("div", { class: "wk-txt grow" }, h("span", { class: "wk-name" }, t.name), h("span", { class: "wk-sub" }, `${held ? "Held " + soft(held.date) : t.day ? "About day " + t.day : "Between key meetings"}, ${t.total} min`)),
+      h("span", { class: "tally muted small" }, n ? `${n} of ${total} answered` : `${total} questions`),
+      btn(verb, () => held ? go("meeting/" + held.id) : openTemplate(track, pid, t), "small", null, { "aria-label": `${verb} ${t.name}` }));
   }));
 }
 function promiseForm(whoName, sid, after) {
@@ -424,39 +404,33 @@ function promiseForm(whoName, sid, after) {
     e.preventDefault(); if (!text.value.trim()) return;
     S.promises.push({ id: uid(), text: text.value.trim(), by: by.value, who: whoName || name.value.trim(), due: due.value, done: false, sid: sid || null });
     save(); toast("Promise added"); after();
-  } }, text, by, name, due, h("button", { class: "btn small" }, "Add promise"));
+  } }, text, by, name, due, h("button", { class: "btn" }, ic("plus"), "Add promise"));
 }
 
-/* ---------- today ---------- */
-function todayView() {
+/* ---------- 90-day plan ---------- */
+function planView() {
   const list = upcoming(), n = list[0], d = dayOf(today());
   const target = n.track === "person" ? who(n) : n.track === "manager" ? "your manager" : "the whole team";
-  const when = d < 1 ? (d === 0 ? "You start tomorrow." : `You start in ${1 - d} days.`) : d <= 90 ? `Day ${d} of 90.` : `Day ${d}. The first 90 are behind you.`;
+  const when = d < 1 ? (d === 0 ? "You start tomorrow" : `You start in ${1 - d} days`) : d <= 90 ? `Day ${d} of 90` : `Day ${d}. The first 90 are behind you`;
   const owed = S.promises.filter(p => !p.done && p.by === "me").sort((a, b) => (a.due || "9") < (b.due || "9") ? -1 : 1);
-  const listKey = d < 1 ? "before" : "week1";
-  const needs = team?.needs() || [];
-  const items = CHECKLIST[listKey], open = items.filter((_, i) => !S.checks[listKey + i]);
-  return [
-    h("section", { class: `lead t-${n.track}` },
+  const key = d < 1 ? "before" : "week1", items = CHECKLIST[key], done = items.filter((_, i) => S.checks[key + i]).length;
+  return page("90-day plan", when, null,
+    h("section", { class: `card lead t-${n.track}` },
       h("div", { class: "lead-text" },
-        h("p", { class: "day" }, when),
-        h("h1", {}, n.live ? "Carry on with " : `${n.date === today() ? "Today" : nice(n.date)}, meet `, h("bdi", {}, target)),
-        h("p", { class: "goal" }, h("b", {}, n.tpl.name + ". "), n.tpl.goal),
-        h("div", { class: "row" }, h("button", { class: "btn", onclick: () => openMeeting(n) }, n.live ? "Continue meeting" : "Open the agenda"),
-          !n.live && h("button", { class: "btn quiet", onclick: () => dateDialog(n) }, "Change the date"))),
-      agendaBlocks(n.tpl, null, Math.min(7, 300 / n.tpl.total))),
+        h("header", { class: "sec-head" }, h("h3", {}, ic("cal"), "Next meeting"), pill(n.live ? "In progress" : nice(n.date), "info")),
+        h("h2", {}, n.live ? "Carry on with " : "Meet ", h("bdi", {}, target)),
+        h("p", {}, h("b", {}, n.tpl.name + ". "), n.tpl.goal),
+        h("div", { class: "btn-row" }, btn(n.live ? "Continue meeting" : "Open the agenda", () => openMeeting(n), "primary"), !n.live && btn("Change the date", () => dateDialog(n)))),
+      agendaBlocks(n.tpl, null, Math.min(5.5, 240 / n.tpl.total))),
     ninety(d),
-    h("div", { class: "cols" },
-      h("section", {}, h("h2", {}, "Coming up"),
-        h("ul", { class: "list" }, list.slice(1, 8).map(meetingRow)),
-        !here().length && h("div", { class: "empty" }, h("p", {}, "Add the people who report to you, and each one gets their own series of 1:1s."), h("button", { class: "btn small", onclick: () => personDialog() }, "Add a person")),
-        list.length > 8 && h("p", {}, h("a", { href: "#people" }, `See all ${here().length} people`))),
-      h("section", {}, h("h2", {}, "What you promised"),
-        owed.length ? h("ul", { class: "list" }, owed.slice(0, 6).map(p => promiseRow(p))) : h("p", { class: "empty" }, "No open promises. Add them during a meeting and they appear here until you keep them."),
-        needs.length > 0 && [h("h2", { class: "gap" }, "Also waiting for you"), h("ul", { class: "list needs" }, needs.map(q => h("li", {}, h("a", { href: "#m360/" + q.path }, h("strong", { dir: "auto" }, q.title), h("span", { dir: "auto" }, q.sub)))))],
-        (open.length > 0 && d <= 14) && [h("h2", { class: "gap" }, listKey === "before" ? "Before you start" : "Week 1 checklist"),
-          h("ul", { class: "list checks" }, items.map((t, i) => h("li", {}, h("label", {}, h("input", { type: "checkbox", checked: !!S.checks[listKey + i], onchange: e => { S.checks[listKey + i] = e.target.checked; save(); } }), h("span", {}, t)))))]))
-  ];
+    h("div", { class: "today-grid" },
+      h("div", { class: "today-main" }, sec("Coming up", "timer", null, h("ul", { class: "wk-list" }, list.slice(1, 9).map(meetingRow)),
+        !here().length && h("div", { class: "callout" }, ic("people"), h("div", {}, "Add the people who report to you, and each one gets their own series of 1:1s.", h("div", { class: "btn-row" }, btn("Add a person", () => personDialog(), "small", "plus")))),
+        list.length > 9 && h("p", { class: "more-btn" }, h("a", { class: "link-btn small", href: "#people" }, `See all ${here().length} people`)))),
+      h("div", { class: "today-side" },
+        sec("What you promised", "check", owed.length ? pill(`${owed.length} open`, "muted") : null, owed.length ? h("ul", { class: "nb-list" }, owed.slice(0, 6).map(p => promiseRow(p))) : none("No open promises. Add them during a meeting and they stay here until you keep them.")),
+        done < items.length && d <= 14 && sec(key === "before" ? "Before you start" : "Week 1 checklist", "list", `${done} of ${items.length} done`,
+          h("ul", { class: "nb-list checks" }, items.map((t, i) => h("li", {}, h("label", {}, h("input", { type: "checkbox", checked: !!S.checks[key + i], onchange: e => { S.checks[key + i] = e.target.checked; save(); } }), h("span", {}, t)))))))));
 }
 let phasePick = null;
 function ninety(d) {
@@ -466,11 +440,11 @@ function ninety(d) {
   const show = i => {
     phasePick = i; const p = PHASES[i];
     band.style.setProperty("--from", (p.from - 1) / 90); band.style.setProperty("--to", p.to / 90);
-    btns.forEach((b, j) => b.setAttribute("aria-pressed", String(i === j)));
-    box.replaceChildren(h("h3", {}, p.aim), h("dl", {}, ["manager", "person", "team"].map(t => h("div", { class: "t-" + t }, h("dt", {}, TRACKS[t].name), h("dd", {}, p[t])))));
+    btns.forEach((b, j) => { b.setAttribute("aria-pressed", String(i === j)); b.classList.toggle("on", i === j); });
+    box.replaceChildren(h("h4", {}, p.aim), h("dl", {}, ["manager", "person", "team"].map(t => h("div", { class: "t-" + t }, h("dt", {}, TRACKS[t].name), h("dd", {}, p[t])))));
   };
   const band = h("div", { class: "band", "aria-hidden": "true" });
-  const btns = PHASES.map((p, i) => h("button", { class: "phase", onclick: () => show(i) }, p.name));
+  const btns = PHASES.map((p, i) => h("button", { type: "button", class: "seg-btn", onclick: () => show(i) }, p.name));
   const lane = t => {
     const doneIds = t === "person"
       ? milestones(t).filter(m => here().length && here().every(p => past(t, p.id).some(x => x.tpl === m.id))).map(m => m.id)
@@ -478,10 +452,9 @@ function ninety(d) {
     return h("div", { class: "lane t-" + t }, h("span", { class: "lane-name" }, TRACKS[t].short), h("div", { class: "rail" },
       milestones(t).map(m => h("i", { class: doneIds.includes(m.id) ? "done" : "", css: { "--x": (m.day - 1) / 90 }, title: `${m.name}, about day ${m.day}` }))));
   };
-  const el = h("section", { class: "ninety", "aria-label": "Your 90 days" }, h("h2", {}, "Your 90 days, to scale"),
-    h("div", { class: "phases" }, btns), h("div", { class: "scale" }, band, ["manager", "person", "team"].map(lane),
+  const el = h("section", { class: "card ninety", "aria-label": "Your 90 days" }, h("header", { class: "sec-head" }, h("h3", {}, ic("lifecycle"), "Your 90 days, to scale"), h("div", { class: "seg-ctl" }, btns)), h("div", { class: "scale" }, band, ["manager", "person", "team"].map(lane),
       d >= 1 && d <= 90 && h("div", { class: "now", css: { "--x": (d - .5) / 90 }, "aria-hidden": "true" })),
-    h("p", { class: "key" }, "Each mark is a key meeting. Filled marks are done."), box);
+    h("p", { class: "help" }, "Each mark is a key meeting. Filled marks are done."), box);
   show(phasePick ?? auto);
   return el;
 }
@@ -492,7 +465,7 @@ function personDialog(p) {
   const email = h("input", { type: "email", value: p?.email || "", maxlength: 120, autocomplete: "off" }), tenure = h("input", { type: "text", value: p?.tenure || "", placeholder: "3 years", dir: "auto", maxlength: 80, autocomplete: "off" }), joiner = h("input", { type: "checkbox", checked: !!p?.joiner }), gone = h("input", { type: "checkbox", checked: !!p?.gone });
   const kind = h("select", {}, Object.entries(SITUATIONS).map(([k, v]) => h("option", { value: k, selected: (p?.kind || "none") === k }, v[0])));
   const every = h("select", {}, h("option", { value: 7, selected: p?.every !== 14 }, "Every week"), h("option", { value: 14, selected: p?.every === 14 }, "Every two weeks"));
-  dialog(p ? "Edit person" : "Add a person", [field("Name", name), field("Role", role), field("Email", email, "Only used to fill in messages and invites."), field("Time in the team", tenure), h("label", { class: "tickline" }, joiner, h("span", {}, "New joiner. Adds a first-month checklist and an onboarding buddy.")), field("How often you meet", every), field("What to keep in mind", kind, "Changes the advice you see. You can update it as you learn more."), p && h("label", { class: "tickline" }, gone, h("span", {}, "Has left the team. Keeps every record and stops planning 1:1s."))], {
+  dialog(p ? "Edit person" : "Add a person", [field("Name", name), field("Role", role), field("Email", email, "Only used to fill in messages and invites."), field("Time in the team", tenure), h("label", { class: "check" }, joiner, h("span", {}, "New joiner. Adds a first-month checklist and an onboarding buddy.")), field("How often you meet", every), field("What to keep in mind", kind, "Changes the advice you see. You can update it as you learn more."), p && h("label", { class: "check" }, gone, h("span", {}, "Has left the team. Keeps every record and stops planning 1:1s."))], {
     label: p ? "Save changes" : "Add person", submit: close => {
       if (!name.value.trim()) return;
       const v = { name: name.value.trim(), role: role.value.trim(), kind: kind.value, every: +every.value, email: email.value.trim(), tenure: tenure.value.trim(), joiner: joiner.checked, gone: gone.checked };
@@ -501,31 +474,35 @@ function personDialog(p) {
     } });
 }
 function peopleView() {
-  const left = S.people.filter(p => p.gone);
-  return [h("div", { class: "head" }, h("h1", {}, "People"), h("div", { class: "row" }, h("a", { class: "btn quiet", href: "#m360/import" }, "Import from Excel"), h("button", { class: "btn", onclick: () => personDialog() }, "Add a person"))),
-    here().length ? h("ul", { class: "people" }, here().map(p => {
+  const left = S.people.filter(p => p.gone), sample = team.sample();
+  return page("People & 1:1s", here().length ? `${here().length} ${here().length === 1 ? "person" : "people"}, each with their own series of 1:1s` : "Each person gets their own series of 1:1s", [h("a", { class: "btn", href: "#m360/import" }, ic("upload"), "Import"), btn("Add a person", () => personDialog(), "primary", "plus")],
+    sample && h("div", { class: "banner info" }, ic("spark"), h("div", {}, "The rest of Manager 360 still shows the fictional sample team. Choose ", h("b", {}, "Use my people"), " on Today to replace it with these.")),
+    h("section", { class: "card" }, here().length ? h("ul", { class: "wk-list people" }, here().map(p => {
       const n = next("person", p.id), done = past("person", p.id).length;
-      return h("li", {}, h("a", { href: "#person/" + p.id }, h("strong", { dir: "auto" }, p.name), h("span", { dir: "auto" }, p.role || "Role not added")),
-        h("div", { class: "beads", role: "img", "aria-label": `${done} meetings held` }, milestones("person").map(m => h("i", { class: past("person", p.id).some(x => x.tpl === m.id) ? "done" : "" }))),
-        h("span", { class: "nextup" }, n.live ? "Meeting in progress" : `${n.tpl.name}, ${nice(n.date)}`),
-        h("button", { class: "btn small quiet", onclick: () => openMeeting(n) }, n.live ? "Continue" : "Open 1:1"));
-    })) : h("div", { class: "empty big" }, h("p", {}, "Nobody here yet. Add each person who reports to you to plan their 1:1s, keep notes and track what you promised them.")),
-    left.length ? h("details", { class: "record" }, h("summary", {}, h("strong", {}, "Left the team"), h("span", {}, left.length)), h("ul", { class: "list more" }, left.map(p => h("li", {}, h("a", { href: "#person/" + p.id }, h("strong", { dir: "auto" }, p.name), h("span", { dir: "auto" }, p.role || "Role not added")))))) : null];
+      return h("li", { class: "wk-row" }, h("a", { class: "wk-who", href: "#person/" + p.id }, face(p), h("span", { class: "wk-txt" }, h("span", { class: "wk-name", dir: "auto" }, p.name), h("span", { class: "wk-sub", dir: "auto" }, p.role || "Role not added"))),
+        h("div", { class: "beads t-person", role: "img", "aria-label": `${done} ${done === 1 ? "meeting" : "meetings"} held` }, milestones("person").map(m => h("i", { class: past("person", p.id).some(x => x.tpl === m.id) ? "done" : "" }))),
+        h("span", { class: "nextup muted small" }, n.live ? "Meeting in progress" : `${n.tpl.name}, ${nice(n.date)}`),
+        btn(n.live ? "Continue" : "Open 1:1", () => openMeeting(n), "small"));
+    })) : h("div", { class: "empty-state" }, h("p", {}, "Nobody here yet. Add each person who reports to you to plan their 1:1s, keep notes and track what you promised them."))),
+    left.length ? h("details", { class: "card nb-more" }, h("summary", {}, h("strong", {}, "Left the team"), h("span", {}, left.length)), h("ul", { class: "wk-list" }, left.map(p => h("li", { class: "wk-row" }, h("a", { class: "wk-who", href: "#person/" + p.id }, face(p, "sm"), h("span", { class: "wk-txt" }, h("span", { class: "wk-name", dir: "auto" }, p.name), h("span", { class: "wk-sub", dir: "auto" }, p.role || "Role not added"))))))) : null);
 }
 const FORM = { weekly: "Weekly 1:1", monthly: "Monthly career 1:1", quarterly: "Quarterly review", discovery: "Discovery 1:1" };
+// Shown as a tab in the person's record, or on its own while the sample team is loaded.
 function personView(id) {
   const p = person(id); if (!p) return null;
-  const n = next("person", id), done = past("person", id).reverse(), prom = S.promises.filter(q => q.who === p.name);
-  return [h("div", { class: "head" }, h("div", {}, h("h1", { dir: "auto" }, p.name), (p.role || p.tenure) && h("p", { class: "sub", dir: "auto" }, [p.role, p.tenure].filter(Boolean).join(", "))),
-    h("div", { class: "row" }, h("button", { class: "btn quiet", onclick: () => personDialog(p) }, "Edit"), h("button", { class: "btn quiet", onclick: () => removePerson(p) }, "Remove"))),
-    (!team || team.has(p.eid)) && p.eid && h("nav", { class: "tabs", "aria-label": p.name }, h("a", { href: "#person/" + p.id, "aria-current": "page" }, "1:1s and notes"), h("a", { href: "#m360/engineer/" + p.eid }, "Full record")),
-    h("p", { class: "advice" }, h("b", {}, SITUATIONS[p.kind || "none"][0] + ". "), SITUATIONS[p.kind || "none"][1]),
-    !p.gone && [h("h2", {}, "Next 1:1"), h("ul", { class: "list" }, meetingRow(n)), h("div", { class: "row" }, h("button", { class: "btn small quiet", onclick: () => prep.invite(n, p.name, p.email) }, "Save a calendar invite"), h("a", { class: "btn small quiet", href: "#prepare/messages/d4/" + p.id }, "Write the invitation"))],
-    prep.personParts(p),
-    h("h2", {}, "All 1:1s"), series("person", id),
-    h("h2", {}, "Promises"), prom.length ? h("ul", { class: "list" }, prom.map(q => promiseRow(q, false))) : null, promiseForm(p.name, null, refresh),
-    h("h2", {}, "Past 1:1s"), done.length ? done.map(record) : h("p", { class: "empty" }, "Your answers from each 1:1 will appear here."),
-    p.log?.length && (!team || team.has(p.eid)) ? [h("h2", {}, "1:1s in the full record"), h("ul", { class: "list more" }, p.log.map(l => h("li", {}, h("a", { href: `#m360/engineer/${p.eid}/sessions/${l.id}` }, h("strong", {}, FORM[l.t] || "1:1"), h("span", {}, nice(l.d))))))] : null];
+  const n = next("person", id), done = past("person", id).reverse(), prom = S.promises.filter(q => q.who === p.name), kind = p.kind || "none";
+  return page(p.name, [p.role, p.tenure].filter(Boolean).join(", "), null,
+    h("div", { class: "banner soft" }, ic("info"), h("div", {}, h("b", {}, SITUATIONS[kind][0] + ". "), SITUATIONS[kind][1]), h("div", { class: "btn-row" }, btn("Edit", () => personDialog(p), "small"), btn("Remove", () => removePerson(p), "small ghost danger-text"))),
+    h("div", { class: "today-grid" },
+      h("div", { class: "today-main" },
+        !p.gone && sec("Next 1:1", "cal", null, h("ul", { class: "wk-list" }, meetingRow(n)), h("div", { class: "btn-row nb-top" }, btn("Save a calendar invite", () => prep.invite(n, p.name, p.email), "small"), h("a", { class: "btn small", href: "#prepare/messages/d4/" + p.id }, "Write the invitation"))),
+        sec("All 1:1s", "chat", `${done.length} held`, series("person", id)),
+        sec("Past 1:1s", "note", null, done.length ? done.map(record) : none("Your answers from each 1:1 will appear here."),
+          p.log?.length && team.has(p.eid) ? [h("h4", {}, "Held with the 1:1 forms"), h("ul", { class: "wk-list" }, p.log.map(l => h("li", { class: "wk-row" }, h("a", { class: "wk-who", href: `#m360/engineer/${p.eid}/sessions/${l.id}` }, h("span", { class: "wk-txt" }, h("span", { class: "wk-name" }, FORM[l.t] || "1:1"), h("span", { class: "wk-sub" }, nice(l.d)))))))] : null)),
+      h("div", { class: "today-side" },
+        sec("Topics for the next 1:1", "list", null, prep.topics(p.id)),
+        sec("Promises", "check", null, prom.length ? h("ul", { class: "nb-list" }, prom.map(q => promiseRow(q, false))) : null, promiseForm(p.name, null, refresh)),
+        prep.personParts(p))));
 }
 function removePerson(p) {
   dialog(`Remove ${p.name}?`, h("p", {}, "This deletes their 1:1 notes, promises and full record: skills, scorecards, reviews and leave. It can't be undone. To keep them, choose Edit and mark that they have left the team."), { label: "Remove person", danger: true, submit: close => {
@@ -536,21 +513,21 @@ function removePerson(p) {
 function record(x) {
   const t = MEETINGS[x.tpl], rows = t.segs.map((g, i) => {
     const qa = asks(x, i).filter(([k]) => x.answers?.[k]?.a.trim()), more = x.notes[i]?.trim();
-    return (qa.length || more) && [h("h3", {}, g.t), h("dl", {}, qa.map(([k]) => [h("dt", { dir: "auto" }, x.answers[k].q), h("dd", { dir: "auto" }, x.answers[k].a)]), more && [h("dt", {}, "Other notes"), h("dd", { dir: "auto" }, more)])];
+    return (qa.length || more) && [h("h4", {}, g.t), h("dl", { class: "nb-qa" }, qa.map(([k]) => [h("dt", { dir: "auto" }, x.answers[k].q), h("dd", { dir: "auto" }, x.answers[k].a)]), more && [h("dt", {}, "Other notes"), h("dd", { dir: "auto" }, more)])];
   }).filter(Boolean);
-  return h("details", { class: `record t-${x.track}` }, h("summary", {}, h("strong", {}, t.name), h("span", {}, nice(x.date))),
-    rows.length ? rows : h("p", {}, "No answers were written down."), h("a", { href: "#meeting/" + x.id }, "Open and edit"));
+  return h("details", { class: `nb-more t-${x.track}` }, h("summary", {}, h("strong", {}, t.name), h("span", {}, nice(x.date))),
+    rows.length ? rows : h("p", {}, "No answers were written down."), h("a", { class: "btn small", href: "#meeting/" + x.id }, "Open and edit"));
 }
 
 /* ---------- agendas ---------- */
 function agendasView() {
-  const block = t => h("section", { class: "t-" + t }, h("h2", {}, TRACKS[t].name), h("p", { class: "sub" }, TRACKS[t].purpose),
-    h("div", { class: "shelf" }, [...milestones(t), MEETINGS[t + "-w"]].map(m => h("details", { class: "plan t-" + t },
-      h("summary", {}, h("strong", {}, m.name), h("span", {}, m.day ? `About day ${m.day}` : "Between key meetings"), h("div", { class: "mini", "aria-label": `${m.total} minutes` }, m.segs.map(g => h("i", { css: { "--m": g.m } })), h("em", {}, `${m.total} min`))),
-      h("p", {}, m.goal), h("ol", {}, m.segs.map(g => h("li", {}, h("b", {}, g.t), h("span", {}, `${g.m} min`), h("ul", {}, g.p.map(q => h("li", {}, q)))))),
-      t === "person" ? h("p", {}, h("a", { href: "#people" }, "Choose a person to answer these questions")) : h("p", {}, h("button", { class: "btn small", onclick: () => openTemplate(t, null, m) }, "Open and answer"))))),
-    t !== "person" && past(t).length ? [h("h3", {}, "Your notes"), past(t).reverse().map(record)] : null);
-  return [h("h1", {}, "Agendas"), h("p", { class: "sub" }, "Every meeting in the plan. Bar widths show how the time is split."), ["manager", "person", "team"].map(block)];
+  const block = t => sec(TRACKS[t].name, TRACK_ICON[t], null, h("p", { class: "sec-help" }, TRACKS[t].purpose),
+    [...milestones(t), MEETINGS[t + "-w"]].map(m => h("details", { class: "nb-more plan t-" + t },
+      h("summary", {}, h("strong", {}, m.name), h("span", {}, m.day ? `About day ${m.day}` : "Between key meetings"), h("div", { class: "mini", role: "img", "aria-label": `${m.total} minutes` }, m.segs.map(g => h("i", { css: { "--m": g.m } })), h("em", {}, `${m.total} min`))),
+      h("p", {}, m.goal), h("ol", {}, m.segs.map(g => h("li", {}, h("div", {}, h("b", {}, g.t), h("span", { class: "timebox" }, ic("timer"), `${g.m} min`)), h("ul", { class: "tight" }, g.p.map(q => h("li", {}, q)))))),
+      t === "person" ? h("p", {}, h("a", { class: "btn small", href: "#people" }, "Choose a person")) : h("p", {}, btn("Open and answer", () => openTemplate(t, null, m), "small")))),
+    t !== "person" && past(t).length ? [h("h4", {}, "Your notes"), past(t).reverse().map(record)] : null);
+  return page("Agendas", "Every meeting in the plan. Bar widths show how the time is split.", null, ["manager", "person", "team"].map(block));
 }
 
 /* ---------- running a meeting ---------- */
@@ -559,19 +536,20 @@ function meetingView(id) {
   const x = S.sessions.find(q => q.id === id); if (!x) return null;
   const t = MEETINGS[x.tpl], p = x.pid && person(x.pid), starts = []; t.segs.reduce((a, g) => (starts.push(a), a + g.m), 0);
   const spent = () => x.spent + (x.startedAt ? (Date.now() - x.startedAt) / 1000 : 0);
-  const stage = h("div", { class: "stage" }), time = h("span", { class: "clock", role: "timer" }), hint = h("p", { class: "hint", role: "status" });
+  const stage = h("div", { class: "stage" }), time = h("span", { class: "clock", role: "timer" }), hint = h("p", { class: "banner warn", role: "status" });
   const line = h("div", { class: "nowline", "aria-hidden": "true" });
-  const toggle = h("button", { class: "btn", onclick: () => { if (x.startedAt) { x.spent = spent(); x.startedAt = null; } else x.startedAt = Date.now(); save(); touch(); paint(); } });
+  const toggle = h("button", { type: "button", class: "btn primary", onclick: () => { if (x.startedAt) { x.spent = spent(); x.startedAt = null; } else x.startedAt = Date.now(); save(); touch(); paint(); } });
   const strip = agendaBlocks(t, i => { if (listed()) {
-      x.seg = i; save(true); mark(); const c = stage.children[i];
-      scrollTo({ top: scrollY + c.getBoundingClientRect().top - (phone() ? 84 : 24), behavior: reduced() ? "auto" : "smooth" });
-      c.querySelector("h2").focus({ preventScroll: true }); return;
+      x.seg = i; save(true); current(); const c = stage.children[i];
+      W().scrollTo({ top: W().scrollY + c.getBoundingClientRect().top - (phone() ? 130 : 64), behavior: reduced() ? "auto" : "smooth" });
+      c.querySelector("h3").focus({ preventScroll: true }); return;
     }
     if (i === x.seg) return; slide.settle(); x.seg = i; save(true); draw(); }, Math.max(5, Math.min(12, 460 / t.total)));
   strip.append(line);
   const lis = [...strip.querySelectorAll("li")];
 
   function paint() {
+    if (!stage.isConnected) return;
     const sec = spent(), min = sec / 60;
     time.textContent = `${clock(sec)} of ${t.total}:00`;
     toggle.textContent = x.startedAt ? "Pause" : x.spent ? "Resume" : "Start the clock";
@@ -581,10 +559,10 @@ function meetingView(id) {
     line.style.setProperty("--xpx", `${li.offsetLeft + li.offsetWidth * f}px`);
     line.hidden = !sec;
     const msg = !sec ? "" : min >= t.total ? "Time is up. Agree the next steps and close." : k > x.seg ? `The plan says it's time for “${t.segs[k].t}”.` : "";
-    if (hint.textContent !== msg) hint.textContent = msg;
+    if (hint.textContent !== msg) hint.textContent = msg; hint.hidden = !msg;
   }
   const filled = i => !!x.notes[i]?.trim() || asks(x, i).some(([k]) => x.answers[k]?.a.trim());
-  const tally = h("p", { class: "sub tally", role: "status" });
+  const tally = h("span", { class: "muted small tally", role: "status" });
   const count = () => { const n = Object.keys(x.picked).length; tally.textContent = `${answered(x)} of ${asked(x)} answered${n ? `, ${n} picked` : ""}`; };
   const grow = el => { el.style.height = "auto"; el.style.height = Math.max(el.scrollHeight + 2, 48) + "px"; };
   const fit = node => node.querySelectorAll("textarea").forEach(grow);
@@ -592,45 +570,45 @@ function meetingView(id) {
   function panelFor(i, all) {
     const g = t.segs[i], only = S.layout === "picked", shown = asks(x, i).filter(([k]) => !only || x.picked[k]), reload = () => { save(); count(); all ? drawAll(i) : draw(); };
     const own = h("input", { type: "text", list: "bank", dir: "auto", maxlength: 300, placeholder: "Add your own question", "aria-label": `Add a question to ${g.t}`, autocomplete: "off" });
-    return h("section", { class: "panel", "data-seg": i },
-      h("div", { class: "panel-head" }, h("h2", { tabindex: "-1" }, g.t), h("span", {}, `${g.m} min`)),
-      g.tip && h("p", { class: "advice" }, g.tip),
-      !shown.length && h("p", { class: "sub" }, "Nothing picked here."),
+    return h("section", { class: "card panel", "data-seg": i },
+      h("header", { class: "sec-head" }, h("h3", { tabindex: "-1" }, h("span", { class: "sec-n" }, i + 1), g.t), h("span", { class: "timebox" }, ic("timer"), `${g.m} min`)),
+      g.tip && h("p", { class: "sec-help" }, g.tip),
+      !shown.length && none("Nothing picked here."),
       h("ol", { class: "asks" }, shown.map(([k, q]) => {
         const extra = x.extra.find(e => e.id === k);
-        return h("li", {}, h("div", { class: "ask" }, h("span", { dir: "auto" }, q), h("button", { class: "pick", "aria-pressed": String(!!x.picked[k]), "aria-label": `Pick: ${q}`, onclick: e => { x.picked[k] ? delete x.picked[k] : x.picked[k] = true; e.currentTarget.setAttribute("aria-pressed", String(!!x.picked[k])); e.currentTarget.textContent = x.picked[k] ? "Picked" : "Pick"; count(); save(); } }, x.picked[k] ? "Picked" : "Pick"),
-          extra && h("button", { class: "x", "aria-label": `Remove question: ${q}`, onclick: () => {
+        return h("li", {}, h("div", { class: "ask" }, h("span", { dir: "auto" }, q), h("button", { type: "button", class: "chip pick" + (x.picked[k] ? " on" : ""), "aria-pressed": String(!!x.picked[k]), "aria-label": `Pick: ${q}`, onclick: e => { x.picked[k] ? delete x.picked[k] : x.picked[k] = true; e.currentTarget.setAttribute("aria-pressed", String(!!x.picked[k])); e.currentTarget.classList.toggle("on", !!x.picked[k]); e.currentTarget.textContent = x.picked[k] ? "Picked" : "Pick"; count(); save(); } }, x.picked[k] ? "Picked" : "Pick"),
+          extra && h("button", { type: "button", class: "icon-btn del", "aria-label": `Remove question: ${q}`, onclick: () => {
             const old = x.answers[k]; x.extra = x.extra.filter(e => e !== extra); delete x.answers[k]; delete x.picked[k]; reload();
             toast("Question removed", () => { x.extra.push(extra); if (old) x.answers[k] = old; save(); refresh(); });
-          } }, "×")),
+          } }, ic("trash"))),
           box(i, x.answers[k]?.a || "", `Answer: ${q}`, q.includes("?") ? "Answer" : "Notes", v => { x.answers[k] = { q, a: v }; }));
       })),
-      h("form", { class: "own", onsubmit: e => { e.preventDefault(); const q = own.value.trim(); if (!q) return; const id = uid(); x.extra.push({ id, seg: i, q }); x.picked[id] = true; reload(); } }, own, h("button", { class: "btn small quiet" }, "Add question")),
+      h("form", { class: "own", onsubmit: e => { e.preventDefault(); const q = own.value.trim(); if (!q) return; const id = uid(); x.extra.push({ id, seg: i, q }); x.picked[id] = true; reload(); } }, own, h("button", { class: "btn" }, "Add question")),
       box(i, x.notes[i] || "", `Other notes on ${g.t}`, "Other notes", v => { x.notes[i] = v; }),
-      !all && h("div", { class: "row between" }, h("button", { class: "btn quiet", disabled: i === 0, onclick: () => slide.go(-1) }, "Back"),
-        i < t.segs.length - 1 ? h("button", { class: "btn quiet", onclick: () => slide.go(1) }, `Next: ${t.segs[i + 1].t}`) : null));
+      !all && h("div", { class: "row-between nb-steps" }, h("button", { type: "button", class: "btn", disabled: i === 0, onclick: () => slide.go(-1) }, "Back"),
+        i < t.segs.length - 1 ? h("button", { type: "button", class: "btn", onclick: () => slide.go(1) }, `Next: ${t.segs[i + 1].t}`) : null));
   }
   let panel = null;
-  function mark() {
+  function current() {
     lis.forEach((li, i) => { li.firstChild.setAttribute("aria-current", i === x.seg ? "step" : "false"); li.classList.toggle("noted", filled(i)); });
     count(); paint();
   }
   const listed = () => S.layout !== "steps";
-  function draw() { stage.classList.remove("all"); panel = panelFor(x.seg); stage.replaceChildren(panel); fit(stage); mark(); }
+  function draw() { stage.classList.remove("all"); panel = panelFor(x.seg); stage.replaceChildren(panel); fit(stage); current(); }
   function drawAll(focus) {
-    stage.classList.add("all"); stage.replaceChildren(...t.segs.map((_, i) => panelFor(i, true))); fit(stage); mark();
+    stage.classList.add("all"); stage.replaceChildren(...t.segs.map((_, i) => panelFor(i, true))); fit(stage); current();
     if (focus != null) stage.children[focus].querySelector(".own input").focus({ preventScroll: true });
   }
   const show = () => { slide.settle(); listed() ? drawAll() : draw(); };
   // In the full list, the agenda follows the section being read.
   const follow = () => {
-    if (!stage.isConnected) return removeEventListener("scroll", follow);
+    if (!stage.isConnected) return W().removeEventListener("scroll", follow);
     if (!listed()) return;
-    const line = innerHeight * .35, k = [...stage.children].findLastIndex(c => c.getBoundingClientRect().top < line), i = scrollY + innerHeight > document.documentElement.scrollHeight - 4 && k < 0 ? 0 : Math.max(0, k);
-    if (i !== x.seg) { x.seg = i; mark(); }
+    const line = W().innerHeight * .35, k = [...stage.children].findLastIndex(c => c.getBoundingClientRect().top < line), i = W().scrollY + W().innerHeight > stage.ownerDocument.documentElement.scrollHeight - 4 && k < 0 ? 0 : Math.max(0, k);
+    if (i !== x.seg) { x.seg = i; current(); }
   };
-  addEventListener("scroll", follow, { passive: true });
-  const layout = h("div", { class: "phases", role: "group", "aria-label": "Layout" }, [["all", "All questions"], ["picked", "Picked"], ["steps", "One step"]].map(([k, l]) => h("button", { class: "phase", "aria-pressed": String(k === (S.layout || "all")), onclick: e => { S.layout = k; save(); [...layout.children].forEach(b => b.setAttribute("aria-pressed", String(b === e.currentTarget))); stage.style.removeProperty("--tall"); show(); if (!listed()) level(); } }, l)));
+  W().addEventListener("scroll", follow, { passive: true });
+  const layout = h("div", { class: "seg-ctl", role: "group", "aria-label": "Layout" }, [["all", "All questions"], ["picked", "Picked"], ["steps", "One step"]].map(([k, l]) => h("button", { type: "button", class: "seg-btn" + (k === (S.layout || "all") ? " on" : ""), "aria-pressed": String(k === (S.layout || "all")), onclick: e => { S.layout = k; save(); [...layout.children].forEach(b => { b.setAttribute("aria-pressed", String(b === e.currentTarget)); b.classList.toggle("on", b === e.currentTarget); }); stage.style.removeProperty("--tall"); show(); if (!listed()) level(); } }, l)));
 
   // On a phone the steps sit side by side, in the same order as the agenda bar. Swipe between them.
   const slide = (() => {
@@ -647,12 +625,12 @@ function meetingView(id) {
     // The new step becomes the current one straight away, so a second swipe can catch it mid-flight.
     const commit = d => {
       const offset = at + d * width();
-      document.activeElement?.blur?.(); clear();
-      x.seg += d; save(true); panel = panelFor(x.seg); stage.replaceChildren(panel); fit(panel); mark(); put(offset);
+      stage.ownerDocument.activeElement?.blur?.(); clear();
+      x.seg += d; save(true); panel = panelFor(x.seg); stage.replaceChildren(panel); fit(panel); current(); put(offset);
     };
     const settle = () => { motion?.stop(); clear(); at = 0; if (panel) panel.style.transform = ""; };
     drag(stage, "x", {
-      can: e => !listed() && phone() && e.clientX > 24 && e.clientX < innerWidth - 24 && !document.activeElement?.matches("textarea, input"),
+      can: e => !listed() && phone() && e.clientX > 24 && e.clientX < innerWidth - 24 && !stage.ownerDocument.activeElement?.matches("textarea, input"),
       grab: () => { caught = !!motion?.running; if (caught) motion.stop(); return caught; },
       begin: () => { motion?.stop(); base = at; },
       move: dx => { const v = base + dx; put(has(v > 0 ? -1 : 1) ? v : rubber(v, stage.offsetWidth)); },
@@ -669,7 +647,7 @@ function meetingView(id) {
       if (!has(d)) return;
       motion?.stop();
       if (phone() && !reduced()) { commit(d); rest(0); } else { settle(); x.seg += d; save(true); draw(); }
-      panel.querySelector("h2").focus({ preventScroll: true });
+      panel.querySelector("h3").focus({ preventScroll: true });
     } };
   })();
   // Every step gets the height of the tallest, so nothing below the notes jumps between steps.
@@ -679,18 +657,18 @@ function meetingView(id) {
     stage.style.setProperty("--tall", Math.max(...[...probe.children].map(c => c.offsetHeight)) + "px"); probe.remove();
   }
   const name = who(x), mine = S.promises.filter(q => q.who === name && (!q.done || q.sid === x.id));
-  const finish = x.done
-    ? h("a", { class: "btn", href: x.pid ? "#person/" + x.pid : "#agendas" }, "Done editing")
-    : h("button", { class: "btn", onclick: () => { if (x.startedAt) x.spent = spent(); x.startedAt = null; x.done = true; x.date = today(); delete S.dates[trackKey(x.track, x.pid)]; save(); go(x.pid ? "person/" + x.pid : "today"); toast("Meeting finished and saved"); } }, "Finish meeting");
+  const home = x.pid ? "person/" + x.pid : "plan";
+  const finish = x.done ? h("a", { class: "btn primary", href: "#" + home }, "Done editing")
+    : btn("Finish meeting", () => { if (x.startedAt) x.spent = spent(); x.startedAt = null; x.done = true; x.date = today(); delete S.dates[trackKey(x.track, x.pid)]; save(); go(home); toast("Meeting finished and saved"); }, "primary", "check");
   if (!x.done) tick = setInterval(paint, 1000);
-  const out = [h("div", { class: "head" }, h("div", {}, h("h1", { dir: "auto" }, name), h("p", { class: "sub" }, `${t.name}. ${t.goal}`)),
-      !x.done && h("div", { class: "row" }, time, toggle)),
-    p && p.kind && p.kind !== "none" && h("p", { class: "advice" }, SITUATIONS[p.kind][1]), hint,
-    h("div", { class: "head bar" }, tally, layout), h("datalist", { id: "bank" }, [...new Set([...BANK, ...(LIBRARY[x.track] || []).flatMap(g => g.qs)])].filter(q => !t.segs.some(g => g.p.includes(q))).map(q => h("option", { value: q }))),
-    x.track !== "team" && (S.prep.topics[trackKey(x.track, x.pid)] || []).some(q => !q.done) && h("section", { class: "saved" }, h("h2", {}, "Topics you saved for this meeting"), prep.topics(trackKey(x.track, x.pid))),
-    h("div", { class: "run" }, strip, stage),
-    h("section", { class: "after" }, h("h2", {}, "Promises"), mine.length ? h("ul", { class: "list" }, mine.map(q => promiseRow(q, false))) : h("p", { class: "sub" }, "Write down who will do what before you leave the room."), promiseForm(name, x.id, refresh)),
-    h("div", { class: "row end" }, h("button", { class: "btn quiet", onclick: () => print() }, "Print"), h("button", { class: "btn quiet", onclick: () => dialog("Delete this meeting?", h("p", {}, "Its answers are deleted for good. Promises stay on your list."), { label: "Delete meeting", danger: true, submit: close => { S.sessions = S.sessions.filter(q => q !== x); save(); close(); go("today"); toast("Meeting deleted"); } }) }, "Delete"), finish)];
+  const key = trackKey(x.track, x.pid), advice = p && p.kind && p.kind !== "none";
+  const out = page(name, `${t.name}. ${t.goal}`, x.done ? null : [time, toggle],
+    advice && h("div", { class: "banner soft" }, ic("info"), h("div", {}, SITUATIONS[p.kind][1])), hint,
+    h("div", { class: "row-between wrap nb-bar" }, tally, layout), h("datalist", { id: "bank" }, [...new Set([...BANK, ...(LIBRARY[x.track] || []).flatMap(g => g.qs)])].filter(q => !t.segs.some(g => g.p.includes(q))).map(q => h("option", { value: q }))),
+    x.track !== "team" && (S.prep.topics[key] || []).some(q => !q.done) && sec("Topics you saved for this meeting", "list", null, prep.topics(key)),
+    h("div", { class: "run" }, h("div", { class: "card rail-card" }, strip), stage),
+    sec("Promises", "check", null, mine.length ? h("ul", { class: "nb-list" }, mine.map(q => promiseRow(q, false))) : h("p", { class: "sec-help" }, "Write down who will do what before you leave the room."), promiseForm(name, x.id, refresh)),
+    h("div", { class: "btn-row nb-end" }, btn("Delete", () => dialog("Delete this meeting?", h("p", {}, "Its answers are deleted for good. Promises stay on your list."), { label: "Delete meeting", danger: true, submit: close => { S.sessions = S.sessions.filter(q => q !== x); save(); close(); go(home); toast("Meeting deleted"); } }), "ghost danger-text"), btn("Print", () => W().print(), "", "print"), finish));
   show();
   new ResizeObserver(() => { if (stage.isConnected && stage.offsetWidth !== level.width) { level.width = stage.offsetWidth; fit(stage); if (!listed()) level(); paint(); } }).observe(stage);
   return out;
@@ -699,10 +677,11 @@ function meetingView(id) {
 /* ---------- promises ---------- */
 function promisesView() {
   const sort = l => l.sort((a, b) => (a.due || "9") < (b.due || "9") ? -1 : 1), open = by => sort(S.promises.filter(p => !p.done && p.by === by)), kept = S.promises.filter(p => p.done).reverse();
-  const sec = (title, l, none) => h("section", {}, h("h2", {}, title), l.length ? h("ul", { class: "list" }, l.map(p => promiseRow(p))) : h("p", { class: "empty" }, none));
-  return [h("h1", {}, "Promises"), h("p", { class: "sub" }, "Trust comes from follow-through. Check this list once a week."), promiseForm(null, null, refresh),
-    h("div", { class: "cols" }, sec("You promised", open("me"), "Nothing open."), sec("Others promised you", open("them"), "Nothing open.")),
-    kept.length ? h("details", { class: "record" }, h("summary", {}, h("strong", {}, "Kept"), h("span", {}, kept.length)), h("ul", { class: "list" }, kept.map(p => promiseRow(p)))) : null];
+  const box = (title, icon, l) => sec(title, icon, pill(`${l.length} open`, l.length ? "muted" : "good"), l.length ? h("ul", { class: "nb-list" }, l.map(p => promiseRow(p))) : none("Nothing open."));
+  return page("Promises", "Trust comes from follow-through. Check this list once a week.", null,
+    sec("Add a promise", "plus", null, promiseForm(null, null, refresh)),
+    h("div", { class: "two-col even" }, box("You promised", "check", open("me")), box("Others promised you", "people", open("them"))),
+    kept.length ? h("details", { class: "card nb-more" }, h("summary", {}, h("strong", {}, "Kept"), h("span", {}, kept.length)), h("ul", { class: "nb-list" }, kept.map(p => promiseRow(p)))) : null);
 }
 
 /* ---------- wording ---------- */
@@ -711,41 +690,41 @@ function sayView() {
   function draw() {
     const f = q.value.trim().toLowerCase();
     const groups = WORDING.map(g => ({ g: g.g, items: g.items.filter(i => !f || (g.g + i.join(" ")).toLowerCase().includes(f)) })).filter(g => g.items.length);
-    out.replaceChildren(...(groups.length ? groups.map(g => h("section", {}, h("h2", {}, g.g), g.items.map(([t, w]) => h("article", {}, h("h3", {}, t), h("blockquote", {}, w),
-      h("button", { class: "btn small quiet", "aria-label": `Copy: ${t}`, onclick: async () => { try { await navigator.clipboard.writeText(w); toast("Copied"); } catch { toast("Couldn't copy. Select the text instead."); } } }, "Copy"))))) : [h("p", { class: "empty" }, "No wording matches that. Try a shorter word.")]));
+    out.replaceChildren(...(groups.length ? groups.map(g => sec(g.g, "chat", null, g.items.map(([t, w]) => h("article", {}, h("h4", {}, t), h("blockquote", {}, w),
+      btn("Copy", () => prep.copy(w, "Wording"), "small", "copy", { "aria-label": `Copy: ${t}` }))))) : [h("section", { class: "card" }, none("No wording matches that. Try a shorter word."))]));
   }
   draw();
-  return [h("h1", {}, "What to say"), h("p", { class: "sub" }, "Starting points for hard moments. Change them until they sound like you."), q, out];
+  return page("What to say", "Starting points for hard moments. Change them until they sound like you.", null, h("div", { class: "nb-search" }, q), out);
 }
 
-/* ---------- settings ---------- */
-function settingsView() {
+/* ---------- account ---------- */
+function accountView() {
   const set = (k, num) => e => { if (!e.target.value) return; S[k] = num ? +e.target.value : e.target.value; save(); touch(); toast("Saved"); };
   const opt = (k, pairs, num) => h("select", { onchange: set(k, num) }, pairs.map(([v, l]) => h("option", { value: v, selected: String(S[k]) === String(v) }, l)));
-  return [h("h1", {}, "Settings"),
-    h("section", { class: "narrow" }, h("h2", {}, "Your plan"),
-      field("Your first day in the job", h("input", { type: "date", value: S.start, onchange: set("start") })),
-      field("Weekend", opt("weekend", [["fri", "Friday and Saturday"], ["sat", "Saturday and Sunday"]]), "Suggested dates skip these days.")),
-    h("section", { class: "narrow" }, h("h2", {}, "Account"), h("p", {}, `Signed in as ${cloud.email()}.`), h("p", { class: "sync", "data-kind": status.kind }, status.text),
-      h("div", { class: "row" }, h("button", { class: "btn quiet", onclick: () => cloud.sync() }, "Sync now"), h("button", { class: "btn quiet", onclick: signOut }, "Sign out"))),
-    h("section", { class: "narrow" }, h("h2", {}, "Privacy"),
-      h("p", {}, "Your notes are encrypted with your passphrase in this browser. The copy in your account is encrypted too, so Google stores it but can't read it. Only your Google account can download it."),
-      field("Lock after", opt("autolock", [[5, "5 minutes without activity"], [15, "15 minutes without activity"], [60, "1 hour without activity"]], true), "During a running meeting it waits two hours."),
-      h("button", { class: "btn quiet", onclick: changePass }, "Change passphrase")),
-    h("section", { class: "narrow" }, h("h2", {}, "Backup"),
-      h("p", {}, "Save a backup now and then, and before any big change. It holds your notes and your team records, encrypted with your passphrase. Company templates you upload for exports stay on each device."),
-      h("div", { class: "row" }, h("button", { class: "btn", onclick: backup }, "Save a backup"), h("button", { class: "btn quiet", onclick: restoreDialog }, "Restore a backup"))),
-    h("section", { class: "narrow" }, h("h2", {}, "Bring in your prep"), h("p", {}, "Add a backup from the New Role 1:1 Prep app. It fills in what's empty and never replaces what you've written here."), h("button", { class: "btn quiet", onclick: importDialog }, "Import a prep backup")),
-    h("section", { class: "narrow" }, h("h2", {}, "Copy your notes"), h("p", {}, "A plain-text summary to paste somewhere else. It isn't encrypted once you copy it."), h("button", { class: "btn quiet", onclick: () => prep.copy(summary(), "Summary") }, "Copy a summary")),
-    h("section", { class: "narrow" }, h("h2", {}, "Start again"), h("button", { class: "btn danger", onclick: eraseDialog }, "Erase notebook"))];
+  return page("Account & privacy", `Signed in as ${cloud.email()}`, btn("Lock", () => lock(), "", "lock"),
+    h("div", { class: "two-col even" },
+      h("div", {},
+        sec("Privacy", "lock", null, h("p", { class: "sec-help" }, "Everything is encrypted with your passphrase in this browser. The copy in your account is encrypted too, so Google stores it but can't read it. Only your Google account can download it."),
+          field("Lock after", opt("autolock", [[5, "5 minutes without activity"], [15, "15 minutes without activity"], [60, "1 hour without activity"]], true), "During a running meeting it waits two hours."),
+          h("div", { class: "btn-row nb-top" }, btn("Change passphrase", changePass))),
+        sec("Your first 90 days", "target", null, h("div", { class: "fgrid" }, field("Your first day in the job", h("input", { type: "date", value: S.start, onchange: set("start") })),
+          field("Weekend", opt("weekend", [["fri", "Friday and Saturday"], ["sat", "Saturday and Sunday"]]), "Suggested dates skip these days.")))),
+      h("div", {},
+        sec("Backup", "save", null, h("p", { class: "sec-help" }, "Save a backup now and then, and before any big change. It holds all your records, encrypted with your passphrase. Company templates you upload for exports stay on each device."),
+          h("div", { class: "btn-row" }, btn("Save a backup", backup, "primary", "save"), btn("Restore a backup", restoreDialog))),
+        sec("Account", "people", status.text, h("div", { class: "btn-row" }, btn("Sync now", () => cloud.sync()), btn("Sign out", signOut))),
+        sec("Bring in and copy out", "upload", null, h("p", { class: "sec-help" }, "Import a backup from the New Role 1:1 Prep app. It fills in what's empty and never replaces what you've written. The summary is plain text and isn't encrypted once you copy it."),
+          h("div", { class: "btn-row" }, btn("Import a prep backup", importDialog), btn("Copy a summary", () => prep.copy(summary(), "Summary")))),
+        sec("Start again", "warn", null, h("p", { class: "sec-help" }, "Deletes every record on this device and in your account."), h("div", { class: "btn-row" }, btn("Erase everything", eraseDialog, "ghost danger-text"))))));
 }
+const views = { plan: planView, people: peopleView, person: personView, promises: promisesView, prepare: (...rest) => prep.view(rest), agendas: agendasView, meeting: meetingView, say: sayView, account: accountView };
 function saveFile(text, name) {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   h("a", { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
 }
 async function backup() {
   await team?.save(); await save();
-  saveFile(await vault.backup(), `first-ninety-backup-${today()}.json`); toast("Backup saved");
+  saveFile(await vault.backup(), `manager360-backup-${today()}.json`); toast("Backup saved");
 }
 function importDialog() {
   const file = h("input", { type: "file", accept: ".json,application/json", required: true }), err = h("p", { class: "error", role: "alert" });
@@ -756,7 +735,7 @@ function importDialog() {
   } });
 }
 function summary() {
-  const out = [`First Ninety summary, ${nice(today())}`], say = t => out.push(t), P = S.prep;
+  const out = [`First 90 days summary, ${nice(today())}`], say = t => out.push(t), P = S.prep;
   const qa = x => MEETINGS[x.tpl].segs.forEach((_, i) => { asks(x, i).forEach(([k, q]) => x.answers[k]?.a.trim() && say(`  ${q}\n    ${prep.line(x.answers[k].a)}`)); if (x.notes[i]?.trim()) say(`  Notes: ${prep.line(x.notes[i])}`); });
   const meetings = (track, pid) => S.sessions.filter(x => x.track === track && (x.pid || null) === (pid || null) && (answered(x) || Object.values(x.notes).some(n => n.trim()))).forEach(x => { say(`\n${MEETINGS[x.tpl].name}, ${x.done ? nice(x.date) : "in progress"}`); qa(x); });
   say("\nYOUR MANAGER"); P.agreements.filter(a => a.agreed?.trim()).forEach(a => say(`- ${a.label}: ${prep.line(a.agreed)}`)); meetings("manager");

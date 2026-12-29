@@ -2,23 +2,25 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<!-- Google's sign-in script only ever runs on this page, which never holds any notes. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://apis.google.com; style-src 'self'; font-src 'self'; img-src 'self'; frame-src https://first-ninety.firebaseapp.com; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://first-ninety.firebaseapp.com; form-action 'none'; base-uri 'none'">
+<!-- Google's sign-in script only ever runs on this page, which never holds any records. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://apis.google.com; style-src 'self'; img-src 'self'; frame-src https://first-ninety.firebaseapp.com; connect-src https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://first-ninety.firebaseapp.com; form-action 'none'; base-uri 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#1d2a5b">
-<title>Sign in | First Ninety</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/app.css?v=5">
-<script type="module" src="js/signin.js?v=5"></script>
+<meta name="theme-color" content="#0F6CBD">
+<meta name="color-scheme" content="light dark">
+<title>Sign in | Manager 360</title>
+<link rel="icon" href="img/icon-192.png" type="image/png">
+<link rel="stylesheet" href="workbench/app.css?v=6">
+<link rel="stylesheet" href="css/app.css?v=6">
+<script type="module" src="js/signin.js?v=6"></script>
 </head>
 <body>
-<main class="signin">
-<h1>Sign in to First Ninety</h1>
-<p>Google opens in a small window. Choose the account this notebook belongs to.</p>
+<main class="card gate">
+<div class="gate-brand"><img src="img/icon-192.png" alt="" width="40" height="40"><span>Manager 360</span></div>
+<h1>Sign in</h1>
+<p>Google opens in a small window. Choose the account your records belong to.</p>
 <p class="error" id="err" role="alert"></p>
-<button class="btn" id="go">Sign in with Google</button>
-<p class="aside"><a href="./">Back</a></p>
+<div class="gate-foot"><a class="btn" href="./">Back</a><button class="btn primary" id="go">Sign in with Google</button></div>
 </main>
 </body>
 </html>
