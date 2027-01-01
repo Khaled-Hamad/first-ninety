@@ -63,13 +63,15 @@ Open `signin.html#authenticator`, sign in with Google and set up a new one. Beca
 
 ## The work around the meetings
 
-`js/work.js` holds three things. **Your work plan** on the 90-day plan has 40 tasks in five stages and four kinds of work. Their dates count from Day 1, so moving it moves them, and only changes to the starting tasks are stored. **Key people** tracks the people to meet outside the team. **What I'm learning** keeps several people's answers under one question. Late and due tasks also show on Today. It's all part of the encrypted notes, so it syncs and is backed up with them.
+`js/work.js` holds three things, and `js/role.js` one. **Your work plan** on the 90-day plan has 42 tasks in five stages and four kinds of work. Their dates count from Day 1, so moving it moves them, and only changes to the starting tasks are stored. **Key people** tracks the people to meet outside the team. **What I'm learning** keeps several people's answers under one question. Late and due tasks also show on Today. `js/role.js` is **Your role**: title, responsibilities, who you report to, who reports to you and what is expected. It's all part of the encrypted notes, so it syncs and is backed up with them.
 
 ## KPIs & goals
 
 `workbench-src/src/16-kpis.js` draws one screen from the KPIs and objectives kept with the Leadership view, so nothing is entered twice. Each KPI or key result keeps `reads`, one dated value a day, written whenever its number changes or is entered under **Update numbers**. Live measures with weekly records (1:1s held, pulse, SLA and so on) are charted from those. A trend needs three readings over at least two weeks; an outlook needs four over three weeks and a clear direction, and is a straight line from the last six readings.
 
-`workbench-src/src/17-start.js` holds the first weeks: the "Before you start" card on Today, the setup steps, **Start** opening the planned 1:1, and the one-time offer to match the team schedule to the plan's weekend. A skill counts as a single point of failure only once someone has been rated in it. `build.py` puts every `:hover` style behind `(hover: hover)`, so write hover styles as usual.
+The role, the team and the numbers are only known from Day 1, so nothing before it asks for them. From Day 1, Today shows **Find out your role** until all four parts are recorded, for 30 days at most.
+
+`workbench-src/src/17-start.js` holds the first weeks: the "Before you start" card on Today, the setup card, **Start** opening the planned 1:1, and the one-time offer to match the team schedule to the plan's weekend. A skill counts as a single point of failure only once someone has been rated in it. `build.py` puts every `:hover` style behind `(hover: hover)`, so write hover styles as usual.
 
 ## Outlook and Teams
 
@@ -105,10 +107,10 @@ Then open http://localhost:8000.
 
 Answers are stored with their question, so changing the lists doesn't mix up old notes.
 
-After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 27 to 28):
+After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 28 to 29):
 
 ```sh
-sed -i 's/?v=27/?v=28/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v27/first-ninety-v28/' sw.js
+sed -i 's/?v=28/?v=29/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v28/first-ninety-v29/' sw.js
 ```
 
 Manager360 is built from `workbench-src/`: run `npm install` there, then `python3 build.py`. `vendor/` holds Firebase's authentication library, bundled with esbuild.

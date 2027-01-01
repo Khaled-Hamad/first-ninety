@@ -1,6 +1,6 @@
 // Automatic backup files in a folder the person chose. Each file is the same sealed backup as "Save a backup file",
 // so it needs the passphrase. Browsers that can't write to a folder (phones, Safari, Firefox) rely on the cloud copies.
-import { vault } from "./vault.js?v=27";
+import { vault } from "./vault.js?v=28";
 const NOTE = "first-ninety.folder", HOUR = 36e5, KEEP = { daily: 7, weekly: 5, monthly: 12 };
 // Files from before the name lost its space still count.
 const NAME = /^Manager ?360 (daily|weekly|monthly) (\d{4}-\d{2}(?:-\d{2})?)\.json$/;

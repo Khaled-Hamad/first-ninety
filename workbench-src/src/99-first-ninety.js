@@ -24,6 +24,7 @@ makeSample = function () { return S ? fnMine(_sampleFn.apply(this, arguments)) :
 /* ------------------------------ screens ------------------------------ */
 const FN_NAV = [
   { v: 'nb-plan', l: '90-day plan', i: 'target' },
+  { v: 'nb-role', l: 'Your role', i: 'badge' },
   { v: 'nb-people', l: 'People & 1:1s', i: 'chat' },
   { v: 'nb-key', l: 'Key people', i: 'people' },
   { v: 'nb-promises', l: 'Promises', i: 'check' },
@@ -36,6 +37,7 @@ const fnHome = v => FN_PREP.some(n => n.v === v) ? 'nb-prepare' : v === 'nb-meet
 const FN_ACCOUNT = { v: 'nb-account', l: 'Account & privacy', i: 'lock' };
 const FN_SYNC = { v: 'nb-sync', l: 'Sync & versions', i: 'history' };
 Object.assign(ICONS, {
+  badge: 'M5 6h14v14.5H5zM10 3.5h4V8h-4zM8.5 12.5h7M8.5 16h4.5',
   book: 'M5.5 3.5H19v14H7a2.5 2.5 0 0 0-2.5 2.5V5a1.5 1.5 0 0 1 1-1.5zM4.5 20A1.5 1.5 0 0 0 6 21h13v-3.5M9 8h6',
   edit: 'M4 20h4L19.5 8.5l-4-4L4 16zM13 7l4 4',
   history: 'M3 12a9 9 0 1 0 3-6.7M3 4v4.5h4.5M12 7.5V12l3 2',
@@ -56,7 +58,7 @@ function fnMount(sel, v) {
   }
   if (v.ready) v.ready();
 }
-['plan', 'people', 'person', 'promises', 'prepare', 'agendas', 'meeting', 'say', 'account', 'sync', 'key', 'learn'].forEach(k => {
+['plan', 'role', 'people', 'person', 'promises', 'prepare', 'agendas', 'meeting', 'say', 'account', 'sync', 'key', 'learn'].forEach(k => {
   VIEWS['nb-' + k] = () => {
     const v = FN.screen(k, fnParts(UI.route));
     if (!v) { UI.route = { view: 'today' }; return VIEWS.today(); }
@@ -231,7 +233,7 @@ VIEWS.today = function () {
       '<button type="button" class="btn primary" data-main="1" data-act="fn-next">' + (n.live ? 'Continue' : 'Open agenda') + '</button>' +
       (day ? '<button type="button" class="ring" data-act="nav" data-view="nb-plan" title="Open your 90-day plan" aria-label="' + esc(n.day) + ', open your plan"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32"/><circle class="arc" cx="38" cy="38" r="32" transform="rotate(-90 38 38)" stroke-dasharray="' + (p * C).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><b><span>Day</span>' + day[1] + '</b></button>' :
       lifeDay() < 1 ? '<button type="button" class="ring" data-act="nav" data-view="nb-plan" title="Open your 90-day plan" aria-label="' + esc(dayLabel()) + ', open your plan"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32"/></svg><b>' + (1 - lifeDay()) + '<span>' + (lifeDay() === 0 ? 'day' : 'days') + '</span></b></button>' : '') + '</section>';
-    out.html = card + beforeHTML() + out.html;
+    out.html = card + beforeHTML() + dueHTML() + out.html;
   }
   return out;
 };

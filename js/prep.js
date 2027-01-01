@@ -1,9 +1,9 @@
 // Prepare: checklists, working notes, agreements, themes, the 90-day plan and ready-to-send messages.
-import { h, ic, toast, dialog, field, parse, addDays, today, nice, soft, uid } from "./ui.js?v=27";
-import * as D from "./prep-data.js?v=27";
-import { MEETINGS } from "./plan.js?v=27";
+import { h, ic, toast, dialog, field, parse, addDays, today, nice, soft, uid } from "./ui.js?v=28";
+import * as D from "./prep-data.js?v=28";
+import { MEETINGS } from "./plan.js?v=28";
 
-export const emptyPrep = () => ({ me: { first: "", full: "", role: "", team: "", mgrName: "", mgrEmail: "" }, mgr: {}, team: {}, intro: "", cover: {}, about: {}, wwm: {}, agreements: D.AGREEMENTS.map(a => ({ id: a.id, label: a.label, agreed: "", owner: "", by: "" })), themes: [], playback: {}, plan: {}, steps: [], d5: {}, sent: {}, withQs: true, topics: {} });
+export const emptyPrep = () => ({ me: { first: "", full: "", role: "", team: "", mgrName: "", mgrEmail: "" }, mgr: {}, team: {}, intro: "", cover: {}, about: {}, wwm: {}, agreements: D.AGREEMENTS.map(a => ({ id: a.id, label: a.label, agreed: "", owner: "", by: "" })), themes: [], playback: {}, plan: {}, steps: [], d5: {}, sent: {}, withQs: true, topics: {}, job: {} });
 const filled = v => !!String(v ?? "").trim();
 const line = v => String(v ?? "").split(/\n+/).map(x => x.trim()).filter(Boolean).join("; ");
 const first = n => String(n || "").trim().split(/\s+/)[0] || "";
@@ -38,7 +38,7 @@ export function prepKit(ctx) {
     const p = P(), me = p.me, sign = `\n\nBest regards,\n${blank(me.first, "your first name")}`, hi = n => `Hi ${blank(first(n), "first name")},\n\n`;
     if (id === "d1") {
       const s = S().sessions.find(x => x.tpl === "manager-1" && !x.done), qs = p.withQs && s ? Object.keys(s.picked || {}).map(k => ctx.question(s, k)).filter(Boolean) : [];
-      return { to: me.mgrEmail, subject: "Agenda for our first 1:1", body: hi(me.mgrName) + "Thank you for making time for our first 1:1. Here is what I would like to cover. Please add anything you want to discuss.\n\n" + D.D1_ITEMS.map((x, i) => `${i + 1}. ${x}`).join("\n") + (qs.length ? "\n\nA few questions I would like to explore:\n" + qs.map(q => "- " + q).join("\n") : "") + "\n\nI will bring a first draft of my 30/60/90-day plan for us to shape together." + sign };
+      return { to: me.mgrEmail, subject: "Agenda for our first 1:1", body: hi(me.mgrName) + "Thank you for making time for our first 1:1. Here is what I would like to cover. Please add anything you want to discuss.\n\n" + D.D1_ITEMS.map((x, i) => `${i + 1}. ${x}`).join("\n") + (qs.length ? "\n\nA few questions I would like to explore:\n" + qs.map(q => "- " + q).join("\n") : "") + "\n\nI will turn what I learn into a 30/60/90-day plan for us to shape together." + sign };
     }
     if (id === "d2") {
       const a = k => line(p.agreements.find(x => x.id === k)?.agreed), by = p.agreements.find(x => x.id === "checkin")?.by, std = D.AGREEMENTS.map(x => x.id);
@@ -78,8 +78,8 @@ export function prepKit(ctx) {
     say();
     const row = a => h("li", { class: "agree" }, a.own ? text(a, "label", "Agreement", { bare: true, ph: "What it's about" }) : h("strong", {}, a.label), text(a, "agreed", `What we agreed: ${a.label}`, { bare: true, area: 2, ph: "What we agreed" }), text(a, "owner", "Owner", { bare: true, ph: "Owner" }), h("input", { type: "date", "aria-label": "By when", value: a.by || "", onchange: e => { a.by = e.target.value; save(); } }),
       a.own ? h("button", { type: "button", class: "icon-btn del", "aria-label": "Remove agreement", onclick: () => { const at = p.agreements.indexOf(a); p.agreements.splice(at, 1); save(); refresh(); toast("Agreement removed", () => { p.agreements.splice(at, 0, a); save(); refresh(); }); } }, ic("trash")) : null);
-    return [part("Your details", "They fill in your messages.", h("div", { class: "nb-grid" }, text(p.me, "first", "Your first name"), text(p.me, "role", "Your role title"), text(p.me, "mgrName", "Your manager's name"), text(p.me, "mgrEmail", "Your manager's email", { type: "email" }))),
-      h("div", { class: "two-col even" }, part("In the week before", count(p.mgr, D.MGR_PREP), tick(p.mgr, D.MGR_PREP)), part("Leave the first meeting with", "Tick each one once you have it written down.", tick(p.mgr, D.MGR_GOALS))),
+    return [part("Your details", "They fill in your messages. Leave blank what you don't know yet.", h("div", { class: "nb-grid" }, text(p.me, "first", "Your first name"), text(p.me, "role", "Your role title"), text(p.me, "mgrName", "Your manager's name"), text(p.me, "mgrEmail", "Your manager's email", { type: "email" }))),
+      h("div", { class: "two-col even" }, part("Before the meeting", count(p.mgr, D.MGR_PREP), tick(p.mgr, D.MGR_PREP)), part("Leave the first meeting with", "Tick each one once you have it written down.", tick(p.mgr, D.MGR_GOALS))),
       part("Your two-minute introduction", null, text(p, "intro", "Your introduction", { bare: true, area: 8, ph: "Who you are, what you did before, what you're good at, and what you want to get right first.", after: say }), words, h("div", { class: "btn-row" }, button("Copy introduction", () => copy(p.intro || "", "Introduction")))),
       part("What your manager may cover", "Your first few meetings usually walk through three areas. Prepare your side of each.", D.MGR_COVER.map(c => h("details", { class: "nb-more" }, h("summary", {}, h("strong", {}, c.title), h("span", {}, filled(p.cover[c.id]) ? "Notes added" : "")), h("h4", {}, "They may share or ask"), h("p", {}, c.share), h("h4", {}, "Have ready"), h("p", {}, c.ready), text(p.cover, c.id, "Your notes", { area: 3 })))),
       part("About you", "A short \"working with me\" summary helps your manager get to know you quickly.", h("div", { class: "nb-grid" }, D.ABOUT.map(a => text(p.about, a.id, a.label, { area: 2, hint: "Example: " + a.ex }))), h("div", { class: "btn-row" }, button("Copy as text", () => copy("Working with me\n\n" + D.ABOUT.map(a => `${a.label}: ${line(p.about[a.id])}`).join("\n"), "Summary")))),
@@ -97,10 +97,10 @@ export function prepKit(ctx) {
       part("Turn what you heard into action", "Within a week of the last first 1:1, group what you heard into themes and play it back. Never name who said what.", p.themes.length ? h("ul", { class: "nb-list" }, p.themes.map(theme)) : null, h("div", { class: "btn-row" }, button("Add a theme", () => { p.themes.push({ id: uid(), theme: "", action: "", owner: "", due: "", quick: false }); save(); refresh(); })),
         h("div", { class: "nb-grid" }, text(p.playback, "keep", "What we will keep", { area: 2 }), text(p.playback, "try", "What we will try", { area: 2 }), text(p.playback, "need", "What I need from you", { area: 2 })), h("div", { class: "btn-row" }, button("Copy playback", () => copy(playback(), "Playback"))))];
   }
-  const items = ph => D.PLAN_COLS.flatMap(([c]) => [...ph[c].map((t, i) => ({ id: `${ph.id}-${c}-${i}`, col: c, text: t })), ...P().steps.filter(s => s.phase === ph.id && s.col === c).map(s => ({ ...s, own: true }))]);
+  const items = ph => D.PLAN_COLS.flatMap(([c]) => [...ph[c].map((t, i) => t && { id: `${ph.id}-${c}-${i}`, col: c, ...(t.id ? t : { text: t }) }).filter(Boolean), ...P().steps.filter(s => s.phase === ph.id && s.col === c).map(s => ({ ...s, own: true }))]);
   function planView() {
     const p = P(), start = S().start, d = ctx.day();
-    return [h("p", { class: "sec-help" }, "Draft it before day one and confirm it with your manager in week one."), D.PHASES.map(ph => {
+    return [h("p", { class: "sec-help" }, "Draft it in week one, once you know the role, and confirm it with your manager."), D.PHASES.map(ph => {
       const all = items(ph), now = ph.id === "pre" ? d < 1 : d - 1 >= ph.from && d - 1 <= ph.to, when = ph.id === "pre" ? `Until ${soft(addDays(start, -1))}` : `${nice(addDays(start, ph.from))} to ${soft(addDays(start, ph.to))}`;
       const col = h("select", { "aria-label": "Where it belongs" }, D.PLAN_COLS.map(c => h("option", { value: c[0] }, c[1]))), input = h("input", { type: "text", placeholder: "Add your own step", "aria-label": `Add a step to ${ph.title}`, dir: "auto", maxlength: 300 });
       return h("section", { class: "card phase" + (now ? " current" : "") }, h("header", { class: "sec-head" }, h("h3", {}, ph.title, now && h("span", { class: "pill info" }, "You are here")), h("span", { class: "muted small" }, count(p.plan, all))), h("p", { class: "sec-help" }, when),

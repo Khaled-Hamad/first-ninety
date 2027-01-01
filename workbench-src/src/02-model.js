@@ -400,7 +400,7 @@ const PHASES = [
   { id: 'p7', q: 'Q4', name: 'Annual 360, appraisals & next-year strategy', from: 271, to: 365, focus: 'Synthesize the full 360, package evidence-backed ratings and promotions, and agree next year’s operating plan.' }
 ];
 const LIFECYCLE = [
-  { id: 'intro', ph: 'p1', due: 1, t: 'Day-1 team introduction — stability and support', how: 'manual' },
+  { id: 'intro', ph: 'p1', due: 2, t: 'First team introduction — stability and support', how: 'manual' },
   { id: 'discovery', ph: 'p1', due: 14, t: '45-minute discovery 1:1 with every direct report', how: 'auto' },
   { id: 'shadow', ph: 'p1', due: 14, t: 'Shadow daily queues, handovers and escalation paths', how: 'manual' },
   { id: 'friction', ph: 'p1', due: 14, t: 'Daily friction points captured in discovery notes', how: 'auto' },

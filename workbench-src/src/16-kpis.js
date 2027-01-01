@@ -265,7 +265,7 @@ function goalCardHTML(g) {
 }
 function kpEmptyHTML() {
   const eng = activeEngineers().length, map = eng ? ldLiveMap() : {}, have = LD_LIVE.filter(x => map[x.id] && map[x.id].value != null).slice(0, 8);
-  return '<section class="card kp-start"><h3>Nothing to chart yet</h3><p>Add the few numbers your role is judged on and the goals you want to reach. This screen then shows where each one stands against its target, which way it is moving, and what needs you first.</p>' +
+  return '<section class="card kp-start"><h3>Nothing to chart yet</h3><p>' + (earlyDays() ? 'After you start, you will find out which numbers and goals your role is judged on. There is nothing to add before then.' : 'Add the few numbers your role is judged on and the goals you want to reach.') + ' This screen then shows where each one stands against its target, which way it is moving, and what needs you first.</p>' +
     '<ol><li><div><b>Add your KPIs</b><span>A name, a unit, a target, and whether higher or lower is better. Three to five is plenty.</span></div><button type="button" class="btn primary" data-act="kp-new">' + icon('plus') + 'Add a KPI</button></li>' +
     '<li><div><b>Add your goals</b><span>An objective, with key results that run from today’s number to the one you want.</span></div><button type="button" class="btn" data-act="kp-new-goal">' + icon('plus') + 'Add a goal</button></li>' +
     '<li><div><b>Update the numbers each week</b><span>Each update is kept with its date. Trends start at three readings over two weeks.</span></div></li></ol>' +

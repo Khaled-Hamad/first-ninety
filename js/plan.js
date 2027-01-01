@@ -1,5 +1,5 @@
 // The plan itself: meetings, timed agendas and wording. Edit this file to change the content.
-import { MGR_QGROUPS, TEAM_QGROUPS } from "./prep-data.js?v=27";
+import { MGR_QGROUPS, TEAM_QGROUPS } from "./prep-data.js?v=28";
 const s = (m, t, p, extra) => ({ m, t, p, ...extra });
 
 // Questions from the prep pack, by group and number.
@@ -15,7 +15,7 @@ export const TRACKS = {
 };
 
 export const PHASES = [
-  { from: 1, to: 7, name: "Week 1", aim: "Listen and get clear on expectations", manager: "Define success and what you can decide alone.", person: "Hold a first 1:1 with everyone.", team: "Introduce yourself. Announce no changes." },
+  { from: 1, to: 7, name: "Week 1", aim: "Find out your role, and listen", manager: "Learn your responsibilities, who reports to you and what you can decide alone.", person: "Hold a first 1:1 with everyone.", team: "Introduce yourself. Announce no changes." },
   { from: 8, to: 30, name: "To day 30", aim: "Understand the work and the people", manager: "Test your understanding and share early findings.", person: "Learn each person's work, strengths and obstacles. Keep one promise to each.", team: "Start the weekly rhythm, then share what you heard." },
   { from: 31, to: 60, name: "To day 60", aim: "Fix one or two things people asked for", manager: "Report on quick wins and ask for decisions.", person: "Give regular feedback and begin growth talks.", team: "Solve one or two shared problems together." },
   { from: 61, to: 90, name: "To day 90", aim: "Set the direction", manager: "Agree goals and ask for feedback on you.", person: "Agree two or three personal goals.", team: "Agree three to five team goals." }
@@ -24,8 +24,8 @@ export const PHASES = [
 const M = {
   "manager-1": { track: "manager", day: 1, name: "Expectations", goal: "Know what success looks like, what matters first and what you can decide alone. Pick the questions that matter most.", segs: [
     s(10, "Working styles", mq("together", 4, 5, 6, 7)),
-    s(15, "The role and what success looks like", [...mq("success", 1, 2, 4, 5), ...mq("biz")]),
-    s(10, "The team you inherit", [...mq("team"), ...mq("context")], { tip: "Treat opinions about individuals as input. Form your own view from their work." }),
+    s(15, "The role and what success looks like", [...mq("success", 1, 2, 4, 5), ...mq("biz"), "What is my exact title, and where is the role written down?", "Do I report only to you, or does anyone else set my priorities?"]),
+    s(10, "The team you inherit", [...mq("team"), ...mq("context"), "Who reports to me directly, and who works with the team but reports to someone else?"], { tip: "Treat opinions about individuals as input. Form your own view from their work." }),
     s(10, "First priorities and quick wins", ["What is urgent now, and what can wait?", ...mq("success", 3, 6), ...mq("rhythm")]),
     s(10, "How we work together", mq("together", 1, 2, 3, 8)),
     s(5, "Support and next steps", [...mq("people"), ...mq("dev")])] },
@@ -57,7 +57,7 @@ const M = {
     s(5, "People", ["Hiring, performance, workload and recognition."]),
     s(5, "Feedback", ["What should I do more of or less of?"])] },
 
-  "person-1": { track: "person", day: 2, name: "Getting to know each other", goal: "Listen. Pick eight to ten questions, and leave with one promise you can keep quickly.", segs: [
+  "person-1": { track: "person", day: 3, name: "Getting to know each other", goal: "Listen. Pick eight to ten questions, and leave with one promise you can keep quickly.", segs: [
     s(5, "Welcome", ["I'm here to listen. I'll take notes so that I remember what you tell me."], { tip: "Be honest about confidentiality: you will keep this private unless it concerns safety, misconduct or something you must report." }),
     s(10, "Getting to know them", [...tq("know"), ...tq("pre", 1, 4)]),
     s(10, "Their role and current work", [...tq("pre", 2), ...tq("work")]),
@@ -90,7 +90,7 @@ const M = {
     s(5, "Feedback both ways", ["Give one specific point.", "What could I do better?"]),
     s(5, "Actions", ["Agree who does what, by when."])] },
 
-  "team-1": { track: "team", day: 1, name: "First team meeting", goal: "Be human, be clear, promise nothing you can't keep.", segs: [
+  "team-1": { track: "team", day: 2, name: "First team meeting", goal: "Be human, be clear, promise nothing you can't keep.", segs: [
     s(5, "Who you are", ["Your background, and one personal detail."]),
     s(5, "How you work", ["Two or three values, such as honesty, clear priorities and no surprises."]),
     s(5, "What happens next", ["1:1s with everyone, then a summary at about day 30."]),

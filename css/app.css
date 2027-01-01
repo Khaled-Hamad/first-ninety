@@ -123,6 +123,7 @@ dialog { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none
 .tr-hits li { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; } .tr-hits .btn { flex: none; }
 @media (max-width: 640px) { .cal-in .wk-row { flex-wrap: wrap; } .cal-in .wk-row select { max-width: none; width: 100%; } }
 /* the work plan, key people and answers */
+.nb .role-all { margin-top: 14px; } @media (max-width: 640px) { .role-top { flex-wrap: wrap; } .role-top > div:not(.btn-row) { flex: 1 1 calc(100% - 40px); } }
 .work .seg-ctl { margin-bottom: 14px; } .work .here { display: inline-block; width: 6px; height: 6px; margin-inline-start: 6px; border-radius: 50%; background: var(--accent); vertical-align: middle; } .work .aim { margin: 0 0 14px; }
 .lines { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 18px 40px; align-items: start; } .lines h4 { display: flex; align-items: center; gap: 8px; margin: 0; padding-bottom: 6px; border-bottom: 1px solid var(--line); } .lines h4 .ic { width: 17px; height: 17px; color: var(--accent); }
 .work .checks li { align-items: flex-start; } .work .checks .icon-btn { margin-top: 3px; color: var(--muted); } .wt, .wd { display: block; } .wd { font-size: 13px; color: var(--fg-2); margin-top: 1px; overflow-wrap: anywhere; } .checks .is-done .wd { text-decoration: none; }

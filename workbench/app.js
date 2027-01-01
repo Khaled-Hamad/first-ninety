@@ -947,7 +947,7 @@ const PHASES = [
   { id: 'p7', q: 'Q4', name: 'Annual 360, appraisals & next-year strategy', from: 271, to: 365, focus: 'Synthesize the full 360, package evidence-backed ratings and promotions, and agree next year’s operating plan.' }
 ];
 const LIFECYCLE = [
-  { id: 'intro', ph: 'p1', due: 1, t: 'Day-1 team introduction — stability and support', how: 'manual' },
+  { id: 'intro', ph: 'p1', due: 2, t: 'First team introduction — stability and support', how: 'manual' },
   { id: 'discovery', ph: 'p1', due: 14, t: '45-minute discovery 1:1 with every direct report', how: 'auto' },
   { id: 'shadow', ph: 'p1', due: 14, t: 'Shadow daily queues, handovers and escalation paths', how: 'manual' },
   { id: 'friction', ph: 'p1', due: 14, t: 'Daily friction points captured in discovery notes', how: 'auto' },
@@ -14399,7 +14399,7 @@ function goalCardHTML(g) {
 }
 function kpEmptyHTML() {
   const eng = activeEngineers().length, map = eng ? ldLiveMap() : {}, have = LD_LIVE.filter(x => map[x.id] && map[x.id].value != null).slice(0, 8);
-  return '<section class="card kp-start"><h3>Nothing to chart yet</h3><p>Add the few numbers your role is judged on and the goals you want to reach. This screen then shows where each one stands against its target, which way it is moving, and what needs you first.</p>' +
+  return '<section class="card kp-start"><h3>Nothing to chart yet</h3><p>' + (earlyDays() ? 'After you start, you will find out which numbers and goals your role is judged on. There is nothing to add before then.' : 'Add the few numbers your role is judged on and the goals you want to reach.') + ' This screen then shows where each one stands against its target, which way it is moving, and what needs you first.</p>' +
     '<ol><li><div><b>Add your KPIs</b><span>A name, a unit, a target, and whether higher or lower is better. Three to five is plenty.</span></div><button type="button" class="btn primary" data-act="kp-new">' + icon('plus') + 'Add a KPI</button></li>' +
     '<li><div><b>Add your goals</b><span>An objective, with key results that run from today’s number to the one you want.</span></div><button type="button" class="btn" data-act="kp-new-goal">' + icon('plus') + 'Add a goal</button></li>' +
     '<li><div><b>Update the numbers each week</b><span>Each update is kept with its date. Trends start at three readings over two weeks.</span></div></li></ol>' +
@@ -14555,17 +14555,35 @@ CHANGE_ACTS['pre-done'] = el => {
   fnApi.toast('Task done', () => { back(); render(); });
 };
 
+/* until the first day, nobody can be expected to know the role, the team or the numbers */
+const earlyDays = () => !!FN && !S.meta.sample && lifeDay() < 1;
+const dayOne = () => WEEKDAYS[parseISO(S.settings.day1).getDay()] + ' ' + fmtDate(S.settings.day1);
+/* before anyone is added, Today has no list of its own for what is due in the work plan */
+function dueHTML() {
+  if (!FN || S.meta.sample || lifeDay() < 1 || activeEngineers().length) return '';
+  const l = FN.work(); if (!l.length) return '';
+  return '<section class="card pre-card"><header class="sec-head"><h3>From your work plan</h3><button type="button" class="link-btn small" data-act="nav" data-view="nb-plan">Open plan</button></header><ul class="todo-list">' + l.slice(0, 5).map(t => '<li class="todo' + (t.late ? ' late' : '') + '"><label class="todo-chk" title="Mark as done"><input type="checkbox" data-act-change="pre-done" data-id="' + esc(t.id) + '" aria-label="Mark as done: ' + esc(t.text) + '"></label>' +
+    '<button type="button" class="todo-t" data-act="nav" data-view="nb-plan"><span class="todo-text">' + esc(t.text) + '</span><span class="todo-meta">' + esc(t.kind) + ' · ' + (t.late ? '<span class="bad-t">was due ' + esc(t.when) + '</span>' : 'due today') + '</span></button></li>').join('') + '</ul></section>';
+}
+
+/* ------------------------------ finding out the role, from the first day ------------------------------ */
+const roleRow = (p, btns) => '<li' + (p.done ? ' class="is-ok"' : '') + '><div class="st-t"><b>' + esc(p.t) + (p.done ? '<span class="sr-only">, recorded</span>' : '') + '</b><span dir="auto">' + esc(p.s) + '</span></div>' + (btns ? '<div class="btn-row">' + btns + '</div>' : '') + '</li>';
+const roleGo = (p, l) => '<button type="button" class="btn small" data-act="st-role" data-id="' + p.id + '" aria-label="' + esc(l + ': ' + p.t) + '">' + l + '</button>';
+function roleHTML(foot) {
+  const r = FN && !S.meta.sample && FN.role(); if (!r || !(r.ask || foot)) return '';
+  return '<section class="card setup st-setup role-card"><header class="sec-head"><h3>Find out your role</h3><span class="muted small">' + r.n + ' of ' + r.parts.length + ' recorded</span></header><ol class="st-steps">' +
+    r.parts.map(p => roleRow(p, p.id === 'team' && !p.done && !activeEngineers().length ? '<button type="button" class="btn small" data-act="st-person">' + icon('plus') + 'Add a person</button>' : roleGo(p, p.done ? 'Edit' : p.id === 'team' ? 'Confirm' : 'Add'))).join('') + '</ol>' + (foot || '') + '</section>';
+}
+ACTIONS['st-role'] = (b, d) => go('nb-role', { id: d.id });
+
 /* ------------------------------ the first visit ------------------------------ */
 const _setupSt = setupHTML;
 setupHTML = function () {
   if (!FN || S.meta.sample) return _setupSt();
-  const d = S.settings.day1, keys = FN.keyCount(), step = (t, s, btns) => '<li><div class="st-t"><b>' + t + '</b><span>' + s + '</span></div><div class="btn-row">' + btns + '</div></li>';
-  const go = (v, l) => '<button type="button" class="btn small" data-act="nav" data-view="' + v + '">' + l + '</button>';
-  return '<section class="card setup st-setup"><header class="sec-head"><h3>Set up your team</h3></header><ol class="st-steps">' +
-    step('Check your first day', 'It is set to ' + esc(WEEKDAYS[parseISO(d).getDay()] + ' ' + fmtDate(d)) + '. Every date in the plan counts from it.', '<button type="button" class="btn small" data-act="st-day1">Change</button>') +
-    step('Add the people who report to you', 'A name is enough to start. Each person gets a planned series of 1:1s.', '<button type="button" class="btn small primary" data-act="st-person">' + icon('plus') + 'Add a person</button>' + go('import', 'Import from Excel')) +
-    step('Add the key people outside your team', keys ? plural(keys, 'person', 'people') + ' added so far.' : 'Your peers, partner teams, HR and internal customers.', go('nb-key', keys ? 'Open' : 'Add')) +
-    '</ol><p class="muted small">Want to look around first? <button type="button" class="link-btn" data-act="load-sample">Load the sample team</button></p></section>';
+  const day = '<button type="button" class="link-btn" data-act="st-day1">Change</button>', look = 'Want to look around first? <button type="button" class="link-btn" data-act="load-sample">Load the sample team</button>';
+  if (!earlyDays()) return roleHTML('<p class="muted small">Day 1 is set to ' + esc(dayOne()) + '. ' + day + '. ' + look + '</p>');
+  return '<section class="card setup st-setup role-card"><header class="sec-head"><h3>From your first day</h3></header><p>You will find out these four things after you start on ' + esc(dayOne()) + ' (' + day + '). Nothing to fill in before then.</p><ol class="st-steps">' +
+    FN.role().parts.map(p => roleRow(p, p.done ? roleGo(p, 'Edit') : '')).join('') + '</ol><p class="muted small">Already know something? <button type="button" class="link-btn" data-act="nav" data-view="nb-role">Add it to Your role</button>. ' + look + '</p></section>';
 };
 ACTIONS['st-day1'] = () => FN.firstDay();
 ACTIONS['st-person'] = () => FN.addPerson();
@@ -14629,6 +14647,7 @@ makeSample = function () { return S ? fnMine(_sampleFn.apply(this, arguments)) :
 /* ------------------------------ screens ------------------------------ */
 const FN_NAV = [
   { v: 'nb-plan', l: '90-day plan', i: 'target' },
+  { v: 'nb-role', l: 'Your role', i: 'badge' },
   { v: 'nb-people', l: 'People & 1:1s', i: 'chat' },
   { v: 'nb-key', l: 'Key people', i: 'people' },
   { v: 'nb-promises', l: 'Promises', i: 'check' },
@@ -14641,6 +14660,7 @@ const fnHome = v => FN_PREP.some(n => n.v === v) ? 'nb-prepare' : v === 'nb-meet
 const FN_ACCOUNT = { v: 'nb-account', l: 'Account & privacy', i: 'lock' };
 const FN_SYNC = { v: 'nb-sync', l: 'Sync & versions', i: 'history' };
 Object.assign(ICONS, {
+  badge: 'M5 6h14v14.5H5zM10 3.5h4V8h-4zM8.5 12.5h7M8.5 16h4.5',
   book: 'M5.5 3.5H19v14H7a2.5 2.5 0 0 0-2.5 2.5V5a1.5 1.5 0 0 1 1-1.5zM4.5 20A1.5 1.5 0 0 0 6 21h13v-3.5M9 8h6',
   edit: 'M4 20h4L19.5 8.5l-4-4L4 16zM13 7l4 4',
   history: 'M3 12a9 9 0 1 0 3-6.7M3 4v4.5h4.5M12 7.5V12l3 2',
@@ -14661,7 +14681,7 @@ function fnMount(sel, v) {
   }
   if (v.ready) v.ready();
 }
-['plan', 'people', 'person', 'promises', 'prepare', 'agendas', 'meeting', 'say', 'account', 'sync', 'key', 'learn'].forEach(k => {
+['plan', 'role', 'people', 'person', 'promises', 'prepare', 'agendas', 'meeting', 'say', 'account', 'sync', 'key', 'learn'].forEach(k => {
   VIEWS['nb-' + k] = () => {
     const v = FN.screen(k, fnParts(UI.route));
     if (!v) { UI.route = { view: 'today' }; return VIEWS.today(); }
@@ -14836,7 +14856,7 @@ VIEWS.today = function () {
       '<button type="button" class="btn primary" data-main="1" data-act="fn-next">' + (n.live ? 'Continue' : 'Open agenda') + '</button>' +
       (day ? '<button type="button" class="ring" data-act="nav" data-view="nb-plan" title="Open your 90-day plan" aria-label="' + esc(n.day) + ', open your plan"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32"/><circle class="arc" cx="38" cy="38" r="32" transform="rotate(-90 38 38)" stroke-dasharray="' + (p * C).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><b><span>Day</span>' + day[1] + '</b></button>' :
       lifeDay() < 1 ? '<button type="button" class="ring" data-act="nav" data-view="nb-plan" title="Open your 90-day plan" aria-label="' + esc(dayLabel()) + ', open your plan"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32"/></svg><b>' + (1 - lifeDay()) + '<span>' + (lifeDay() === 0 ? 'day' : 'days') + '</span></b></button>' : '') + '</section>';
-    out.html = card + beforeHTML() + out.html;
+    out.html = card + beforeHTML() + dueHTML() + out.html;
   }
   return out;
 };
@@ -15148,7 +15168,7 @@ function fxPeopleHTML(eng) {
 ACTIONS['fx-ppl'] = () => { UI.wkAll = true; render(); };
 /* the numbers that need a look first, each with its line */
 function fxNumbersHTML() {
-  const ks = LD().kpis.filter(k => k.name).map(kpFacts), rank = { off: 0, watch: 1, on: 2, none: 3 }; if (!ks.length) return fxPeekWas();
+  const ks = LD().kpis.filter(k => k.name).map(kpFacts), rank = { off: 0, watch: 1, on: 2, none: 3 }; if (!ks.length) return earlyDays() ? '' : fxPeekWas();
   const on = ks.filter(f => f.st.key === 'on').length;
   return '<section class="card fx-num"><header class="sec-head"><h3>KPIs</h3><button type="button" class="link-btn small" data-act="nav" data-view="kpis">' + on + ' of ' + ks.length + ' on target</button></header><ul class="kx-list">' + ks.sort((a, b) => rank[a.st.key] - rank[b.st.key]).slice(0, 4).map(f => kxRow(f, false)).join('') + '</ul></section>';
 }
@@ -15156,7 +15176,7 @@ VIEWS.today = (was => function () {
   const eng = activeEngineers(); if (!eng.length) { const o = was.apply(this, arguments); return o; }
   const t = todayISO(), sub = esc(WEEKDAYS[parseISO(t).getDay()] + ' ' + fmtDate(t));
   return { title: greetingLine(), sub, html: '<div class="fx fx-today">' + fxHeroHTML(eng) + stWeekHTML() +
-    '<div class="fx-two"><div>' + (beforeHTML() || '') + needsNowHTML42(eng) + qlLineHTML42() + openWorkHTML(eng) + weekFeedHTML(eng) + '</div><div>' + fxPeopleHTML(eng) + fxNumbersHTML() + awayTodayHTML(eng) + comingUpHTML() + '</div></div></div>' };
+    '<div class="fx-two"><div>' + (beforeHTML() || '') + roleHTML() + needsNowHTML42(eng) + qlLineHTML42() + openWorkHTML(eng) + weekFeedHTML(eng) + '</div><div>' + fxPeopleHTML(eng) + fxNumbersHTML() + awayTodayHTML(eng) + comingUpHTML() + '</div></div></div>' };
 })(VIEWS.today);
 
 /* ------------------------------ KPIs: one big chart, every number beside it ------------------------------ */

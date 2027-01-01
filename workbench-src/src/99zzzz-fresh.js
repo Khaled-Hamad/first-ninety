@@ -43,7 +43,7 @@ function fxPeopleHTML(eng) {
 ACTIONS['fx-ppl'] = () => { UI.wkAll = true; render(); };
 /* the numbers that need a look first, each with its line */
 function fxNumbersHTML() {
-  const ks = LD().kpis.filter(k => k.name).map(kpFacts), rank = { off: 0, watch: 1, on: 2, none: 3 }; if (!ks.length) return fxPeekWas();
+  const ks = LD().kpis.filter(k => k.name).map(kpFacts), rank = { off: 0, watch: 1, on: 2, none: 3 }; if (!ks.length) return earlyDays() ? '' : fxPeekWas();
   const on = ks.filter(f => f.st.key === 'on').length;
   return '<section class="card fx-num"><header class="sec-head"><h3>KPIs</h3><button type="button" class="link-btn small" data-act="nav" data-view="kpis">' + on + ' of ' + ks.length + ' on target</button></header><ul class="kx-list">' + ks.sort((a, b) => rank[a.st.key] - rank[b.st.key]).slice(0, 4).map(f => kxRow(f, false)).join('') + '</ul></section>';
 }
@@ -51,7 +51,7 @@ VIEWS.today = (was => function () {
   const eng = activeEngineers(); if (!eng.length) { const o = was.apply(this, arguments); return o; }
   const t = todayISO(), sub = esc(WEEKDAYS[parseISO(t).getDay()] + ' ' + fmtDate(t));
   return { title: greetingLine(), sub, html: '<div class="fx fx-today">' + fxHeroHTML(eng) + stWeekHTML() +
-    '<div class="fx-two"><div>' + (beforeHTML() || '') + needsNowHTML42(eng) + qlLineHTML42() + openWorkHTML(eng) + weekFeedHTML(eng) + '</div><div>' + fxPeopleHTML(eng) + fxNumbersHTML() + awayTodayHTML(eng) + comingUpHTML() + '</div></div></div>' };
+    '<div class="fx-two"><div>' + (beforeHTML() || '') + roleHTML() + needsNowHTML42(eng) + qlLineHTML42() + openWorkHTML(eng) + weekFeedHTML(eng) + '</div><div>' + fxPeopleHTML(eng) + fxNumbersHTML() + awayTodayHTML(eng) + comingUpHTML() + '</div></div></div>' };
 })(VIEWS.today);
 
 /* ------------------------------ KPIs: one big chart, every number beside it ------------------------------ */

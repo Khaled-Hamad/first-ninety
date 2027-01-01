@@ -1,16 +1,17 @@
-import { vault } from "./vault.js?v=27";
-import { quick } from "./quick.js?v=27";
-import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=27";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=27";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, WORDING, LIBRARY, PREREAD } from "./plan.js?v=27";
-import { cloud, status } from "./cloud.js?v=27";
-import { prepKit, emptyPrep } from "./prep.js?v=27";
-import { merge } from "./merge.js?v=27";
-import { merge3, graft, describe, show, same } from "./merge3.js?v=27";
-import { history as versions, cover } from "./history.js?v=27";
-import { backups } from "./backups.js?v=27";
-import { msKit } from "./ms.js?v=27";
-import { workKit } from "./work.js?v=27";
+import { vault } from "./vault.js?v=28";
+import { quick } from "./quick.js?v=28";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=28";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=28";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, WORDING, LIBRARY, PREREAD } from "./plan.js?v=28";
+import { cloud, status } from "./cloud.js?v=28";
+import { prepKit, emptyPrep } from "./prep.js?v=28";
+import { merge } from "./merge.js?v=28";
+import { merge3, graft, describe, show, same } from "./merge3.js?v=28";
+import { history as versions, cover } from "./history.js?v=28";
+import { backups } from "./backups.js?v=28";
+import { msKit } from "./ms.js?v=28";
+import { roleKit } from "./role.js?v=28";
+import { workKit } from "./work.js?v=28";
 
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
@@ -367,7 +368,7 @@ let frame = null, team = null, opening = false;
 const W = () => frame?.contentWindow || window;
 function dropFrame() { team = null; toaster(null); document.body.classList.remove("open"); frame?.remove(); frame = null; }
 // "#promises" is the screen "nb-promises", "#m360/reports" is the screen "reports".
-const OLD = { today: "nb-plan", settings: "nb-account", more: "today" }, SCREENS = ["plan", "people", "person", "promises", "prepare", "agendas", "meeting", "say", "account", "sync", "key", "learn"];
+const OLD = { today: "nb-plan", settings: "nb-account", more: "today" }, SCREENS = ["plan", "people", "person", "promises", "prepare", "agendas", "meeting", "say", "account", "sync", "key", "learn", "role"];
 function pathOf(hash) {
   const [v, ...rest] = hash.replace(/^#/, "").split("/"), eid = v === "person" && person(rest[0])?.eid;
   if (eid && team?.has(eid)) return `engineer/${eid}/first90`;
@@ -397,7 +398,7 @@ function openTeam() {
       if (!S) return null; const n = upcoming()[0], d = dayOf(today());
       return { title: n.track === "person" ? who(n) : n.track === "manager" ? "Your manager" : "The whole team", sub: `${n.live ? "In progress" : nice(n.date)} · ${n.tpl.name}, ${n.tpl.total} min`, live: n.live, day: d < 1 ? "Not started yet" : d <= 90 ? `Day ${d} of 90` : `Day ${d}` };
     },
-    work: () => S ? work.waiting() : [], before: () => S ? work.before() : { total: 0, done: 0, list: [] }, tick: id => work.tick(id),
+    work: () => S ? work.waiting() : [], role: () => S ? role.info() : null, before: () => S ? work.before() : { total: 0, done: 0, list: [] }, tick: id => work.tick(id),
     // The planned 1:1 with one person, from their team record.
     open1on1(eid) { const p = S?.people.find(q => q.eid === eid && !q.gone); if (!p) return false; openMeeting(next("person", p.id)); return true; },
     addPerson: () => personDialog(), firstDay: () => startDialog(), weekend: () => S?.weekend, keyCount: () => S ? work.keys().length : 0,
@@ -414,7 +415,7 @@ function openTeam() {
     keep: why => versions.add(all(), why).catch(() => {}),
     rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=27", title: "Manager360" }); document.body.append(frame);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=28", title: "Manager360" }); document.body.append(frame);
   const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
 // Same theme and accent color for the sign-in, dialogs and lock screen.
@@ -598,7 +599,7 @@ function planView() {
     ninety(d), work.section(),
     h("div", { class: "today-grid" },
       h("div", { class: "today-main" }, sec("Coming up", "timer", btn("Bring in your calendar", ms.calendar, "small"), h("ul", { class: "wk-list" }, list.slice(1, 9).map(meetingRow)),
-        !here().length && h("div", { class: "callout" }, ic("people"), h("div", {}, "Add the people who report to you, and each one gets their own series of 1:1s.", h("div", { class: "btn-row" }, btn("Add a person", () => personDialog(), "small", "plus")))),
+        !here().length && h("div", { class: "callout" }, ic("people"), h("div", {}, d < 1 ? "Once you know who reports to you, add them here. Each one gets their own series of 1:1s." : "Add the people who report to you, and each one gets their own series of 1:1s.", h("div", { class: "btn-row" }, btn("Add a person", () => personDialog(), "small", "plus")))),
         list.length > 9 && h("p", { class: "more-btn" }, h("a", { class: "link-btn small", href: "#people" }, `See all ${here().length} people`)))),
       h("div", { class: "today-side" },
         sec("What you promised", "check", owed.length ? pill(`${owed.length} open`, "muted") : null, owed.length ? h("ul", { class: "nb-list" }, owed.slice(0, 6).map(p => promiseRow(p))) : none("No open promises. Add them during a meeting and they stay here until you keep them.")))));
@@ -654,7 +655,7 @@ function peopleView() {
         h("div", { class: "beads t-person", role: "img", "aria-label": `${done} ${done === 1 ? "meeting" : "meetings"} held` }, milestones("person").map(m => h("i", { class: past("person", p.id).some(x => x.tpl === m.id) ? "done" : "" }))),
         h("span", { class: "nextup muted small" }, n.live ? "Meeting in progress" : `${n.tpl.name}, ${nice(n.date)}`),
         btn(n.live ? "Continue" : "Open 1:1", () => openMeeting(n), "small"));
-    })) : h("div", { class: "empty-state" }, h("p", {}, "Nobody here yet. Add each person who reports to you to plan their 1:1s, keep notes and track what you promised them."))),
+    })) : h("div", { class: "empty-state" }, h("p", {}, dayOf(today()) < 1 ? "Nobody here yet. You'll find out who reports to you from your first day. Add them then, and each one gets a planned series of 1:1s." : "Nobody here yet. Add each person who reports to you to plan their 1:1s, keep notes and track what you promised them."))),
     left.length ? h("details", { class: "card nb-more" }, h("summary", {}, h("strong", {}, "Left the team"), h("span", {}, left.length)), h("ul", { class: "wk-list" }, left.map(p => h("li", { class: "wk-row" }, h("a", { class: "wk-who", href: "#person/" + p.id }, face(p, "sm"), h("span", { class: "wk-txt" }, h("span", { class: "wk-name", dir: "auto" }, p.name), h("span", { class: "wk-sub", dir: "auto" }, p.role || "Role not added"))))))) : null);
 }
 const FORM = { weekly: "Weekly 1:1", monthly: "Monthly career 1:1", quarterly: "Quarterly review", discovery: "Discovery 1:1" };
@@ -977,9 +978,10 @@ function syncView() {
     sec("Versions", "history", null, h("p", { class: "sec-help" }, "A version of everything is saved about once an hour while you work, and before big changes. Daily versions stay for a month, weekly ones for half a year, monthly ones for a year, and named ones until you delete them."),
       h("form", { class: "own", onsubmit: async e => { e.preventDefault(); const b = e.target.querySelector("button"); b.disabled = true; try { await team.save(); await save(); await versions.add(all(), "manual", label.value.trim()); toast("Version saved"); label.value = ""; } catch { toast("Couldn't save a version. This browser's storage is full or blocked."); } b.disabled = false; draw(); } }, label, h("button", { class: "btn" }, "Save a version now")), list));
 }
-const work = workKit({ S: () => S, save: () => save(), refresh: () => refresh(), page, sec, none, pill, btn, face, dateOf, dayOf, workday, day: () => dayOf(today()),
+const role = roleKit({ S: () => S, save: l => save(l), page, sec, btn, face, here, dateOf, day: () => dayOf(today()), addPerson: () => personDialog(), meetManager: () => openMeeting(next("manager")) });
+const work = workKit({ role, S: () => S, save: () => save(), refresh: () => refresh(), page, sec, none, pill, btn, face, dateOf, dayOf, workday, day: () => dayOf(today()),
   names: () => [...here().map(p => p.name), S.prep.me.mgrName], schedule: k => ms.schedule({ track: "key", pid: k.id, name: k.name, role: k.role, email: k.email, time: k.time, date: k.date >= today() ? k.date : workday(addDays(today() > S.start ? today() : S.start, 1)), tpl: { total: 30 } }) });
-const views = { key: work.keyView, learn: work.learnView, sync: syncView, plan: planView, people: peopleView, person: personView, promises: promisesView, prepare: (...rest) => prep.view(rest), agendas: agendasView, meeting: meetingView, say: sayView, account: accountView };
+const views = { role: role.view, key: work.keyView, learn: work.learnView, sync: syncView, plan: planView, people: peopleView, person: personView, promises: promisesView, prepare: (...rest) => prep.view(rest), agendas: agendasView, meeting: meetingView, say: sayView, account: accountView };
 function saveFile(text, name) {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   h("a", { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 5000);
@@ -1001,6 +1003,7 @@ function summary() {
   const out = [`First 90 days summary, ${nice(today())}`], say = t => out.push(t), P = S.prep;
   const qa = x => MEETINGS[x.tpl].segs.forEach((_, i) => { asks(x, i).forEach(([k, q]) => x.answers[k]?.a.trim() && say(`  ${q}\n    ${prep.line(x.answers[k].a)}`)); if (x.notes[i]?.trim()) say(`  Notes: ${prep.line(x.notes[i])}`); });
   const meetings = (track, pid) => S.sessions.filter(x => x.track === track && (x.pid || null) === (pid || null) && (answered(x) || Object.values(x.notes).some(n => n.trim()))).forEach(x => { say(`\n${MEETINGS[x.tpl].name}, ${x.done ? nice(x.date) : "in progress"}`); qa(x); });
+  if (role.lines().length) { say("\nYOUR ROLE"); role.lines().forEach(([l, t]) => say(`- ${l}: ${prep.line(t)}`)); }
   say("\nYOUR MANAGER"); P.agreements.filter(a => a.agreed?.trim()).forEach(a => say(`- ${a.label}: ${prep.line(a.agreed)}`)); meetings("manager");
   for (const p of S.people) { say(`\n${p.name.toUpperCase()}${p.role ? `, ${p.role}` : ""}`); meetings("person", p.id); }
   say("\nTEAM"); P.themes.filter(t => t.theme?.trim()).forEach(t => say(`- ${t.theme}${t.action ? ": " + prep.line(t.action) : ""}`)); meetings("team");

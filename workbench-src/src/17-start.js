@@ -26,17 +26,35 @@ CHANGE_ACTS['pre-done'] = el => {
   fnApi.toast('Task done', () => { back(); render(); });
 };
 
+/* until the first day, nobody can be expected to know the role, the team or the numbers */
+const earlyDays = () => !!FN && !S.meta.sample && lifeDay() < 1;
+const dayOne = () => WEEKDAYS[parseISO(S.settings.day1).getDay()] + ' ' + fmtDate(S.settings.day1);
+/* before anyone is added, Today has no list of its own for what is due in the work plan */
+function dueHTML() {
+  if (!FN || S.meta.sample || lifeDay() < 1 || activeEngineers().length) return '';
+  const l = FN.work(); if (!l.length) return '';
+  return '<section class="card pre-card"><header class="sec-head"><h3>From your work plan</h3><button type="button" class="link-btn small" data-act="nav" data-view="nb-plan">Open plan</button></header><ul class="todo-list">' + l.slice(0, 5).map(t => '<li class="todo' + (t.late ? ' late' : '') + '"><label class="todo-chk" title="Mark as done"><input type="checkbox" data-act-change="pre-done" data-id="' + esc(t.id) + '" aria-label="Mark as done: ' + esc(t.text) + '"></label>' +
+    '<button type="button" class="todo-t" data-act="nav" data-view="nb-plan"><span class="todo-text">' + esc(t.text) + '</span><span class="todo-meta">' + esc(t.kind) + ' · ' + (t.late ? '<span class="bad-t">was due ' + esc(t.when) + '</span>' : 'due today') + '</span></button></li>').join('') + '</ul></section>';
+}
+
+/* ------------------------------ finding out the role, from the first day ------------------------------ */
+const roleRow = (p, btns) => '<li' + (p.done ? ' class="is-ok"' : '') + '><div class="st-t"><b>' + esc(p.t) + (p.done ? '<span class="sr-only">, recorded</span>' : '') + '</b><span dir="auto">' + esc(p.s) + '</span></div>' + (btns ? '<div class="btn-row">' + btns + '</div>' : '') + '</li>';
+const roleGo = (p, l) => '<button type="button" class="btn small" data-act="st-role" data-id="' + p.id + '" aria-label="' + esc(l + ': ' + p.t) + '">' + l + '</button>';
+function roleHTML(foot) {
+  const r = FN && !S.meta.sample && FN.role(); if (!r || !(r.ask || foot)) return '';
+  return '<section class="card setup st-setup role-card"><header class="sec-head"><h3>Find out your role</h3><span class="muted small">' + r.n + ' of ' + r.parts.length + ' recorded</span></header><ol class="st-steps">' +
+    r.parts.map(p => roleRow(p, p.id === 'team' && !p.done && !activeEngineers().length ? '<button type="button" class="btn small" data-act="st-person">' + icon('plus') + 'Add a person</button>' : roleGo(p, p.done ? 'Edit' : p.id === 'team' ? 'Confirm' : 'Add'))).join('') + '</ol>' + (foot || '') + '</section>';
+}
+ACTIONS['st-role'] = (b, d) => go('nb-role', { id: d.id });
+
 /* ------------------------------ the first visit ------------------------------ */
 const _setupSt = setupHTML;
 setupHTML = function () {
   if (!FN || S.meta.sample) return _setupSt();
-  const d = S.settings.day1, keys = FN.keyCount(), step = (t, s, btns) => '<li><div class="st-t"><b>' + t + '</b><span>' + s + '</span></div><div class="btn-row">' + btns + '</div></li>';
-  const go = (v, l) => '<button type="button" class="btn small" data-act="nav" data-view="' + v + '">' + l + '</button>';
-  return '<section class="card setup st-setup"><header class="sec-head"><h3>Set up your team</h3></header><ol class="st-steps">' +
-    step('Check your first day', 'It is set to ' + esc(WEEKDAYS[parseISO(d).getDay()] + ' ' + fmtDate(d)) + '. Every date in the plan counts from it.', '<button type="button" class="btn small" data-act="st-day1">Change</button>') +
-    step('Add the people who report to you', 'A name is enough to start. Each person gets a planned series of 1:1s.', '<button type="button" class="btn small primary" data-act="st-person">' + icon('plus') + 'Add a person</button>' + go('import', 'Import from Excel')) +
-    step('Add the key people outside your team', keys ? plural(keys, 'person', 'people') + ' added so far.' : 'Your peers, partner teams, HR and internal customers.', go('nb-key', keys ? 'Open' : 'Add')) +
-    '</ol><p class="muted small">Want to look around first? <button type="button" class="link-btn" data-act="load-sample">Load the sample team</button></p></section>';
+  const day = '<button type="button" class="link-btn" data-act="st-day1">Change</button>', look = 'Want to look around first? <button type="button" class="link-btn" data-act="load-sample">Load the sample team</button>';
+  if (!earlyDays()) return roleHTML('<p class="muted small">Day 1 is set to ' + esc(dayOne()) + '. ' + day + '. ' + look + '</p>');
+  return '<section class="card setup st-setup role-card"><header class="sec-head"><h3>From your first day</h3></header><p>You will find out these four things after you start on ' + esc(dayOne()) + ' (' + day + '). Nothing to fill in before then.</p><ol class="st-steps">' +
+    FN.role().parts.map(p => roleRow(p, p.done ? roleGo(p, 'Edit') : '')).join('') + '</ol><p class="muted small">Already know something? <button type="button" class="link-btn" data-act="nav" data-view="nb-role">Add it to Your role</button>. ' + look + '</p></section>';
 };
 ACTIONS['st-day1'] = () => FN.firstDay();
 ACTIONS['st-person'] = () => FN.addPerson();

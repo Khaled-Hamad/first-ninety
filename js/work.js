@@ -1,30 +1,33 @@
 // The work around the meetings in the first 90 days: dated tasks in five stages, the people to meet
 // outside the team, and questions asked of several people so their answers can be compared.
-import { h, ic, toast, dialog, field, nice, soft, today, addDays, uid } from "./ui.js?v=27";
+import { h, ic, toast, dialog, field, nice, soft, today, addDays, uid } from "./ui.js?v=28";
 
 export const LINES = { learn: ["Learn the business", "book"], people: ["Build relationships", "people"], expect: ["Settle expectations", "target"], wins: ["Earn early wins", "star"] };
 export const STAGES = [
-  { id: "pre", name: "Before", title: "Before day one", day: 0, aim: "Arrive with context, questions and a calendar that is already filling up.", exit: "You can explain what the company sells, who your team serves and what your first week looks like." },
-  { id: "w1", name: "Week 1", title: "Week 1", day: 7, aim: "Listen, get set up and find out what success means here.", exit: "You have met your manager and your team, and you know the top priorities and what you may decide alone." },
+  { id: "pre", name: "Before", title: "Before day one", day: 0, aim: "Arrive rested, with some background and good questions. The role itself becomes clear from day one.", exit: "You can say what the company does, introduce yourself in two minutes, and you know where to be on day one." },
+  { id: "w1", name: "Week 1", title: "Week 1", day: 7, aim: "Find out what the role is, who reports to you and what success means here.", exit: "You know your responsibilities, who you report to and who reports to you. You have met them, and you know the top priorities and what you may decide alone." },
   { id: "d30", name: "Day 30", title: "Weeks 2 to 4", day: 30, aim: "Understand how the work really gets done before you change any of it.", exit: "You can name the team's main strength and main risk, and your manager agrees with both." },
   { id: "d60", name: "Day 60", title: "Days 31 to 60", day: 60, aim: "Fix one or two problems that people actually asked you to fix.", exit: "At least one early win is visible to the team and to someone outside it." },
   { id: "d90", name: "Day 90", title: "Days 61 to 90", day: 90, aim: "Turn what you learned into a direction the team helped shape.", exit: "The team has agreed goals with owners, and your manager has told you how you are doing." }];
-// id, stage, line, due on day, wording, and the tick it had in the older checklists
+// id, stage, line, due on day, wording, and the tick it had in the older checklists.
+// The role, the team and the reporting lines are only known from the first day, so nothing before it may depend on them.
 const TASKS = [
-  ["a6", "pre", "expect", 0, "Confirm your title, reporting line and terms in writing, plus your start time and equipment", "before0"],
-  ["a2", "pre", "learn", 0, "Ask your manager for an org chart, current goals, onboarding material and recent team reports", "before2"],
+  ["a0", "pre", "expect", 0, "Confirm your start time, where to go and what to bring"],
   ["a1", "pre", "learn", 0, "Read up on the company: its results, products, customers and recent news", "before1"],
-  ["a3", "pre", "people", 0, "Ask who the key people are outside your team, and request introductions"],
   ["a4", "pre", "people", 0, "Prepare a short introduction and practice it aloud", "before3"],
-  ["a5", "pre", "expect", 0, "Write down three assumptions about the role that you want to test"],
   ["a7", "pre", "wins", 0, "Choose what you will stop doing from your last role"],
   ["a8", "pre", "wins", 0, "Finish your old job well, and take no confidential files", "before4"],
   ["a9", "pre", "wins", 0, "Rest for a few days", "before5"],
   ["b7", "w1", "expect", 1, "Book the first 60 minutes with your manager", "week10"],
-  ["b8", "w1", "people", 1, "Book a first 1:1 with every direct report, and send the invitations", "week11"],
+  ["r1", "w1", "expect", 1, "Find out your responsibilities, who you report to and who reports to you"],
+  ["a2", "w1", "learn", 1, "Ask your manager for an org chart, current goals, onboarding material and recent team reports", "before2"],
+  ["a6", "w1", "expect", 2, "Get your title, reporting line and terms confirmed in writing", "before0"],
+  ["b8", "w1", "people", 2, "Book a first 1:1 with every direct report, and send the invitations", "week11"],
   ["b1", "w1", "learn", 2, "Get access to every system, dashboard and shared folder you need"],
   ["b9", "w1", "people", 3, "Hold the first team meeting", "week13"],
   ["b5", "w1", "expect", 3, "Agree what success looks like with your manager, and send it back in writing", "week15"],
+  ["a3", "w1", "people", 4, "Ask who the key people are outside your team, and request introductions"],
+  ["a5", "w1", "expect", 4, "Write down three assumptions about the role that you want to test"],
   ["b2", "w1", "learn", 5, "Learn the numbers your team is measured on, and where each one comes from"],
   ["b3", "w1", "people", 5, "Find a peer manager who can explain how things work here"],
   ["b6", "w1", "expect", 5, "Clarify what you can approve alone: spending, hiring, leave and priorities"],
@@ -52,6 +55,14 @@ const TASKS = [
   ["e4", "d90", "expect", 90, "Review your first 90 days with your manager, and agree your own development goal"],
   ["e6", "d90", "wins", 90, "Plan the next 90 days while the lessons are fresh"]
 ].map(([id, stage, line, day, text, was]) => ({ id, stage, line, day, text, was }));
+// Starting tasks that have moved: where they were, and their wording if that changed. An edit saved back then repeats
+// both, so what it repeats is not a choice and gives way to the new place. Edits made since carry "at".
+const MOVED = { a2: ["pre", 0], a3: ["pre", 0], a5: ["pre", 0], a6: ["pre", 0, "Confirm your title, reporting line and terms in writing, plus your start time and equipment"], b8: ["w1", 1] };
+function changes(id, v) {
+  const m = MOVED[id]; if (!v || !m || v.at) return v; const o = { ...v };
+  if (o.stage === m[0] && o.day === m[1]) { delete o.stage; delete o.day; } if (o.text === m[2]) delete o.text;
+  return o;
+}
 const QUESTIONS = [
   ["How we got here", ["How has the team performed over the last two years, and who says so?", "Which past change failed, and what do people think caused it?", "What is the team proud of that I must not break?"]],
   ["Where we are now", ["What does the team spend its time on that nobody would miss?", "Who do people go to when something is urgent, whatever the org chart says?", "Which risk does everyone know about but nobody raises?", "What do our customers complain about most?", "Which people or skills would hurt us most to lose?"]],
@@ -64,7 +75,7 @@ export function workKit(ctx) {
   const work = () => S().work ||= {}, keys = () => S().keys ||= [], learn = () => S().learn ||= {}, mine = () => S().asks ||= [];
   const keep = () => { ctx.save(); ctx.refresh(); };
   // A task is its starting wording plus whatever was changed. Only the changes are stored.
-  const tasks = () => { const w = work(); return [...TASKS.map(t => ({ ...t, done: !!(t.was && S().checks[t.was]), ...w[t.id] })), ...Object.entries(w).filter(([, v]) => v.own).map(([id, v]) => ({ ...v, id }))].filter(t => !t.gone).sort((a, b) => a.day - b.day); };
+  const tasks = () => { const w = work(); return [...TASKS.map(t => ({ ...t, done: !!(t.was && S().checks[t.was]) || t.id === "r1" && ctx.role.done(), ...changes(t.id, w[t.id]) })), ...Object.entries(w).filter(([, v]) => v.own).map(([id, v]) => ({ ...v, id }))].filter(t => !t.gone).sort((a, b) => a.day - b.day); };
   const set = (id, v) => { work()[id] = { ...work()[id], ...v }; };
   const due = t => t.day < 1 ? addDays(ctx.dateOf(1), -1) : ctx.workday(ctx.dateOf(t.day));
   const stageNow = () => { const d = ctx.day(); return d < 1 ? "pre" : (STAGES.find(s => s.day >= d) || STAGES.at(-1)).id; };
@@ -75,6 +86,7 @@ export function workKit(ctx) {
     const on = due(t), late = !t.done && on < today();
     return h("li", { class: t.done ? "is-done" : "" }, h("label", {}, h("input", { type: "checkbox", checked: t.done, onchange: e => { set(t.id, { done: e.target.checked }); keep(); } }),
       h("span", {}, h("span", { class: "wt", dir: "auto" }, t.text), !t.done && h("span", { class: "wd" + (late ? " late" : "") }, late ? `Was due ${soft(on)}` : on === today() ? "Due today" : `By ${soft(on)}`), t.note && h("span", { class: "wd", dir: "auto" }, t.note))),
+      t.id === "r1" && h("a", { class: "btn small", href: "#role" }, "Open"),
       h("button", { type: "button", class: "icon-btn", "aria-label": `Edit: ${t.text}`, title: "Edit", onclick: () => taskDialog(t) }, ic("edit")));
   }
   function taskDialog(t, stage, line) {
@@ -86,7 +98,7 @@ export function workKit(ctx) {
       // A date that wasn't touched stays tied to Day 1. A new one moves the task to the stage it falls in.
       const v = { text: text.value.trim(), note: note.value.trim(), line: ln.value }, day = t && on.value === first ? t.day : Math.max(0, ctx.dayOf(on.value));
       const st = t && day === t.day ? t.stage : day < 1 ? "pre" : (STAGES.find(s => s.day >= day) || STAGES.at(-1)).id;
-      set(t?.id || "own-" + uid(), { ...v, day, stage: st, ...(t ? {} : { own: true, done: false }) }); close(); picked = st; keep(); toast(t ? "Changes saved" : "Task added");
+      set(t?.id || "own-" + uid(), { ...v, day, stage: st, at: 2, ...(t ? {} : { own: true, done: false }) }); close(); picked = st; keep(); toast(t ? "Changes saved" : "Task added");
     } });
   }
   async function copy() {
@@ -103,7 +115,7 @@ export function workKit(ctx) {
       h("label", { class: "exit" + (there ? " there" : "") }, h("input", { type: "checkbox", checked: there, onchange: e => { set("x-" + id, { done: e.target.checked }); keep(); } }), h("span", {}, h("b", {}, there ? "You're ready to move on. " : "Ready to move on when: "), s.exit, done < l.length && there ? ` ${l.length - done} ${l.length - done === 1 ? "task is" : "tasks are"} still open.` : "")));
   }
   // For Today: what is late or due now. Once the job has started, what was left from before it stays on the plan only.
-  const waiting = () => tasks().filter(t => !t.done && due(t) <= today() && (t.stage !== "pre" || ctx.day() < 1)).map(t => ({ id: t.id, text: t.text, late: due(t) < today(), when: soft(due(t)), kind: LINES[t.line]?.[0] || "" }));
+  const waiting = () => tasks().filter(t => !t.done && due(t) <= today() && (t.stage !== "pre" || ctx.day() < 1) && !(t.id === "r1" && ctx.role.info().ask)).map(t => ({ id: t.id, text: t.text, late: due(t) < today(), when: soft(due(t)), kind: LINES[t.line]?.[0] || "" }));
   const tick = id => { set(id, { done: true }); ctx.save(); return () => { set(id, { done: false }); ctx.save(); }; };
 
   // For Today, until the first day: what is left of the stage before it.
@@ -129,7 +141,7 @@ export function workKit(ctx) {
   function keyView() {
     const l = keys(), n = s => l.filter(k => k.status === s).length, order = { booked: 0, meet: 1, met: 2 }, sorted = [...l].sort((a, b) => order[a.status] - order[b.status] || (a.date || "9").localeCompare(b.date || "9"));
     return page("Key people", l.length ? `${n("met")} met, ${n("booked")} booked, ${n("meet")} still to arrange` : "The people outside your team whose support you will need", btn("Add a person", () => keyDialog(), "primary", "plus"),
-      h("section", { class: "card" }, l.length ? h("ul", { class: "wk-list" }, sorted.map(keyRow)) : h("div", { class: "empty-state" }, h("p", {}, "Nobody here yet. Think of peers, partner teams, HR, finance and your internal customers. Ask your manager who else matters. Your direct reports stay in People & 1:1s."), btn("Add a person", () => keyDialog(), "", "plus"))));
+      h("section", { class: "card" }, l.length ? h("ul", { class: "wk-list" }, sorted.map(keyRow)) : h("div", { class: "empty-state" }, h("p", {}, ctx.day() < 1 ? "Nobody here yet. You can fill this in from your first day, when your manager can tell you who matters most." : "Nobody here yet. Think of peers, partner teams, HR, finance and your internal customers. Ask your manager who else matters. Your direct reports stay in People & 1:1s."), btn("Add a person", () => keyDialog(), "", "plus"))));
   }
 
   /* ---- one question, several answers ---- */
