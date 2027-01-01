@@ -1,7 +1,7 @@
 // Unlocking with Face ID, a fingerprint or the device PIN. Optional, and only for the device it was turned on for.
 // The device's passkey gives a secret that never leaves it unprompted. That secret seals the encryption key here.
 // The passphrase itself is not stored, and nothing about this goes to the cloud.
-import { vault } from "./vault.js?v=22";
+import { vault } from "./vault.js?v=23";
 const SLOT = "first-ninety.quick", DAYS = 30, enc = new TextEncoder();
 const b64 = u => btoa(String.fromCharCode(...new Uint8Array(u))), bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), rand = n => crypto.getRandomValues(new Uint8Array(n));
 const read = () => { try { return JSON.parse(localStorage.getItem(SLOT)); } catch { return null; } };

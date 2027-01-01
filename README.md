@@ -65,6 +65,10 @@ Open `signin.html#authenticator`, sign in with Google and set up a new one. Beca
 
 `js/work.js` holds three things. **Your work plan** on the 90-day plan has 40 tasks in five stages and four kinds of work. Their dates count from Day 1, so moving it moves them, and only changes to the starting tasks are stored. **Key people** tracks the people to meet outside the team. **What I'm learning** keeps several people's answers under one question. Late and due tasks also show on Today. It's all part of the encrypted notes, so it syncs and is backed up with them.
 
+## KPIs & goals
+
+`workbench-src/src/16-kpis.js` draws one screen from the KPIs and objectives kept with the Leadership view, so nothing is entered twice. Each KPI or key result keeps `reads`, one dated value a day, written whenever its number changes or is entered under **Update numbers**. Live measures with weekly records (1:1s held, pulse, SLA and so on) are charted from those. A trend needs three readings over at least two weeks; an outlook needs four over three weeks and a clear direction, and is a straight line from the last six readings.
+
 ## Outlook and Teams
 
 There is no link to a Microsoft account, so nothing needs an administrator's approval and the app can't read anything in Microsoft 365.
@@ -99,10 +103,10 @@ Then open http://localhost:8000.
 
 Answers are stored with their question, so changing the lists doesn't mix up old notes.
 
-After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 7 to 8):
+After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 23 to 24):
 
 ```sh
-sed -i 's/?v=22/?v=23/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v22/first-ninety-v23/' sw.js
+sed -i 's/?v=23/?v=24/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v23/first-ninety-v24/' sw.js
 ```
 
 Manager360 is built from `workbench-src/`: run `npm install` there, then `python3 build.py`. `vendor/` holds Firebase's authentication library, bundled with esbuild.

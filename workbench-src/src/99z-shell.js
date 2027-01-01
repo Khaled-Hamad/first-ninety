@@ -3,7 +3,7 @@
    Everything appears once. What isn't a screen lives in your own menu.
    ===================================================================== */
 {
-  const order = ['today', 'dashboard', 'know', 'schedule', 'wrapup', 'reports', 'leader'];
+  const order = ['today', 'kpis', 'dashboard', 'know', 'schedule', 'wrapup', 'reports', 'leader'];
   NAV.sort((a, b) => (order.indexOf(a.v) + 99) % 99 - (order.indexOf(b.v) + 99) % 99);
 }
 const shMe = cls => {

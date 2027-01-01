@@ -827,6 +827,7 @@ VIEWS.guide = function () {
     '<li><b>Mid-year calibration and annual review</b>: “Draft from records” pulls the evidence, scorecards and 360 synthesis for you to edit.</li>' +
     '<li><b>Executive reviews</b>: Day-90 review, quarterly business & talent review, efficiency audit and next-year plan — each exports to PowerPoint and Word.</li></ul></section>' +
     '<section class="card"><h3>Upward — the Leadership view</h3><ul>' +
+    '<li><b>KPIs & goals</b> (in the menu) shows every KPI and objective against its target, with trends, an outlook and what needs attention. Update all the numbers in one go under <b>Update numbers</b>.</li>' +
     '<li><b>Strategy, OKRs and KPIs</b>: a strategy on a page with pillars, objectives with key results (progress from baseline to target), and KPIs you type in or take live from your records.</li>' +
     '<li><b>Achievements, risks and decisions</b>: add your own, or take them from impact logs, 1:1s, the skill matrix, workload and upward 1:1s with one click.</li>' +
     '<li><b>Mandatory deliverables</b>: business reviews, OKR and KPI updates, plans and attestations with their due dates. The red number on the menu counts those due within a week or overdue, and names them.</li>' +
