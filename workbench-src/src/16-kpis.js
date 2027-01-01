@@ -302,7 +302,7 @@ function kpDetail(k) {
   const say = [kpMove(f), kpTrendText(f), kpForecastText(f)].filter(Boolean);
   return { title: k.name, sub: esc([k.cat, k.pillar ? pillarName(k.pillar) : '', k.owner].filter(Boolean).join(' · ')), html: '<button type="button" class="link-btn kp-back" data-act="kp-tab" data-tab="dash">' + icon('back') + 'KPIs & goals</button>' +
     '<section class="card kp-big"><div class="kp-now"><b>' + esc(kpVal(f.cur, f.u)) + '</b>' + kpPill(f.st) + '<span class="muted">' + (num(k.target) == null ? 'no target set' : 'target ' + esc(kpTarget(k))) + '</span><span class="rpt-sp"></span>' + kpRangeSeg() + '</div>' +
-    kpChart(f.pts, { w, h: isPhone() ? 220 : 280, big: true, days: kpDays(), unit: f.u, target: num(k.target), fc: f.fc, title: k.name + ' over time', empty: 'Add the first reading below to start the chart.' }) +
+(f.pts.length ? '<div class="kx-plot" data-id="' + esc(k.id) + '"></div>' : '<div class="ch-empty">Add the first reading below to start the chart.</div>') +
     (say.length ? '<ul class="tight kp-say">' + say.map(s => '<li>' + esc(s) + '.</li>').join('') + '</ul>' : '<p class="muted small">Add a few dated readings and the change, trend and outlook appear here.</p>') + (f.fc ? '<p class="muted small">The dotted line extends the recent trend in a straight line. It is only an estimate.</p>' : '') +
     '<div class="btn-row"><button type="button" class="btn" data-act="kp-edit" data-id="' + esc(k.id) + '">' + icon('edit') + 'Edit KPI and target</button></div></section>' +
     (k.src ? '' : '<section class="card"><header class="sec-head"><h3>Add a reading</h3></header>' + kpReadForm(k, f.u) + '</section>') +

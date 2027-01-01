@@ -345,3 +345,41 @@ body { letter-spacing: 0; } ::selection { background: color-mix(in srgb, var(--a
 }
 .view .tabs.tabs { background: var(--bg); z-index: 20; }
 @media (max-width: 760px) { .kx-ctl .seg-ctl .seg-btn { flex: 1; } }
+
+/* =====================================================================
+   Every other screen: the same open page. Groups are set apart by space,
+   numbers stand in one strip, and boxes are kept for things you can pick up
+   ===================================================================== */
+.view .card.card:not(:where(.fx .card, .confidential, .eng-card, .ppl-card, .okr-card, .need-card, .empty-state, .setup, .lock-card, .cover-opt, .where-card, .hero)) { background: none; border: 0; border-radius: 0; padding: 0; box-shadow: none; margin: 0 0 44px; }
+.view .sec-head h3, .view .phase-head h3, .view .panel h3 { font-size: 19px; line-height: 26px; font-weight: 600; letter-spacing: -.015em; } .view .sec-head { margin-bottom: 12px; }
+.two-col, .today-grid, .ch-grid, .rpt { gap: 0 56px; } .ch-grid { row-gap: 0; } .nb { gap: 0; } .rpt { display: block; }
+.view .rpt-bar, .view .wfm-top { margin-bottom: 24px; } .view > .tabs, .wfm .tabs, .kp > .tabs { margin-bottom: 28px; }
+
+/* numbers in a strip */
+.view .tiles, .view .kpis { gap: 28px 0; margin: 0 0 44px -21px; clip-path: inset(-12px -12px -12px 1px); }
+.view .tiles > *, .view .kpis > * { background: none; border: 0; border-inline-start: 1px solid var(--line); border-radius: 0; box-shadow: none; padding: 2px 20px; min-height: 0; overflow: visible; }
+.view .tiles .tile.tile.tile .tile-v, .view .kpis .kpi-v { color: var(--fg-strong); font-size: 32px; line-height: 38px; font-weight: 600; letter-spacing: -.03em; } .view .tile-l { font-size: 14px; color: var(--fg-2); } .view .kpi-l { font-size: 14px; font-weight: 500; }
+.tile.t-good .tile-l::before, .tile.t-watch .tile-l::before, .tile.t-bad .tile-l::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.view button.tile, .view .kpi.clickable { transition: background .15s ease; } @media (hover: hover) { .view button.tile:hover, .view .kpi.clickable:hover { background: var(--fill); box-shadow: none; transform: none; } } .view .mini-kpis > div { background: none; border: 0; padding: 0; }
+.view .glance { gap: 0 24px; } .view .glance > * { background: none; border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 12px 0; }
+
+/* the next meeting, on the 90-day plan */
+.view .nb-plan .lead.card.card { padding: 32px 36px; border-radius: 24px; background: var(--hz); color: #FFFFFF; } .nb-plan .lead h2 { font-size: clamp(30px, 3.6vw, 46px); line-height: 1.08; font-weight: 600; letter-spacing: -.032em; color: #FFFFFF; margin: 6px 0 12px; } .nb-plan .lead h3, .nb-plan .lead p, .nb-plan .lead p b { color: var(--hz-2); font-size: 16px; line-height: 24px; letter-spacing: 0; } .nb-plan .lead p b { color: #FFFFFF; }
+.nb-plan .lead .pill { background: rgba(255, 255, 255, .15); color: #FFFFFF; } .nb-plan .lead .btn { background: rgba(255, 255, 255, .15); color: #FFFFFF; border-color: transparent; border-radius: 99px; padding-inline: 18px; min-height: 40px; } @media (hover: hover) { .nb-plan .lead .btn:hover { background: rgba(255, 255, 255, .24); } } .nb-plan .lead .btn.primary { background: #FFFFFF; color: color-mix(in srgb, var(--acc-l) 80%, #000); } @media (hover: hover) { .nb-plan .lead .btn.primary:hover { background: color-mix(in srgb, #FFFFFF 88%, var(--acc-l)); } } .nb-plan .lead :focus-visible { outline-color: #FFFFFF; }
+.nb-plan .lead .agenda .seg { background: rgba(255, 255, 255, .12); color: #FFFFFF; border: 0; } .nb-plan .lead .agenda span { color: var(--hz-2); }
+
+/* steps and forms run down the page, one line between them */
+.view .phase.card.card, .view .form-sec.card.card, .view .panel.card.card { padding-top: 28px; margin-bottom: 36px; border-top: 1px solid var(--line); } .view .coll-form > .form-sec:first-of-type, .run .stage > .panel.card.card:first-child { border-top: 0; padding-top: 0; }
+.lc.done .lc-t { text-decoration: none; } .view .hz-year { margin-bottom: 32px; } .hz-year .hz-track { cursor: default; } .view[data-v=lifecycle] > .hz-year + .card .big-num, .view[data-v=lifecycle] > .hz-year + .card .kicker { display: none; }
+.coll, .run, .settings-layout { column-gap: 48px; } .view .coll-list.card.card { margin: 0; } .ci { border-radius: 12px; } .view .rail-card.card.card { margin: 0; } .set-toc { background: none; border: 0; box-shadow: none; padding: 0; } .set-toc.set-toc.tabs42 a { border: 0; border-radius: 10px; }
+.fw-card { background: var(--surface-2); } .fx-wide { margin-bottom: 44px; } .fx-wide .kx-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; } .fx-wide .kx-list li:nth-child(2) { border-top: 0; }
+@media (prefers-reduced-motion: no-preference) { .fx-draw svg.ch { animation: fx-wipe .6s var(--in-out) both; } .view[data-v=lifecycle] .hz.fx-in .hz-gone { animation: fx-grow .9s var(--in-out) both; } }
+@media (max-width: 760px) {
+  .view .card.card:not(:where(.fx .card, .confidential, .eng-card, .ppl-card, .okr-card, .need-card, .empty-state, .setup, .lock-card, .cover-opt, .where-card, .hero)) { margin-bottom: 36px; } .view .nb-plan .lead.card.card { padding: 24px 20px; border-radius: 20px; } .nb-plan .lead h2 { font-size: 29px; }
+  .view .tiles, .view .kpis { gap: 22px 0; margin-bottom: 36px; margin-inline-start: -17px; } .view .tiles > *, .view .kpis > * { padding-inline: 16px 10px; } .view .tiles .tile.tile.tile .tile-v, .view .kpis .kpi-v { font-size: 26px; line-height: 32px; }
+  .fx-wide .kx-list { grid-template-columns: minmax(0, 1fr); } .fx-wide .kx-list li:nth-child(2) { border-top: 1px solid var(--line); }
+}
+.view .confidential { background: color-mix(in srgb, var(--bad) 5%, var(--bg)); border: 1px solid var(--bad-line); border-radius: 16px; padding: 22px 24px; margin-bottom: 44px; } .view .confidential::before { display: none; }
+.view .up-card { border-top: 1px solid var(--line); } .view .eng-card, .view .ppl-card { border-radius: 16px; margin: 0; transition: border-color .15s ease; } @media (hover: hover) { .view .eng-card:hover { border-color: var(--line-strong); } }
+.ld-due.ld-due, .ld-pack.ld-pack { border: 0; }
+.view svg.ch { overflow: visible; } .view .tiles.c6 .tile-sp svg { width: 60px; }

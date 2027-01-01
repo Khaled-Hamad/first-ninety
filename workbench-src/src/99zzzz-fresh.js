@@ -7,9 +7,9 @@ const FX_SEEN = {}; /* an entrance plays once per visit, never on a redraw */
 const fxFirst = k => { if (FX_SEEN[k]) return ''; FX_SEEN[k] = 1; return ' fx-in'; };
 
 /* ------------------------------ Today: the track ------------------------------ */
-function fxTrackHTML() {
-  const d = lifeDay(), first = FN && !S.meta.sample && d <= 90 && FN.track ? FN.track() : null, span = first ? 90 : 365, x = v => (Math.max(0, Math.min(span, v)) / span * 100).toFixed(2) + '%';
-  let lanes, ticks;
+function fxTrackHTML(year) {
+  const d = lifeDay(), first = !year && FN && !S.meta.sample && d <= 90 && FN.track ? FN.track() : null, span = first ? 90 : 365, x = v => (Math.max(0, Math.min(span, v)) / span * 100).toFixed(2) + '%';
+  let lanes, ticks; const tag = year ? 'div' : 'button';
   if (first) {
     lanes = first.map(l => '<div class="hz-lane"><span>' + esc(l.name) + '</span><div>' + l.marks.map(m => '<i class="' + (m.done ? 'done' : m.day < d ? 'late' : '') + '" style="left:' + x(m.day - 1) + '" title="' + esc(m.name + ', about day ' + m.day + (m.done ? ', done' : '')) + '"></i>').join('') + '</div></div>').join('');
     ticks = [[0, 'Day 1'], [30, 'Day 30'], [60, 'Day 60'], [90, 'Day 90']];
@@ -18,9 +18,9 @@ function fxTrackHTML() {
     ticks = [[0, 'Day 1'], [91, 'Q2'], [182, 'Q3'], [273, 'Q4'], [365, 'Day 365']];
   }
   const yd = ((d - 1) % 365 + 365) % 365 + 1, at = d < 1 ? 0 : first ? d - .5 : yd;
-  return '<button type="button" class="hz-track' + (first ? '' : ' one') + '" data-act="nav" data-view="' + (first ? 'nb-plan' : 'lifecycle') + '" aria-label="' + esc(dayLabel(' of ' + span)) + '. Open the plan">' +
+  return '<' + tag + (year ? ' role="img"' : ' type="button"') + ' class="hz-track' + (first ? '' : ' one') + '" data-act="' + (year ? '' : 'nav') + '" data-view="' + (first ? 'nb-plan' : 'lifecycle') + '" aria-label="' + esc(dayLabel(' of ' + span)) + (year ? '' : '. Open the plan') + '">' +
     '<span class="hz-rows">' + lanes + '<span class="hz-over"><span class="hz-gone" style="width:' + x(at) + '"></span><span class="hz-now" style="left:' + x(at) + '"><em>' + (d < 1 ? 'Today' : 'Day ' + d) + '</em></span></span></span>' +
-    '<span class="hz-ticks">' + ticks.map((t, i) => '<b class="' + (i === 0 ? 'a' : i === ticks.length - 1 ? 'z' : '') + '" style="left:' + x(t[0]) + '">' + t[1] + '</b>').join('') + '</span></button>';
+    '<span class="hz-ticks">' + ticks.map((t, i) => '<b class="' + (i === 0 ? 'a' : i === ticks.length - 1 ? 'z' : '') + '" style="left:' + x(t[0]) + '">' + t[1] + '</b>').join('') + '</span></' + tag + '>';
 }
 function fxHeroHTML(eng) {
   const n = FN && !S.meta.sample && FN.next && FN.next(), d = lifeDay(), over = eng.map(e => ({ e, c: cadence(e) })).filter(r => r.c.weekly.state !== 'ok' && !r.c.weekly.ahead)[0];
@@ -43,7 +43,7 @@ function fxPeopleHTML(eng) {
 ACTIONS['fx-ppl'] = () => { UI.wkAll = true; render(); };
 /* the numbers that need a look first, each with its line */
 function fxNumbersHTML() {
-  const ks = LD().kpis.filter(k => k.name).map(kpFacts), rank = { off: 0, watch: 1, on: 2, none: 3 }; if (!ks.length) return kpPeekHTML();
+  const ks = LD().kpis.filter(k => k.name).map(kpFacts), rank = { off: 0, watch: 1, on: 2, none: 3 }; if (!ks.length) return fxPeekWas();
   const on = ks.filter(f => f.st.key === 'on').length;
   return '<section class="card fx-num"><header class="sec-head"><h3>KPIs</h3><button type="button" class="link-btn small" data-act="nav" data-view="kpis">' + on + ' of ' + ks.length + ' on target</button></header><ul class="kx-list">' + ks.sort((a, b) => rank[a.st.key] - rank[b.st.key]).slice(0, 4).map(f => kxRow(f, false)).join('') + '</ul></section>';
 }
@@ -154,3 +154,20 @@ render = (was => function () {
   if (!had) KX = null; kxDraw(!had ? (document.querySelector('.fx-kpi.fx-in') ? 'in' : '') : shape ? 'move' : '');
 })(render);
 { let q = 0; addEventListener('resize', () => { cancelAnimationFrame(q); q = requestAnimationFrame(() => { const b = document.querySelector('.kx-plot'); if (b && KX && Math.abs(KX.W - b.clientWidth) > 2) kxDraw(''); }); }); }
+
+/* ------------------------------ the other screens ------------------------------ */
+const fxPeekWas = kpPeekHTML;
+/* Team overview shows the same rows as Today, side by side. Today adds its own. */
+kpPeekHTML = function () { return UI.route.view === 'dashboard' && LD().kpis.some(k => k.name) ? '<div class="fx fx-wide">' + fxNumbersHTML() + '</div>' : UI.route.view === 'today' ? '' : fxPeekWas(); };
+/* the year on one line, over its list of steps */
+VIEWS.lifecycle = (was => function () {
+  const o = was.apply(this, arguments), all = LIFECYCLE.map(lifecycleStatus), d = lifeDay(), ph = phaseFor(d), late = all.filter(s => !s.done && s.dueDate < todayISO()).length;
+  o.html = '<section class="hz hz-year' + fxFirst('year') + '"><div class="hz-top"><div class="hz-t"><h2>' + esc(tx(ph.name)) + '</h2><p>' + esc(all.filter(s => s.done).length + ' of ' + all.length + ' steps done' + (late ? ', ' + late + ' overdue' : '')) + '</p></div><p class="hz-day"><b>' + Math.max(0, d) + '</b><span>of 365 days</span></p></div>' + fxTrackHTML(true) + '</section>' + o.html;
+  return o;
+})(VIEWS.lifecycle);
+/* the first time a screen opens its charts are drawn in; after that they are simply there */
+render = (was => function () {
+  const v = UI.route.view, fresh = v !== 'today' && v !== 'kpis' && !FX_SEEN['v:' + v]; was.apply(this, arguments);
+  const el = $('#view'); el.setAttribute('data-v', v);
+  if (fresh && el.querySelector('svg.ch')) { FX_SEEN['v:' + v] = 1; el.classList.add('fx-draw'); setTimeout(() => el.classList.remove('fx-draw'), 900); }
+})(render);

@@ -1,6 +1,6 @@
 // The work around the meetings in the first 90 days: dated tasks in five stages, the people to meet
 // outside the team, and questions asked of several people so their answers can be compared.
-import { h, ic, toast, dialog, field, nice, soft, today, addDays, uid } from "./ui.js?v=26";
+import { h, ic, toast, dialog, field, nice, soft, today, addDays, uid } from "./ui.js?v=27";
 
 export const LINES = { learn: ["Learn the business", "book"], people: ["Build relationships", "people"], expect: ["Settle expectations", "target"], wins: ["Earn early wins", "star"] };
 export const STAGES = [

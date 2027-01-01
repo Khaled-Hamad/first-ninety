@@ -1,6 +1,6 @@
 // Earlier versions of everything, sealed like the records themselves. Each one is kept on this device and in the cloud.
-import { vault } from "./vault.js?v=26";
-import { cloud } from "./cloud.js?v=26";
+import { vault } from "./vault.js?v=27";
+import { cloud } from "./cloud.js?v=27";
 const WAIT = "first-ninety.versions", PART = 700000, HERE = 12, DAY = 864e5;
 const waiting = () => { try { return JSON.parse(localStorage.getItem(WAIT)) || []; } catch { return []; } };
 const wait = l => localStorage.setItem(WAIT, JSON.stringify(l));

@@ -1,6 +1,6 @@
 // The screens for Outlook and Teams: schedule a meeting, send a follow-up, bring in a calendar or a transcript.
-import { h, ic, toast, dialog, field, parse, addDays, today, nice, iso, uid } from "./ui.js?v=26";
-import { links, people, LONG, readCalendar, matchTo, readTranscript, likely, same } from "./office.js?v=26";
+import { h, ic, toast, dialog, field, parse, addDays, today, nice, iso, uid } from "./ui.js?v=27";
+import { links, people, LONG, readCalendar, matchTo, readTranscript, likely, same } from "./office.js?v=27";
 const VIA = "first-ninety.via", via = (k, v) => { try { const o = JSON.parse(localStorage.getItem(VIA)) || {}; if (v) localStorage.setItem(VIA, JSON.stringify({ ...o, [k]: v })); return o[k]; } catch { return null; } };
 const first = n => String(n || "").trim().split(/\s+/)[0] || "";
 const time = d => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;

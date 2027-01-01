@@ -95,7 +95,7 @@ function svgColumns(o) {
   const tot = L.map((l, i) => o.stacked ? series.reduce((t, s) => t + (s.values[i] || 0), 0) : Math.max.apply(null, series.map(s => s.values[i] || 0)));
   if (!L.length || !series.length || !tot.some(v => v > 0)) return emptyChart(o.empty || 'Nothing recorded yet.', W, H, P);
   const leg = series.length > 1;
-  const m = { l: 36, r: 10, t: leg ? 30 : 14, b: 26 };
+  const m = { l: 36, r: 10, t: leg ? (P.file ? 30 : 42) : 14, b: 26 };
   const hi0 = o.max != null ? o.max : Math.max.apply(null, tot);
   const ticks = niceTicks(0, hi0 || 1, 4); const hi = ticks[ticks.length - 1];
   const iw = W - m.l - m.r, ih = H - m.t - m.b;

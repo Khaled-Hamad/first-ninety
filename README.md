@@ -105,10 +105,10 @@ Then open http://localhost:8000.
 
 Answers are stored with their question, so changing the lists doesn't mix up old notes.
 
-After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 26 to 27):
+After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 27 to 28):
 
 ```sh
-sed -i 's/?v=26/?v=27/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v26/first-ninety-v27/' sw.js
+sed -i 's/?v=27/?v=28/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v27/first-ninety-v28/' sw.js
 ```
 
 Manager360 is built from `workbench-src/`: run `npm install` there, then `python3 build.py`. `vendor/` holds Firebase's authentication library, bundled with esbuild.
