@@ -1,5 +1,6 @@
 // A made-up team on day 24, for looking around. None of these people exist.
 import { add, today } from "./dates";
+import { sampleMore } from "./sample-more";
 import { blank, meeting, onDay, type State } from "./model";
 export function sample(): State {
   const t = today(), S = blank("Sam Rivera", add(t, -23), "fri"), d = (n: number) => onDay(S, n), ago = (n: number) => add(t, -n);
@@ -18,5 +19,5 @@ export function sample(): State {
   const k = (id: string, name: string, unit: string, target: number, better: "higher" | "lower", v: number[]) => ({ id, name, unit, target, better, reads: v.map((x, i) => ({ id: ago((v.length - 1 - i) * 7 + 1), v: x })) });
   S.kpis = [k("r1", "First reply within an hour", "%", 90, "higher", [71, 73, 72, 76, 79, 81, 84, 86]), k("r2", "Cases reopened", "%", 5, "lower", [9.1, 8.8, 8.9, 8.2, 7.9, 7.4, 7.1, 6.8]), k("r3", "Customer satisfaction", "%", 88, "higher", [85, 84, 86, 87, 87, 89, 90, 91]), k("r4", "Cases older than 5 days", "", 20, "lower", [41, 38, 39, 33, 29, 24, 21, 18]), k("r5", "Cost per case", "$", 14, "lower", [15.2, 15.1, 14.8, 14.9, 14.4, 14.1, 13.8, 13.6])];
   S.goals = [{ id: "g1", title: "Customers hear from us within the hour", start: S.start, due: add(S.start, 90), krs: [{ id: "x1", name: "First reply within an hour", from: 71, now: 86, target: 90, unit: "%" }, { id: "x2", name: "Night shifts with two people", from: 2, now: 4, target: 7, unit: "" }] }, { id: "g2", title: "Nobody has to explain their problem twice", start: S.start, due: add(S.start, 75), krs: [{ id: "x3", name: "Cases reopened", from: 9.1, now: 6.8, target: 5, unit: "%" }, { id: "x4", name: "Handover checklist in use, teams", from: 0, now: 1, target: 4, unit: "" }] }];
-  if (!meeting("person-1")) throw new Error("content"); return S;
+  sampleMore(S); if (!meeting("person-1")) throw new Error("content"); return S;
 }

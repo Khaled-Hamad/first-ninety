@@ -12,7 +12,7 @@ const srv = await serve(process.argv[2], 5600, 1, (u, q, r) => {
   if (u.pathname.endsWith("/authorize")) return to(u.searchParams.get("provider") === "google" ? good() : me + "?error=server_error&error_code=unexpected_failure");
   if (u.pathname.endsWith("/user")) return json(200, user);
 });
-const b = await chromium.launch(), errs = [], ok = (n, c) => { if (!c) bad++; console.log(c ? "ok  " : "FAIL", n); }, has = (p, t) => p.getByText(t).first().waitFor().then(() => true, () => false);
+const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), errs = [], ok = (n, c) => { if (!c) bad++; console.log(c ? "ok  " : "FAIL", n); }, has = (p, t) => p.getByText(t).first().waitFor().then(() => true, () => false);
 const open = async (o = {}) => { const p = await (await b.newContext(o)).newPage(); p.setDefaultTimeout(4000); p.on("pageerror", e => errs.push(e.message)); return p; }, press = (p, n) => p.getByRole("button", { name: n, exact: true }).click(), ask = async p => { await p.getByRole("textbox").fill("b@x.test"); await press(p, "Email me a link"); };
 const p = await open({ viewport: { width: 1280, height: 860 } }); await p.goto(me + "#signin"); await ask(p); ok("says which email, and that only the newest works", await has(p, /b@x.test/) && await has(p, "Only the newest email works"));
 await press(p, "It didn't arrive, or I need another address"); await ask(p); await has(p, "Check your email"); await p.goto(me + "auth/v1/verify?token=1"); ok("a replaced link is explained", await has(p, "That link didn't work") && await has(p, /Open the email sent at/)); ok("the address is cleaned", !(await p.url()).includes("error")); await p.screenshot({ path: "/tmp/si-old.png" });

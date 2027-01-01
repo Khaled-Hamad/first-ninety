@@ -2,7 +2,7 @@
 import { chromium } from "playwright"; import { serve, token, calls } from "./server.mjs"; import { execFileSync } from "node:child_process"; import fs from "node:fs";
 const sql = q => execFileSync("psql", ["-h", "127.0.0.1", "-p", "5544", "-U", "postgres", "-Atc", q]).toString().trim(), B = "22222222-2222-2222-2222-222222222222", NO = "33333333-3333-3333-3333-333333333333";
 for (const t of ["versions", "vaults", "reminders", "push_devices"]) sql(`delete from public.${t}`);
-const srv = await serve(process.argv[2], 5600, 5601), b = await chromium.launch(), errs = []; let bad = 0;
+const srv = await serve(process.argv[2], 5600, 5601), b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), errs = []; let bad = 0;
 const ok = (n, c, x = "") => { if (!c) bad++; console.log(c ? "ok  " : "FAIL", n, c ? "" : x); };
 const device = async (id, email) => { const c = await b.newContext({ viewport: { width: 1280, height: 900 }, acceptDownloads: true, timezoneId: "Africa/Cairo" }); await c.addInitScript(([id, email, t]) => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.setItem("sb-localhost-auth-token", JSON.stringify({ access_token: t, token_type: "bearer", expires_in: 9e8, expires_at: 2e9, refresh_token: "r", user: { id, email, aud: "authenticated" } })); } }, [id, email, token(id, email)]);
   const p = await c.newPage(); p.setDefaultTimeout(8000); p.on("pageerror", e => errs.push(e.message)); p.on("console", m => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errs.push(m.text()); }); await p.goto("http://localhost:5600/"); return p; };

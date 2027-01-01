@@ -1,6 +1,6 @@
 // The private Claude page (claude-page/index.html), with a made-up answer in place of Claude. Usage: node tests/claude-page.mjs [phone]
 import { chromium } from "playwright"; import path from "node:path"; import { execFileSync } from "node:child_process";
-const phone = process.argv[2] === "phone", b = await chromium.launch(), c = await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 860 }, hasTouch: phone }), errs = []; let bad = 0;
+const phone = process.argv[2] === "phone", b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), c = await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 860 }, hasTouch: phone }), errs = []; let bad = 0;
 const ok = (n, c) => { if (!c) bad++; console.log(c ? "ok  " : "FAIL", n); }, file = "file://" + path.resolve("claude-page/index.html"); await c.route("https://**", r => r.abort());
 try {
   const q = await c.newPage(); await q.goto(file); ok("without Claude it says so", await q.locator("#off").isVisible()); await q.locator("#text").fill("x"); ok("and can't be asked", await q.locator("#go").isDisabled()); await q.evaluate(() => localStorage.clear()); await q.close();

@@ -4,6 +4,9 @@ import { nice, soon, soonIn, today } from "../lib/dates";
 import { SITUATIONS, lastMet, meeting, next, team, uid, withWhom, type Person, type Promise_, type State } from "../lib/model";
 import { store } from "../lib/store";
 import { go } from "../lib/route";
+import { forget } from "../lib/more";
+import { MateTab, Mood, PersonTabs, PTABS, Quick, Said } from "./mate";
+import { MyLeave } from "./leave";
 
 export function People({ S }: { S: State }) {
   const [add, setAdd] = useState(false), t = today(), gone = S.people.filter(p => p.left), series = ["manager", "team"] as const;
@@ -21,17 +24,18 @@ function PersonForm({ p, close }: { p: Person | null; close: () => void }) {
     <div className="pair"><Field label="Joined on">{id => <input id={id} name="start" type="date" defaultValue={p?.start} />}</Field><Field label="Situation">{id => <select id={id} name="kind" defaultValue={p?.kind ?? "none"}>{Object.entries(SITUATIONS).map(([k, [n]]) => <option key={k} value={k}>{n}</option>)}</select>}</Field></div>
     {p && <label className="check"><input type="checkbox" name="left" defaultChecked={p.left} />Has left the team</label>}</Form></Dialog>;
 }
-export function PersonPage({ S, id }: { S: State; id: string }) {
-  const p = S.people.find(x => x.id === id), [dlg, setDlg] = useState<"" | "edit" | "drop">(""), t = today(); if (!p) return <div className="page"><Empty t="This person isn't here" s="They may have been removed."><a className="btn" href="#people">Back to people</a></Empty></div>;
-  const n = next(S, "person", id), held = S.sessions.filter(s => s.pid === id && s.done).sort((a, b) => b.date.localeCompare(a.date)), sit = SITUATIONS[p.kind] ?? SITUATIONS.none;
+export function PersonPage({ S, id, tab }: { S: State; id: string; tab: string }) {
+  const p = S.people.find(x => x.id === id), [dlg, setDlg] = useState<"" | "edit" | "drop" | "note">(""), t = today(); if (!p) return <div className="page"><Empty t="This person isn't here" s="They may have been removed."><a className="btn" href="#people">Back to people</a></Empty></div>;
+  const at = PTABS.some(t => t[0] === tab) ? tab : "", n = next(S, "person", id), held = S.sessions.filter(s => s.pid === id && s.done).sort((a, b) => b.date.localeCompare(a.date)), sit = SITUATIONS[p.kind] ?? SITUATIONS.none;
   return <div className="page"><a className="back" href="#people"><Icon n="left" />People</a>
-    <header className="who"><Ring S={S} p={p} size={104} /><div><h1><bdi>{p.name}</bdi></h1><p dir="auto">{p.role || "Role not added"}{lastMet(S, id) ? `. Last 1:1 ${nice(lastMet(S, id)!)}` : ""}</p></div><button className="btn" onClick={() => setDlg("edit")}><Icon n="edit" />Edit</button></header>
-    {!p.left && <section className="night strip"><div><small>{n.date < t ? "Was due " + soonIn(n.date) : soon(n.date)}</small><h2>{n.tpl.name}</h2><p>{n.tpl.goal}</p></div><a className="btn light" href={"#meet-" + n.key}>Open the agenda</a></section>}
+    <header className="who"><Ring S={S} p={p} size={104} /><div><h1><bdi>{p.name}</bdi></h1><p dir="auto">{p.role || "Role not added"}{lastMet(S, id) ? `. Last 1:1 ${nice(lastMet(S, id)!)}` : ""}</p></div><div className="acts"><button className="btn" onClick={() => setDlg("edit")}><Icon n="edit" />Edit</button><button className="btn main" onClick={() => setDlg("note")}><Icon n="plus" />Quick note</button></div></header>
+    <PersonTabs id={id} at={at} />{at && <MateTab S={S} p={p} tab={at} />}{at === "details" && <MyLeave S={S} pid={id} />}
+    {!at && <>{!p.left && <section className="night strip"><div><small>{n.date < t ? "Was due " + soonIn(n.date) : soon(n.date)}</small><h2>{n.tpl.name}</h2><p>{n.tpl.goal}</p></div><a className="btn light" href={"#meet-" + n.key}>Open the agenda</a></section>}
     <div className="two"><div className="stack"><section><header className="sec"><h2>What you talked about</h2><span>{held.length || ""}</span></header>{held.length ? <ol className="log">{held.map(s => <li key={s.id}><a href={"#session-" + s.id}><small>{nice(s.date)}</small><b>{meeting(s.tpl).name}</b></a>{[...Object.values(s.answers), ...Object.values(s.notes)].filter(Boolean).slice(0, 2).map((x, i) => <p key={i} dir="auto">{x}</p>)}</li>)}</ol> : <p className="calm">Your notes appear here after the first 1:1.</p>}</section></div>
-      <div className="stack"><Promises S={S} who={id} />{p.kind !== "none" && <section className="advice"><h2>{sit[0]}</h2><p>{sit[1]}</p></section>}</div></div>
-    {dlg === "edit" && <PersonForm p={p} close={() => setDlg("")} />}
-    <button className="text bad" onClick={() => setDlg("drop")}>Remove {p.name.split(" ")[0]} and their notes</button>
-    {dlg === "drop" && <Dialog title={`Remove ${p.name}?`} onClose={() => setDlg("")}><p>This removes their 1:1 notes and promises. To keep them, choose Edit and mark that they have left the team.</p><Form label="Remove" danger onSubmit={() => { go("people"); store.act(`${p.name} removed`, s => { s.people = s.people.filter(x => x.id !== id); s.sessions = s.sessions.filter(x => x.pid !== id); s.promises = s.promises.filter(x => x.who !== id); delete s.dates["person-" + id]; }); }}>{null}</Form></Dialog>}</div>;
+      <div className="stack"><Promises S={S} who={id} />{p.kind !== "none" && <section className="advice"><h2>{sit[0]}</h2><p>{sit[1]}</p></section>}<Mood S={S} p={p} /><Said S={S} id={id} /></div></div></>}
+    {dlg === "note" && <Quick S={S} pid={id} close={() => setDlg("")} />}{dlg === "edit" && <PersonForm p={p} close={() => setDlg("")} />}
+    {at === "details" && <button className="text bad" onClick={() => setDlg("drop")}>Remove {p.name.split(" ")[0]} and their notes</button>}
+    {dlg === "drop" && <Dialog title={`Remove ${p.name}?`} onClose={() => setDlg("")}><p>This removes everything about them: 1:1 notes, promises, growth, reviews, leave and private notes. To keep them, choose Edit and mark that they have left the team.</p><Form label="Remove" danger onSubmit={() => { go("people"); store.act(`${p.name} removed`, s => { s.people = s.people.filter(x => x.id !== id); s.sessions = s.sessions.filter(x => x.pid !== id); s.promises = s.promises.filter(x => x.who !== id); delete s.dates["person-" + id]; forget(s, id); }); }}>{null}</Form></Dialog>}</div>;
 }
 
 /* promises, for one person or for everyone */

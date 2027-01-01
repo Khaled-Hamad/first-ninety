@@ -1,6 +1,7 @@
 import content from "../content.json";
 import { add, date, gap, today } from "./dates";
 import { GUIDES } from "./guides";
+import type { More } from "./more";
 
 export type Track = "manager" | "person" | "team";
 export type Meeting = { id: string; track: Track; day: number | null; name: string; goal: string; total: number; segs: { m: number; t: string; p: string[]; tip?: string }[] };
@@ -18,6 +19,7 @@ export type State = {
   people: Person[]; sessions: Session[]; promises: Promise_[]; work: Record<string, Change>; dates: Record<string, string>;
   keys: KeyPerson[]; asks: { id: string; text: string }[]; heard: { id: string; q: string; who: string; text: string }[];
   kpis: Kpi[]; goals: Goal[]; prefs: { lock: number; theme: "auto" | "light" | "dark" };
+  more?: More;
 };
 export const uid = () => crypto.randomUUID().slice(0, 13);
 export const blank = (name: string, start: string, weekend: "fri" | "sat"): State => ({ v: 1, start, weekend, me: { name, role: "", team: "", boss: "" }, role: { does: "", not: "", also: "", success: "", decide: "", unclear: "", team: false }, people: [], sessions: [], promises: [], work: {}, dates: {}, keys: [], asks: [], heard: [], kpis: [], goals: [], prefs: { lock: 15, theme: "auto" } });
