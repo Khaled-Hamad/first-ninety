@@ -42,8 +42,7 @@ export function duties(S: State): { k: string; t: string; s: string; h: string; 
   // The quarter before stays on the list for three weeks until it is closed.
   const p = shift(S, r, -1); if (chapters(S).includes(p.a) && !round(S, p.a).closed && gap(r.a, today()) < 21) out.push({ k: "close-" + p.a, t: `Close ${period(S, p.a)}`, s: "Keep its results and carry on what matters", h: `#plan/${p.a}~close`, due: p.z });
   if (!round(S, FIRST).closed && dayOf(S) < 200) out.push({ k: "close-first", t: "Close your first 90 days", s: "Keep what you learned, and let go of what is left", h: "#plan/first", due: add(S.start, 91) });
-  return [...out, ...year(S).filter(x => !x.done && x.due >= add(S.start, 90) && x.due >= add(today(), -60)).map(x => ({ k: "year-" + x.id, t: YEARLY[x.id] ?? x.id, s: "First year", h: "#year/first", due: x.due }))].sort((a, b) => a.due.localeCompare(b.due));
+  return [...out, ...year(S).filter(x => !x.done && x.due >= add(S.start, 90) && x.due >= add(today(), -60)).map(x => ({ k: "year-" + x.id, t: BOOK.LIFECYCLE.find(y => y.id === x.id)?.t ?? x.id, s: "First year", h: "#year/first", due: x.due }))].sort((a, b) => a.due.localeCompare(b.due));
 }
-const YEARLY: Record<string, string> = Object.fromEntries(BOOK.LIFECYCLE.map(x => [x.id, x.t]));
 export const edit = (s: State, key: string): Round => into(s, "rounds", key);
 

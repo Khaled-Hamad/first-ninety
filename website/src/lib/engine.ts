@@ -5,8 +5,10 @@ import { fromOld, toOld } from "./old";
 import { store } from "./store";
 import type { Brand } from "./more";
 import type { State } from "./model";
+import { nameOf, type Range } from "./period";
+import { last, recent, slice } from "./slice";
 
-const box = { out: [] as { blob: Blob; name: string }[], log: [] as { text: string; kind: string }[], say: (_: string) => {}, disk: {
+const box = { today: "", out: [] as { blob: Blob; name: string }[], log: [] as { text: string; kind: string }[], say: (_: string) => {}, disk: {
   // A company template stays on this device, sealed with the records' own key.
   async get(k: string) { const t = await idb<string | undefined>("readonly", s => s.get(k)); if (!t) return null; try { return JSON.parse(await store.openLocal(t), (key, v) => key === "data" ? bytes(v) : v); } catch { return null; } },
   async set(k: string, v: any) { const t = await store.sealLocal(JSON.stringify({ ...v, data: b64(v.data) })); await idb("readwrite", s => s.put(t, k)); }, async del(k: string) { await idb("readwrite", s => s.delete(k)); } } };
@@ -20,13 +22,18 @@ export async function engine(S: State, fresh = false) { const E = await load(); 
 export type Made = { path: string; blob: Blob };
 const base = (p: string) => p.split("/").pop()!;
 // Makes one or more files. One comes as it is, several come in one zip with folders.
-export async function make(S: State, what: string, d: Record<string, string> = {}, say = (_: string) => {}): Promise<{ name: string; blob: Blob; n: number } | null> {
+export async function make(S: State, what: string, d: Record<string, string> = {}, say = (_: string) => {}, r: Range | null = null): Promise<{ name: string; blob: Blob; n: number } | null> {
+  // For a chosen period the files are made from the records of that time, as if today were its last day.
+  const end = r ? last(r) : ""; if (r) { S = scoped(S, r); box.today = end; } else if (what.startsWith("lead-")) S = recent(S); const tag = r ? ` (${word(nameOf(S, r))})` : "", named = (n: string) => n.includes(tag) ? n : n.replace(/(\.\w+)?$/, e => tag + e);
   const E = await engine(S, true); box.say = say; box.log.length = 0;
   try { const l = await E.files(what, d) as Made[] | null; if (!l?.length) throw new Error(box.log.at(-1)?.text || "There is nothing to put in this file yet.");
     for (const f of l) f.blob = await office(f.path, f.blob);
-    if (l.length === 1) return { name: base(l[0].path), blob: l[0].blob, n: 1 };
-    const Z = (await import("jszip")).default, z = new Z(); for (const f of l) z.file(f.path, f.blob); return { name: E.zipName(what, d), blob: await z.generateAsync({ type: "blob", compression: "DEFLATE" }), n: l.length }; } finally { box.say = () => {}; }
+    if (l.length === 1) return { name: named(base(l[0].path)), blob: l[0].blob, n: 1 };
+    const Z = (await import("jszip")).default, z = new Z(); for (const f of l) z.file(f.path, f.blob); return { name: named(E.zipName(what, d)), blob: await z.generateAsync({ type: "blob", compression: "DEFLATE" }), n: l.length }; } finally { box.say = () => {}; if (r) { box.today = ""; seen = null; } }
 }
+// The records of one period, with its name beside the team's, which every file shows on its first page.
+export const scoped = (S: State, r: Range): State => { const T = slice(S, r); return { ...T, me: { ...T.me, team: `${T.me.team || "Team"} (${nameOf(S, r)})` } }; };
+export const word = (t: string) => t.replace(/[\\/:*?"<>|]/g, "-");
 export async function template(S: State, kind: string, topic = "") { const E = await engine(S, true); box.out.length = 0; await E.templates(kind, topic); for (const f of box.out) download(f.name, f.blob); }
 // A company file: its colours, fonts and logo go to the records, the file itself stays here as the base for new files.
 export async function brand(S: State, f: (E: any) => unknown): Promise<{ brand: Brand; text: string }> { const E = await engine(S, true), text = String(await f(E) ?? ""), { on: _, accent1, ...b } = structuredClone(E.get().brand); seen = null; return { brand: { ...b, accent: accent1 }, text }; }

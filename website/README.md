@@ -16,3 +16,10 @@ A separate website version of the app, with its own backend. The live app in the
 - `supabase/lost-phone.sql` removes a person's second step when the phone and the setup key are both gone.
 - Sign-in is by invitation: add the address to `private.invites` in the database, never in this repository.
 - `claude-page/index.html` is the owner's private page on claude.ai for improving speeches, documents and articles on their own Claude plan. It is published separately, and the site only links to it. `tests/claude-page.mjs` clicks through it with a made-up answer.
+
+## Periods, quarters and years
+
+- `src/lib/period.ts` names and moves periods, `slice.ts` gives the records as they were in one, and `results.ts` works out what the Results page and its files show. Anything that reads the records can work on a slice without knowing about periods, inside `asOf(last day, ...)`.
+- `src/lib/hist.ts` keeps what is overwritten in place (goal progress, KPI targets, skill levels, closing dates). It runs after every edit and only adds `more.hist`, so older records open unchanged. What was not recorded is shown as missing, never guessed.
+- `src/lib/rounds.ts` holds the steps of a quarter. From day 91 the plan, Today and the reminders follow it. The first 90 days stay as a closed part of the plan.
+- A made-up team two years in: add `?years` to the preview's address, or search for "two years later". `tests/periods.test.ts` and `tests/periods.mjs` use it. Five years of records take about 70 KB packed, and the limit is 8 MB.

@@ -18,9 +18,11 @@ import { store } from "../lib/store";
 
 export const resultsLink = (r: Range, who = "") => `#results/${code(r)}${who ? "~" + who : ""}`;
 let how: Against = "prev", chosen: string[] | null = null;
+// In the first days of a quarter there is nothing to see yet, so the one before is shown.
+const start = (S: State) => { const q = from(S, "quarter"), b = shift(S, q, -1); return !results(S, q).kpis.some(k => k.n) && !results(S, q).people.some(p => p.held) && results(S, b).any ? b : q; };
 const cap = (t: string) => t.replace(/^./, c => c.toUpperCase());
 export function Results({ S, tab }: { S: State; tab: string }) {
-  const [p, w = ""] = tab.split("~"), who = S.people.some(x => x.id === w) ? w : "", r = read(p) ?? from(S, "quarter"), [vs, setVs] = useState<Against>(how), [parts, setParts] = useState(chosen ?? PARTS.filter(x => x[2]).map(x => x[0])), [paper, setPaper] = useState(false);
+  const [p, w = ""] = tab.split("~"), who = S.people.some(x => x.id === w) ? w : "", r = read(p) ?? start(S), [vs, setVs] = useState<Against>(how), [parts, setParts] = useState(chosen ?? PARTS.filter(x => x[2]).map(x => x[0])), [paper, setPaper] = useState(false);
   const x = useMemo(() => results(S, r, who), [S, r.a, r.z, who]), c = useMemo(() => compared(S, r, vs, who), [S, r.a, r.z, who, vs]), d = useMemo(() => doc(x, parts, c ? vs : ""), [x, parts, vs]);
   const pick = (r: Range, k = who) => go(`results/${code(r)}${k ? "~" + k : ""}`), name = who ? x.people[0]?.p.name ?? S.people.find(q => q.id === who)!.name : "", list = partsFor(who), L = look(S.more?.brand);
   const base = [...S.people].sort((a, b) => +!!a.left - +!!b.left || a.name.localeCompare(b.name));
@@ -42,7 +44,7 @@ export function Results({ S, tab }: { S: State; tab: string }) {
 }
 function Numbers({ S, x }: { S: State; x: R }) {
   const [at, setAt] = useState(""), l = x.kpis, k = l.find(q => q.k.id === at) ?? l.find(q => q.n > 1) ?? l[0]; void S;
-  return <>{l.length > 0 && <section><header className="sec"><h2>KPIs</h2><a href="#kpis">Open KPIs</a></header><div className="rk"><div className="scroll"><table><thead><tr><th>KPI</th><th>Before</th><th>At the end</th><th>Change</th><th>Average</th><th>Status</th></tr></thead><tbody>{l.map(q => <tr key={q.k.id} className={q === k ? "on" : ""}><th><button className="linky" aria-pressed={q === k} onClick={() => setAt(q.k.id)} dir="auto">{q.k.name}</button></th><td>{fmt(q.start, q.k.unit)}</td><td><b>{fmt(q.end, q.k.unit)}</b></td><td className={q.better == null ? "" : q.better ? "up" : "down"}>{q.change == null ? "–" : q.change === 0 ? "None" : (q.change > 0 ? "+" : "") + fmt(q.change, q.k.unit === "%" ? "points" : q.k.unit)}</td><td>{q.avg == null ? "–" : fmt(Math.round(q.avg * 100) / 100, q.k.unit)}</td><td>{q.n ? <Tag t={q.tone} /> : <span className="muted">No numbers</span>}</td></tr>)}</tbody></table></div>
+  return <>{l.length > 0 && <section><header className="sec"><h2>KPIs</h2><a href="#kpis">Open KPIs</a></header><div className="rk"><div className="scroll"><table><thead><tr><th>KPI</th><th>Before</th><th>At the end</th><th>Change</th><th>Average</th><th>Status</th></tr></thead><tbody>{l.map(q => <tr key={q.k.id} className={q === k ? "on" : ""}><th><button className="linky" aria-pressed={q === k} onClick={() => setAt(q.k.id)} dir="auto">{q.k.name}</button></th><td>{fmt(q.start, q.k.unit)}</td><td><b>{fmt(q.end, q.k.unit)}</b></td><td className={q.better == null ? "" : q.better ? "up" : "down"}>{q.change == null ? "–" : q.change === 0 ? "None" : (q.change > 0 ? "+" : "-") + fmt(Math.abs(q.change), q.k.unit === "%" ? "points" : q.k.unit)}</td><td>{q.avg == null ? "–" : fmt(Math.round(q.avg * 100) / 100, q.k.unit)}</td><td>{q.n ? <Tag t={q.tone} /> : <span className="muted">No numbers</span>}</td></tr>)}</tbody></table></div>
       {k && k.n > 0 && <figure><figcaption dir="auto"><b>{k.k.name}</b></figcaption><Trend k={k.k} /></figure>}</div></section>}
     {x.goals.length > 0 && <section><header className="sec"><h2>Goals</h2></header><ul className="rgoals">{x.goals.map(({ g, from, to, done }) => <li key={g.id}><div><b dir="auto">{g.title}</b><small>{done ? `Finished ${nice(done)}` : `Due ${nice(g.due)}`}</small></div><span className="rg" role="img" aria-label={to == null ? "Progress not recorded" : `${Math.round((from ?? 0) * 100)}% before, ${Math.round(to * 100)}% at the end`}>{to != null && <><u style={{ width: `${to * 100}%` }} /><i style={{ width: `${Math.min(from ?? 0, to) * 100}%` }} /></>}</span><strong>{to == null ? "Not recorded" : `${Math.round(to * 100)}%`}</strong></li>)}</ul><p className="rkey"><i />Already done before<u />Done in this period</p></section>}</>;
 }
@@ -64,7 +66,7 @@ function Lists({ x }: { x: R }) {
 }
 /* the same kind of period, several in a row */
 export function Time({ S, r, who = "" }: { S: State; r: Range; who?: string }) {
-  const u0 = (["month", "quarter", "half", "year"] as const).find(u => { const q = from(S, u, r.a); return q.a === r.a && q.z === r.z; }) ?? "quarter", [u, setU] = useState<Unit>(""), unit = (u || u0) as Exclude<Unit, "">, first = since(S), end = r.z < today() && u0 === unit ? r : from(S, unit);
+  const u0 = (["month", "quarter", "half", "year"] as const).find(u => { const q = from(S, u, r.a); return q.a === r.a && q.z === r.z; }) ?? "quarter", [u, setU] = useState<Unit>(""), unit = (u || u0) as Exclude<Unit, "">, first = since(S), end = r.z < today() && r.z >= first && u0 === unit ? r : from(S, unit);
   const cols = useMemo(() => { const out: Range[] = []; for (let q = end; q.z >= first && out.length < (unit === "month" ? 12 : 8); q = shift(S, q, -1)) out.unshift(q); return out.map(q => results(S, q, who)); }, [S, end.a, unit, who]);
   if (cols.length < 2 && first >= from(S, "month").a) return null;
   const kp = who ? [] : S.kpis, ids = cols.at(-1)!.facts.filter(f => f.id !== "kpi").map(f => f.id);

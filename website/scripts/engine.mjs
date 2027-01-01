@@ -3,6 +3,7 @@
 import fs from "node:fs"; import path from "node:path"; import { fileURLToPath } from "node:url";
 const DIR = fileURLToPath(new URL("../../workbench-src/src/", import.meta.url)), ID = "virtual:engine";
 const END = `
+todayISO = () => BOX.today || toISO(new Date()); rptRange = () => [8, 12, 26, 52].includes(Number(UI.rptWeeks)) ? Number(UI.rptWeeks) : 12;
 render = touch = go = softRefresh = () => {}; saveNow = async () => {}; setProgress = m => BOX.say(tx(m)); hideProgress = () => {};
 toast = (m, kind) => BOX.log.push({ text: String(tx(m)), kind: kind || "ok" }); deliverDownload = (blob, name) => BOX.out.push({ blob, name });
 choose = async () => "no"; confirmDanger = async () => true; Store.backend = "idb"; IDB.get = k => BOX.disk.get(k); IDB.set = (k, v) => BOX.disk.set(k, v); IDB.del = k => BOX.disk.del(k); applyAppearance = () => {};

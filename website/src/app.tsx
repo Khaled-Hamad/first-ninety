@@ -61,7 +61,7 @@ export function App() {
   useEffect(() => { const e = document.documentElement; if (theme === "auto") { if (v.S) delete e.dataset.mode; } else e.dataset.mode = theme; }, [theme, !!v.S]);
   useEffect(() => { const d = document.documentElement.dataset; for (const [k, x] of [["accent", accent], ["dense", dense ? "1" : ""], ["slim", slim ? "1" : ""]] as const) if (x) d[k] = x; else delete d[k]; }, [accent, dense, slim]);
   // A link into the sample opens the sample, so pages can be shared and reloaded.
-  useEffect(() => { if (DEMO && v.phase === "out" && isApp(r)) store.demo(); }, [r, v.phase]);
+  useEffect(() => { if (DEMO && v.phase === "out" && isApp(r)) store.demo(new URLSearchParams(location.search).has("years") ? sampleYears() : undefined); }, [r, v.phase]);
   const toast = v.toast && <div className="toast" role="status" key={v.toast.id}><span>{v.toast.text}</span>{v.toast.undo && <button onClick={() => { const u = v.toast!.undo!; store.hush(); u(); }}>Undo</button>}</div>;
   const body = v.phase === "loading" ? <div className="wait" role="status"><Logo /></div> : v.phase === "open" && v.recovery ? <Recovery k={v.recovery} /> : v.phase === "open" && v.renew ? <NewPassphrase /> : v.phase === "open" && v.S ? (r === "" && DEMO ? <Front /> : <Shell S={v.S} r={r} />) : v.phase === "code" ? <SecondStep /> : v.phase === "locked" ? <Unlock /> : v.phase === "new" ? <Setup /> : r === "signin" ? <SignIn /> : <><Front />{v.status.kind === "bad" && <p className="toast" role="alert">{v.status.text}</p>}</>;
   return <>{body}{toast}</>;

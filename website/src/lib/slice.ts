@@ -39,3 +39,8 @@ export function slice(S: State, r: Range): State {
   }
   return { ...S, people, sessions, promises, kpis, goals, ...(more ? { more } : {}) };
 }
+// Without a chosen period, a leadership pack is about now: goals finished months ago and numbers older than a year would only bury it.
+export function recent(S: State): State {
+  const t = today(), old = (g: Goal) => (g.status === "Done" || g.status === "Paused") && (closed(S, "goal:" + g.id) || g.due) < add(t, -100), y = add(t, -370), goals = S.goals.filter(g => !old(g)), kpis = S.kpis.map(k => { const l = k.reads.filter(x => x.id >= y); return l.length && l.length < k.reads.length ? { ...k, reads: l } : k; });
+  return goals.length === S.goals.length && kpis.every((k, i) => k === S.kpis[i]) ? S : { ...S, goals, kpis };
+}
