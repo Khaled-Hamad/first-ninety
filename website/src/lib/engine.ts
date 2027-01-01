@@ -30,7 +30,7 @@ export async function template(S: State, kind: string, topic = "") { const E = a
 export async function brand(S: State, f: (E: any) => unknown): Promise<{ brand: Brand; text: string }> { const E = await engine(S, true), text = String(await f(E) ?? ""), { on: _, accent1, ...b } = structuredClone(E.get().brand); seen = null; return { brand: { ...b, accent: accent1 }, text }; }
 export type Sheet = { name: string; an: { topic: { id: string } | null; headerRow: number }; include: boolean; ignored: boolean; mode: string; create: boolean; result: null | { rows: { r: number; status: "new" | "update" | "skip" | "error"; what: string; msg: string; warn: boolean }[]; notes: string[]; counts: Record<string, number>; examples: number } };
 export type Topic = { id: string; title: string; desc: string; group: string; existing: string; modes: [string, string][] };
-export async function runImport(S: State) { const E = await engine(S), was = structuredClone(E.get()), text = E.run() as string, now = structuredClone(E.get()); seen = null; return { S: fromOld(S, was, now), text }; }
+export async function runImport(S: State) { const E = await engine(S), was = structuredClone(E.get()), text = E.run() as string, now = structuredClone(E.get()); seen = null; return { S: fromOld(S, was, now), text: text.replace(/ Use Undo.*$/, "").replace(/\s*—\s*/g, ", ") }; }
 
 /* where finished files go */
 type Kept = { name: string; blob: Blob; n: number };

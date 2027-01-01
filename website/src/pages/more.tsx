@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Dialog, Empty, Face, Field, Form, Icon, Text, copy } from "../ui/kit";
-import { nice } from "../lib/dates";
+import { nice, today } from "../lib/dates";
 import { QUESTIONS, WORDING, dayOf, roleParts, team, uid, type KeyPerson, type State } from "../lib/model";
 import { store } from "../lib/store";
+import { Schedule } from "./office";
+import { MEETINGS } from "../lib/model";
 import { Agreements, Themes } from "./first";
 
 export function Role({ S }: { S: State }) {
@@ -16,9 +18,10 @@ export function Role({ S }: { S: State }) {
 
 const STATUS = { meet: "To meet", booked: "Booked", met: "Met" };
 export function Keys({ S }: { S: State }) {
-  const [dlg, setDlg] = useState<KeyPerson | "new" | null>(null), cols = (["meet", "booked", "met"] as const).map(s => [s, S.keys.filter(k => k.status === s)] as const), move = (k: KeyPerson, status: KeyPerson["status"]) => store.act(`Moved to ${STATUS[status].toLowerCase()}`, s => { s.keys.find(x => x.id === k.id)!.status = status; });
+  const [dlg, setDlg] = useState<KeyPerson | "new" | null>(null), [book, setBook] = useState<KeyPerson | null>(null), cols = (["meet", "booked", "met"] as const).map(s => [s, S.keys.filter(k => k.status === s)] as const), move = (k: KeyPerson, status: KeyPerson["status"]) => store.act(`Moved to ${STATUS[status].toLowerCase()}`, s => { s.keys.find(x => x.id === k.id)!.status = status; });
   return <div className="page"><header className="top"><div><h1>Key people</h1><p>The people outside your team whose support you will need</p></div><button className="btn main" onClick={() => setDlg("new")}><Icon n="plus" />Add a person</button></header>
-    {S.keys.length ? <div className="board">{cols.map(([s, l]) => <section key={s}><header className="sec"><h2>{STATUS[s]}</h2><span>{l.length}</span></header><ul>{l.map(k => <li key={k.id}><button onClick={() => setDlg(k)}><Face id={k.id} name={k.name || k.role} /><span><b dir="auto">{k.name || k.role}</b><small dir="auto">{k.name ? k.role : "Name not known yet"}{k.status === "booked" && k.date ? `, ${nice(k.date)}` : ""}</small></span></button>{k.note && <p dir="auto">{k.note}</p>}{s !== "met" && <button className="btn small" onClick={() => move(k, s === "meet" ? "booked" : "met")}>{s === "meet" ? "Mark as booked" : "Mark as met"}</button>}</li>)}</ul>{!l.length && <p className="calm">Nobody here.</p>}</section>)}</div> : <Empty t="Nobody here yet" s="Think of peers, partner teams, HR, finance and your internal customers. Ask your manager who else matters."><button className="btn main" onClick={() => setDlg("new")}>Add a person</button></Empty>}
+    {S.keys.length ? <div className="board">{cols.map(([s, l]) => <section key={s}><header className="sec"><h2>{STATUS[s]}</h2><span>{l.length}</span></header><ul>{l.map(k => <li key={k.id}><button onClick={() => setDlg(k)}><Face id={k.id} name={k.name || k.role} /><span><b dir="auto">{k.name || k.role}</b><small dir="auto">{k.name ? k.role : "Name not known yet"}{k.status === "booked" && k.date ? `, ${nice(k.date)}` : ""}</small></span></button>{k.note && <p dir="auto">{k.note}</p>}{s !== "met" && <button className="btn small" onClick={() => setBook(k)}>Schedule</button>}{s !== "met" && <button className="btn small" onClick={() => move(k, s === "meet" ? "booked" : "met")}>{s === "meet" ? "Mark as booked" : "Mark as met"}</button>}</li>)}</ul>{!l.length && <p className="calm">Nobody here.</p>}</section>)}</div> : <Empty t="Nobody here yet" s="Think of peers, partner teams, HR, finance and your internal customers. Ask your manager who else matters."><button className="btn main" onClick={() => setDlg("new")}>Add a person</button></Empty>}
+    {book && <Schedule S={S} m={{ ...MEETINGS.find(m => m.track === "person")!, name: "Introduction", total: 30 }} pid="" guest={book} k={"key-" + book.id} on={book.date || (S.start > today() ? S.start : today())} close={() => setBook(null)} />}
     {dlg && <KeyForm k={dlg === "new" ? null : dlg} close={() => setDlg(null)} />}</div>;
 }
 function KeyForm({ k, close }: { k: KeyPerson | null; close: () => void }) {

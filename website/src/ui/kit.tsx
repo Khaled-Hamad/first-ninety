@@ -34,7 +34,7 @@ export function Text({ value, onSave, area, ...rest }: { value: string; onSave: 
 
 export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
   const ref = useRef<HTMLDialogElement>(null), id = useId();
-  useLayoutEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); return () => d.close(); }, []);
+  useLayoutEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); if (matchMedia("(hover: hover)").matches) d.querySelector<HTMLElement>(".dlg > :not(header) :is(input:not([type=checkbox], [type=radio], [type=file]), textarea, select), .dlg > input")?.focus(); return () => d.close(); }, []);
   return <dialog ref={ref} className={wide ? "wide" : ""} aria-labelledby={id} onCancel={e => { e.preventDefault(); onClose(); }} onPointerDown={e => { if (e.target === ref.current) onClose(); }}>
     <div className="dlg"><header><h2 id={id}>{title}</h2><button type="button" className="round" aria-label="Close" onClick={onClose}><Icon n="x" /></button></header>{children}</div></dialog>;
 }
