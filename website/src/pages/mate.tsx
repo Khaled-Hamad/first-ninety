@@ -7,12 +7,15 @@ import { BOOK, chosen, first, frame, fresh, goalDone, idpDone, into, level, mate
 import { team, uid, type Person, type State } from "../lib/model";
 import { store } from "../lib/store";
 import { Starter } from "./frame";
+import { PersonReport } from "./insights";
+import { FileRows, PERSONAL } from "./files";
 
 const book = BOOK as unknown as Record<string, Part[]>, part = (l: Part[], t: string) => l.find(p => p.title === t)!, TONE = { good: "On target", watch: "Just short", bad: "Off target", none: "No result", base: "Baseline" };
-export const PTABS: [string, string][] = [["", "1:1s"], ["growth", "Growth"], ["reviews", "Feedback & reviews"], ["lead", "How to lead them"], ["details", "Details"], ["private", "Private"]];
+export const PTABS: [string, string][] = [["", "1:1s"], ["growth", "Growth"], ["reviews", "Feedback & reviews"], ["lead", "How to lead them"], ["report", "Charts"], ["details", "Details"], ["private", "Private"]];
 export const PersonTabs = ({ id, at }: { id: string; at: string }) => <Tabs name="About this person" at={at} href={k => `#person-${id}${k ? "/" + k : ""}`} tabs={PTABS} />;
-export function MateTab({ S, p, tab }: { S: State; p: Person; tab: string }) { const T = { growth: Growth, reviews: Reviews, lead: LeadThem, details: Details, private: Private }[tab]; return T ? <T S={S} p={p} m={mate(S, p.id)} /> : null; }
+export function MateTab({ S, p, tab }: { S: State; p: Person; tab: string }) { const T = { growth: Growth, reviews: Reviews, lead: LeadThem, details: Details, private: Private, report: Charts }[tab]; return T ? <T S={S} p={p} m={mate(S, p.id)} /> : null; }
 type P = { S: State; p: Person; m: Mate };
+function Charts({ S, p }: P) { return <div className="stack wide-gap"><PersonReport S={S} id={p.id} /><section><header className="sec"><h2>Files about {first(p)}</h2></header><p className="muted">Safe to share with them. Private notes never go in.</p><FileRows S={S} list={PERSONAL} d={{ eid: p.id }} /></section></div>; }
 
 /* growth */
 const goalSpec = (): Spec[] => part(book.IDP_SECTIONS, "Development goals").fields[0].cols!.map(c => c.k === "progress" ? { ...c, l: "Percent done" } : ["actions", "measure"].includes(c.k) ? { ...c, t: "textarea", rows: 2 } : c);

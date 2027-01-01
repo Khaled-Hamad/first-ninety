@@ -1,0 +1,1 @@
+declare module "virtual:engine" { export default function engine(box: { out: { blob: Blob; name: string }[]; log: { text: string; kind: string }[]; say: (m: string) => void; disk: { get(k: string): Promise<any>; set(k: string, v: any): Promise<void>; del(k: string): Promise<void> } }): any }

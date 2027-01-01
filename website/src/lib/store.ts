@@ -13,7 +13,7 @@ type Cache = { user: string; rev: number | null; box: string; base: string; dirt
 const CACHE = "manager360.cache", none: Status = { kind: "ok", text: "" };
 let view: View = { phase: "loading", S: null, status: none, toast: null, email: "", recovery: "", renew: false, why: "" };
 let keys: box.Keys | null = null, user = "", rev: number | null = null, base = "", boxNow = "", timer = 0, saving: Promise<void> | null = null, dirty = false, edits = 0, toastTimer = 0;
-const subs = new Set<() => void>();
+const subs = new Set<() => void>(), locks = new Set<() => void>();
 const set = (v: Partial<View>) => { view = { ...view, ...v }; subs.forEach(f => f()); };
 export const useStore = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f); }, () => view);
 
@@ -23,6 +23,7 @@ let baseBox = "", recKey = ""; // the recovery key just used, kept only until a 
 
 export const store = {
   get: () => view,
+  onLock(f: () => void) { locks.add(f); },
   toast(text: string, undo?: () => void) { clearTimeout(toastTimer); set({ toast: { id: Date.now(), text, undo } }); toastTimer = window.setTimeout(() => set({ toast: null }), undo ? 7000 : 3500); },
   hush() { clearTimeout(toastTimer); set({ toast: null }); },
 
@@ -63,7 +64,7 @@ export const store = {
   keepOld() { recKey = ""; set({ renew: false }); },
   uid: () => user, rev: () => rev,
   // What is being typed is handed over first. A slow network doesn't hold the lock open: the sealed copy is already on this device.
-  async lock(why = "") { (document.activeElement as HTMLElement | null)?.blur?.(); if (dirty) await Promise.race([store.flush(), new Promise(ok => setTimeout(ok, 3000))]); keys = null; base = recKey = ""; clearTimeout(timer); if (DEMO) return set({ phase: "out", S: null }); set({ phase: boxNow ? "locked" : "new", S: null, toast: null, recovery: "", renew: false, why }); },
+  async lock(why = "") { (document.activeElement as HTMLElement | null)?.blur?.(); if (dirty) await Promise.race([store.flush(), new Promise(ok => setTimeout(ok, 3000))]); keys = null; base = recKey = ""; clearTimeout(timer); locks.forEach(f => f()); if (DEMO) return set({ phase: "out", S: null }); set({ phase: boxNow ? "locked" : "new", S: null, toast: null, recovery: "", renew: false, why }); },
   async signOut() { await store.lock(); if (!dirty) localStorage.removeItem(CACHE); await cloud.signOut(); user = ""; set({ phase: "out", S: null, email: "" }); },
 
   edit(f: (S: State) => void) { if (!view.S) return; const S = structuredClone(view.S); f(S); store.put(S); },
@@ -77,6 +78,8 @@ export const store = {
     if (DEMO || view.phase !== "open" || saving || dirty || !keys) return;
     try { const n = await cloud.head(); if (n !== null && n !== rev && !dirty && !saving) { const r = await cloud.load(), seen = edits; if (!r) return; const text = await box.open(r.box, keys!.key); if (edits !== seen || !keys) return; adopt(r.box); rev = r.rev; base = text; boxNow = baseBox = r.box; cache(r.box, r.box); set({ S: JSON.parse(text), status: { kind: "ok", text: "Updated from " + (r.device || "another device") } }); } } catch { /* tried again later */ }
   },
+  // Text kept on this device only, such as a company template.
+  sealLocal: (text: string) => keys ? box.seal(text, keys) : Promise.resolve(text), openLocal: (text: string) => keys ? box.open(text, keys.key) : Promise.resolve(text),
   /* versions, backups and the passphrase */
   sealed: async () => { await store.flush(); return boxNow; },
   async keep(name: string) { await store.flush(); await cloud.keep(name, boxNow, rev ?? 1); },

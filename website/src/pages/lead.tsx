@@ -7,6 +7,7 @@ import { fmt, latest, toneOf, uid, type State } from "../lib/model";
 import { add, nice, soon, soonIn, today } from "../lib/dates";
 import { draft } from "../lib/drafts";
 import { store } from "../lib/store";
+import { Present } from "./present";
 
 const O = BOOK.LD_OPT, AUD = BOOK.LD_AUD.map(a => a.s), TABS: [string, string][] = [["", "Strategy"], ["wins", "Achievements"], ["risks", "Risks & decisions"], ["due", "Deliverables"], ["reviews", "Bigger reviews"]];
 const SUMMARY: Part[] = [{ title: "The message", help: "If leadership reads only three lines, these are the lines.", fields: [{ k: "summary/bluf", l: "The main point", t: "textarea", w: 2, rows: 3, draft: "bluf" }, { k: "summary/messages", l: "Three things to remember", t: "textarea", w: 2, rows: 3, help: "One per line", draft: "messages" }] }];
@@ -14,9 +15,9 @@ const STRATEGY: Part[] = [{ title: "Strategy on a page", help: "Keep each answer
 const TONES = { High: "bad", Medium: "watch", Low: "none" } as Record<string, "bad" | "watch" | "none">, size = (r: Rec) => weight(r) >= 6 ? "High" : weight(r) >= 3 ? "Medium" : "Low";
 const pillar = (S: State): Spec => ({ k: "pillar", l: "Part of the strategy", t: "select", o: lead(S).pillars.map(p => p.name).filter(Boolean) });
 export function Lead({ S, tab }: { S: State; tab: string }) {
-  const [name, id] = tab.split("~"), at = TABS.some(t => t[0] === name) ? name : "", L = lead(S), P = { "": Strategy, wins: Wins, risks: Risks, due: Due, reviews: Reviews }[at]!, d = due(S)[0], r = risks(S).filter(x => size(x) === "High").length, a = asks(S).length;
+  const [show, setShow] = useState(false), [name, id] = tab.split("~"), at = TABS.some(t => t[0] === name) ? name : "", L = lead(S), P = { "": Strategy, wins: Wins, risks: Risks, due: Due, reviews: Reviews }[at]!, d = due(S)[0], r = risks(S).filter(x => size(x) === "High").length, a = asks(S).length;
   const open = at === "reviews" && id;
-  return <div className="page">{!open && <><header className="top"><div><h1>{a ? `${a} ${a === 1 ? "decision" : "decisions"} to get from leadership` : "Leadership"}</h1><p>What you would say if leadership asked how things are going</p></div><a className="btn main" href="#reports/pack"><Icon n="file" />Make a pack</a></header>
+  return <div className="page">{!open && <><header className="top"><div><h1>{a ? `${a} ${a === 1 ? "decision" : "decisions"} to get from leadership` : "Leadership"}</h1><p>What you would say if leadership asked how things are going</p></div><div className="acts"><button className="btn" onClick={() => setShow(true)}><Icon n="chart" />Present</button><a className="btn main" href="#reports/pack"><Icon n="file" />Make a pack</a></div></header>{show && <Present S={S} close={() => setShow(false)} />}
     <Facts list={[[wins(S).length, "achievements in three months"], [r, r === 1 ? "serious risk open" : "serious risks open", r ? "bad" : ""], [a, a === 1 ? "decision needed" : "decisions needed", a ? "watch" : ""], [d?.due ? soon(d.due) : "–", d ? `next: ${d.name}` : "no deliverables yet", d?.due && d.due < today() ? "bad" : ""]]} />
     <Tabs name="Leadership" at={at} href={k => `#lead${k ? "/" + k : ""}`} tabs={TABS} /></>}<P S={S} L={L} id={id ?? ""} /></div>;
 }
