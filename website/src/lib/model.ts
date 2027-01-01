@@ -1,5 +1,6 @@
 import content from "../content.json";
 import { add, date, gap, today } from "./dates";
+import { GUIDES } from "./guides";
 
 export type Track = "manager" | "person" | "team";
 export type Meeting = { id: string; track: Track; day: number | null; name: string; goal: string; total: number; segs: { m: number; t: string; p: string[]; tip?: string }[] };
@@ -10,7 +11,7 @@ export type Kpi = { id: string; name: string; unit: string; target: number | nul
 export type Kr = { id: string; name: string; from: number; now: number; target: number; unit: string };
 export type Goal = { id: string; title: string; start: string; due: string; krs: Kr[] };
 export type KeyPerson = { id: string; name: string; role: string; status: "meet" | "booked" | "met"; date: string; note: string };
-export type Change = { done?: boolean; text?: string; day?: number; line?: string; own?: boolean; gone?: boolean; note?: string };
+export type Change = { done?: boolean; text?: string; day?: number; line?: string; own?: boolean; gone?: boolean; note?: string; f?: Record<string, string>; steps?: Record<string, boolean>; todo?: { id: string; text: string; done: boolean }[] };
 export type State = {
   v: 1; start: string; weekend: "fri" | "sat"; me: { name: string; role: string; team: string; boss: string };
   role: { does: string; not: string; also: string; success: string; decide: string; unclear: string; team: boolean };
@@ -44,6 +45,7 @@ export function tasks(S: State): Task[] {
   return [...first, ...own].filter(t => !(t as Change).gone).map(t => ({ ...t, stage: stageOf(t.day), done: !!(t as Change).done || (t.id === "r1" && roleParts(S).every(p => p.done)), note: (t as Change).note ?? "", due: t.day < 1 ? add(S.start, -1) : onDay(S, t.day) }))
     .sort((a, b) => a.day - b.day);
 }
+export function steps(S: State, id: string) { const w = S.work[id], n = GUIDES[id]?.steps.length ?? 0, own = w?.todo ?? []; return { all: n + own.length, done: Array.from({ length: n }, (_, i) => !!w?.steps?.[i]).filter(Boolean).length + own.filter(x => x.done).length }; }
 export const stageOf = (day: number) => day < 1 ? "pre" : (STAGES.find(s => s.day >= day) ?? STAGES.at(-1)!).id;
 
 /* meetings: the next one in each series, suggested from the plan until a date is chosen */

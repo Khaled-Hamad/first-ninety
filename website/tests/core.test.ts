@@ -2,6 +2,7 @@ import { expect, test } from "vitest";
 import { create, seal, open, unlock, changePassphrase, newRecoveryKey } from "../src/lib/crypto";
 import { merge3 } from "../src/lib/merge";
 import { blank, next, tasks, toneOf, dueCounts, workday, onDay } from "../src/lib/model";
+import { GUIDES, draftOf, firstMorning, writeBox } from "../src/lib/guides";
 
 test("records open with the passphrase or the recovery key, and with nothing else", async () => {
   const { keys, recovery } = await create("correct horse battery"), b = await seal('{"n":"Zoë ✓"}', keys);
@@ -29,3 +30,15 @@ test("the plan follows day 1 and skips the weekend", () => {
 });
 test("targets read the right way round", () => { const k = (better: any, target: number, v: number) => toneOf({ id: "", name: "", unit: "", target, better, reads: [{ id: "2027-01-01", v }] }); expect([k("higher", 90, 90), k("higher", 90, 85), k("higher", 90, 50), k("lower", 5, 4), k("lower", 5, 5.4), k("lower", 0, 2)]).toEqual(["good", "watch", "bad", "good", "watch", "bad"]); });
 test("reminders carry dates and counts only", () => { const S = blank("Secret Name", new Date().toLocaleDateString("en-CA"), "fri"); S.people.push({ id: "p", name: "Hidden", role: "", start: "", kind: "none", added: S.start }); const t = JSON.stringify(dueCounts(S)); expect(t).toMatch(/^\{("\d{4}-\d\d-\d\d":\d+,?)+\}$/); });
+test("every task has help that works before anything is filled in", () => {
+  const S = blank("Khaled H", "2027-01-03", "fri"), ids = tasks(S).map(t => t.id); expect(ids.filter(id => !GUIDES[id])).toEqual([]); expect(Object.keys(GUIDES).filter(id => !ids.includes(id))).toEqual([]);
+  for (const id of ids) { const g = GUIDES[id]; expect(g.steps.length).toBeGreaterThan(1); g.drafts?.forEach((_, i) => expect(draftOf(S, id, i)).not.toMatch(/undefined|\[to fill\]|\[object/)); g.recall?.(S); for (const [, l] of g.links ?? []) expect(l).toMatch(/^(today|plan|people|kpis|promises|keys|learn|role|words|meet-(manager|team)|task-\w+)$/); }
+});
+test("nothing before day 1 asks about the role, the team or the reporting line", () => {
+  for (const t of tasks(blank("K", "2027-01-03", "fri")).filter(t => t.stage === "pre")) { const g = GUIDES[t.id]; expect((g.boxes ?? []).some(b => b[0].includes("."))).toBe(false); expect(JSON.stringify([g.steps, g.boxes, g.links])).not.toMatch(/your (new )?manager|your team|report to|direct report/i); }
+});
+test("records from before keep their ticks and notes, and answers from two devices are combined", () => {
+  const old = { ...blank("K", "2027-01-03", "fri"), work: { a0: { done: true, note: "Gate 2" }, a1: { note: "Read results" } } } as State, a = structuredClone(old), b = structuredClone(old); let clash = false;
+  writeBox(a, "a0", "time", "08:30"); a.work.a1.steps = { 0: true }; writeBox(b, "a0", "place", "Tower B"); b.work.a1.steps = { 2: true }; b.work.a9 = { done: true };
+  const m = merge3(old, a, b, () => { clash = true; }); expect(clash).toBe(false); expect(m.work.a0).toEqual({ done: true, note: "Gate 2", f: { time: "08:30", place: "Tower B" } }); expect(m.work.a1).toEqual({ note: "Read results", steps: { 0: true, 2: true } }); expect(tasks(m).filter(t => t.done).map(t => t.id)).toEqual(["a0", "a9"]); expect(firstMorning(m)!.place).toBe("Tower B");
+});

@@ -3,9 +3,10 @@ import { Icon, Logo, Face, Dialog } from "./ui/kit";
 import { store, useStore } from "./lib/store";
 import { go, useRoute } from "./lib/route";
 import { DEMO } from "./lib/cloud";
-import { QUESTIONS, team, type State } from "./lib/model";
+import { QUESTIONS, tasks, team, type State } from "./lib/model";
 import { Today } from "./pages/today";
 import { Plan } from "./pages/plan";
+import { TaskPage, came } from "./pages/task";
 import { People, PersonPage, PromisesPage } from "./pages/people";
 import { Meet } from "./pages/meet";
 import { Kpis } from "./pages/kpis";
@@ -15,9 +16,10 @@ import { NewPassphrase, Recovery, Setup, SignIn, Unlock } from "./pages/gate";
 import { Front } from "./pages/front";
 
 const NAV: [string, string, string][] = [["today", "Today", "home"], ["plan", "90-day plan", "plan"], ["people", "People & 1:1s", "people"], ["kpis", "KPIs & goals", "chart"], ["promises", "Promises", "check"], ["keys", "Key people", "key"], ["learn", "What I'm learning", "book"], ["role", "Your role", "role"], ["words", "Hard moments", "words"]];
-const isApp = (r: string) => NAV.some(n => n[0] === r) || r === "settings" || /^(person|meet|session)-/.test(r);
+const isApp = (r: string) => NAV.some(n => n[0] === r) || r === "settings" || /^(person|meet|session|task)-/.test(r);
 function Page({ S, r }: { S: State; r: string }) {
   if (r.startsWith("person-")) return <PersonPage S={S} id={r.slice(7)} />;
+  if (r.startsWith("task-")) return <TaskPage key={r} S={S} id={r.slice(5)} />;
   if (r.startsWith("meet-")) return <Meet S={S} k={r.slice(5)} />;
   if (r.startsWith("session-")) return <Meet S={S} sid={r.slice(8)} />;
   const P = { plan: Plan, people: People, kpis: Kpis, promises: PromisesPage, keys: Keys, learn: Learn, role: Role, words: Words, settings: Settings }[r]; return P ? <P S={S} /> : <Today S={S} />;
@@ -33,8 +35,9 @@ export function App() {
   return <>{body}{toast}</>;
 }
 function Shell({ S, r }: { S: State; r: string }) {
-  const { status, email } = useStore(), [find, setFind] = useState(false), [menu, setMenu] = useState(false), at = isApp(r) ? r.split("-")[0] : "today", on = at === "person" || r.startsWith("meet-person") ? "people" : at === "meet" || at === "session" ? "plan" : at, main = useRef<HTMLElement>(null), owed = S.promises.filter(p => !p.done && p.by === "me").length;
-  useEffect(() => { scrollTo(0, 0); setMenu(false); document.title = `${NAV.find(n => n[0] === on)?.[1] ?? "Settings"} · Manager360`; }, [r]);
+  const { status, email } = useStore(), [find, setFind] = useState(false), [menu, setMenu] = useState(false), at = isApp(r) ? r.split("-")[0] : "today", on = at === "person" || r.startsWith("meet-person") ? "people" : at === "meet" || at === "session" || at === "task" ? "plan" : at, main = useRef<HTMLElement>(null), owed = S.promises.filter(p => !p.done && p.by === "me").length;
+  if (at !== "task") { came.r = r || "today"; came.name = on === "plan" && at !== "plan" ? "Back" : on === "people" && at !== "people" ? "Back" : NAV.find(n => n[0] === on)?.[1] ?? "Back"; }
+  useEffect(() => { scrollTo(0, 0); setMenu(false); if (at !== "task") document.title = `${NAV.find(n => n[0] === on)?.[1] ?? "Settings"} · Manager360`; }, [r]);
   useEffect(() => { const f = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setFind(true); } }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, []);
   // Locks after a quiet spell, also when the device slept through it.
   useEffect(() => { if (DEMO || !email) return; let last = Date.now(); const f = () => { last = Date.now(); }, ev = ["pointerdown", "keydown", "scroll"]; ev.forEach(x => addEventListener(x, f, { passive: true })); const t = setInterval(() => { if (Date.now() - last > S.prefs.lock * 6e4) void store.lock(); }, 10000); return () => { clearInterval(t); ev.forEach(x => removeEventListener(x, f)); }; }, [S.prefs.lock, email]);
@@ -48,9 +51,9 @@ function Shell({ S, r }: { S: State; r: string }) {
     {find && <Find S={S} close={() => setFind(false)} />}</div>;
 }
 function Find({ S, close }: { S: State; close: () => void }) {
-  const [q, setQ] = useState(""), [i, setI] = useState(0), list: [string, string, string][] = [...team(S).map(p => [p.name, p.role || "Person", "person-" + p.id] as [string, string, string]), ...NAV.map(n => [n[1], "Page", n[0]] as [string, string, string]), ["Settings", "Page", "settings"], ...S.keys.map(k => [k.name || k.role, "Key person", "keys"] as [string, string, string]), ...S.promises.filter(p => !p.done).map(p => [p.text, "Promise", "promises"] as [string, string, string]), ...S.kpis.map(k => [k.name, "KPI", "kpis"] as [string, string, string]),
+  const [q, setQ] = useState(""), [i, setI] = useState(0), list: [string, string, string][] = [...team(S).map(p => [p.name, p.role || "Person", "person-" + p.id] as [string, string, string]), ...NAV.map(n => [n[1], "Page", n[0]] as [string, string, string]), ["Settings", "Page", "settings"], ...tasks(S).filter(t => q.trim() || !t.done).map(t => [t.text, t.done ? "Task, done" : "Task", "task-" + t.id] as [string, string, string]), ...S.keys.map(k => [k.name || k.role, "Key person", "keys"] as [string, string, string]), ...S.promises.filter(p => !p.done).map(p => [p.text, "Promise", "promises"] as [string, string, string]), ...S.kpis.map(k => [k.name, "KPI", "kpis"] as [string, string, string]),
     ...(q.length > 2 ? [...S.sessions.flatMap(s => [...Object.values(s.answers), ...Object.values(s.notes)].map(t => [t, `Notes, ${S.people.find(p => p.id === s.pid)?.name ?? "meeting"}`, "session-" + s.id] as [string, string, string])), ...QUESTIONS.flatMap(g => g.qs.map(x => [x.text, "Question", "learn"] as [string, string, string]))] : [])];
   const hit = list.filter(x => (x[0] + " " + x[1]).toLowerCase().includes(q.trim().toLowerCase())).slice(0, 8), open = (r: string) => { close(); go(r); };
-  return <Dialog title="Search" onClose={close}><input className="find" autoFocus dir="auto" aria-label="Search people, notes, promises and pages" placeholder="People, notes, promises, pages" value={q} role="combobox" aria-expanded="true" aria-controls="hits" aria-activedescendant={hit[i] ? "hit" + i : undefined} onChange={e => { setQ(e.target.value); setI(0); }} onKeyDown={e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setI(Math.max(0, Math.min(hit.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))); } if (e.key === "Enter" && hit[i]) open(hit[i][2]); }} />
+  return <Dialog title="Search" onClose={close}><input className="find" autoFocus dir="auto" aria-label="Search people, tasks, notes, promises and pages" placeholder="People, tasks, notes, pages" value={q} role="combobox" aria-expanded="true" aria-controls="hits" aria-activedescendant={hit[i] ? "hit" + i : undefined} onChange={e => { setQ(e.target.value); setI(0); }} onKeyDown={e => { if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); setI(Math.max(0, Math.min(hit.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))); } if (e.key === "Enter" && hit[i]) open(hit[i][2]); }} />
     <ul className="hits" id="hits" role="listbox">{hit.map((x, n) => <li key={n} id={"hit" + n} role="option" aria-selected={n === i} onPointerEnter={() => setI(n)} onClick={() => open(x[2])}><b dir="auto">{x[0].split("\n")[0].slice(0, 90)}</b><small>{x[1]}</small></li>)}</ul>{!hit.length && <p className="calm">Nothing matches "{q}".</p>}</Dialog>;
 }
