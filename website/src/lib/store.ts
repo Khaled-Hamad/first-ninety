@@ -4,6 +4,7 @@ import { cloud, CloudError, DEMO } from "./cloud";
 import { merge3 } from "./merge";
 import { dueCounts, type State } from "./model";
 import { sample } from "./sample";
+import { trace } from "./hist";
 
 type Phase = "loading" | "out" | "code" | "new" | "locked" | "open";
 type Status = { kind: "ok" | "wait" | "bad"; text: string };
@@ -44,7 +45,7 @@ export const store = {
       set({ phase: boxNow ? "locked" : "new", status: none });
     } catch { set({ phase: "out", status: { kind: "bad", text: "Couldn't reach the server. Check your connection and reload." } }); }
   },
-  demo() { set({ phase: "open", S: sample(), status: { kind: "ok", text: "Sample team, nothing is saved" }, email: "" }); },
+  demo(S = sample()) { set({ phase: "open", S, status: { kind: "ok", text: "Sample team, nothing is saved" }, email: "" }); },
 
   async create(passphrase: string, S: State) {
     const made = await box.create(passphrase), sealed = await box.seal(JSON.stringify(S), made.keys);
@@ -67,7 +68,7 @@ export const store = {
   async lock(why = "") { (document.activeElement as HTMLElement | null)?.blur?.(); if (dirty) await Promise.race([store.flush(), new Promise(ok => setTimeout(ok, 3000))]); keys = null; base = recKey = ""; clearTimeout(timer); locks.forEach(f => f()); if (DEMO) return set({ phase: "out", S: null }); set({ phase: boxNow ? "locked" : "new", S: null, toast: null, recovery: "", renew: false, why }); },
   async signOut() { await store.lock(); if (!dirty) localStorage.removeItem(CACHE); await cloud.signOut(); user = ""; set({ phase: "out", S: null, email: "" }); },
 
-  edit(f: (S: State) => void) { if (!view.S) return; const S = structuredClone(view.S); f(S); store.put(S); },
+  edit(f: (S: State) => void) { if (!view.S) return; const S = structuredClone(view.S); f(S); trace(S, view.S); store.put(S); },
   // An edit that can be taken back from the message.
   act(text: string, f: (S: State) => void) { const was = view.S!; store.edit(f); store.toast(text, () => store.put(structuredClone(was))); },
   put(S: State) { set({ S }); edits++; if (DEMO) return; dirty = true; set({ status: { kind: "wait", text: "Saving…" } }); store.saveSoon(900); },

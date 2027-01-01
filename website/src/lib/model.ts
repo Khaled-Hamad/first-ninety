@@ -1,6 +1,7 @@
 import content from "../content.json";
 import { add, date, gap, today } from "./dates";
 import { GUIDES } from "./guides";
+import { duties } from "./rounds";
 import type { More } from "./more";
 
 export type Track = "manager" | "person" | "team";
@@ -56,11 +57,13 @@ export const stageOf = (day: number) => day < 1 ? "pre" : (STAGES.find(s => s.da
 export type Next = { key: string; tpl: Meeting; pid: string; date: string; set: boolean };
 export function next(S: State, track: Track, pid = ""): Next {
   const held = S.sessions.filter(s => s.done && s.pid === pid && s.tpl !== CHECK.id && meeting(s.tpl)?.track === track), key = track + (pid ? "-" + pid : "");
-  const list = MEETINGS.filter(m => m.track === track && m.day), last = held.map(s => s.date).sort().at(-1), tpl = list.find(m => !held.some(s => s.tpl === m.id)) ?? null;
+  const list = MEETINGS.filter(m => m.track === track && m.day), last = held.map(s => s.date).sort().at(-1), person = S.people.find(p => p.id === pid);
+  // Someone who joins after the first weeks gets the same series, counted from the day they came. Starters nobody held are let go a month after the 90 days.
+  const from = person && person.added > add(S.start, 14) ? person.added : S.start, tpl = today() > add(from, 120) && last ? null : list.find(m => !held.some(s => s.tpl === m.id)) ?? null;
   const weekly = MEETINGS.find(m => m.track === track && !m.day)!, set = S.dates[key];
   // Key meetings far ahead leave room for the regular weekly one.
-  const plan = tpl && onDay(S, tpl.day!), again = last && workday(S, add(last, 7)), use = tpl && (!again || plan! <= add(again, 2)) ? tpl : weekly;
-  let at = use === tpl ? plan! : again!; const person = S.people.find(p => p.id === pid);
+  const plan = tpl && workday(S, add(from, tpl.day! - 1)), again = last && workday(S, add(last, 7)), use = tpl && (!again || plan! <= add(again, 2)) ? tpl : weekly;
+  let at = use === tpl ? plan! : again!;
   if (person && !held.length && at < person.added) at = workday(S, add(person.added, 2));
   return { key, tpl: use, pid, date: set ?? at, set: !!set };
 }
@@ -94,5 +97,5 @@ export const goalTime = (g: Goal) => Math.max(0, Math.min(1, gap(g.start, today(
 // For reminders: how many things fall on each of the next 60 days. Only these numbers leave the page unsealed.
 export function dueCounts(S: State) {
   const out: Record<string, number> = {}, from = today(), to = add(from, 60), put = (d: string) => { if (d >= from && d <= to) out[d] = (out[d] ?? 0) + 1; };
-  tasks(S).filter(t => !t.done).forEach(t => put(t.due)); upcoming(S).forEach(n => put(n.date)); S.promises.filter(p => !p.done && p.by === "me" && p.due).forEach(p => put(p.due)); return out;
+  (S.more?.rounds?.first?.closed ? [] : tasks(S).filter(t => !t.done)).forEach(t => put(t.due)); duties(S).forEach(t => put(t.due)); upcoming(S).forEach(n => put(n.date)); S.promises.filter(p => !p.done && p.by === "me" && p.due).forEach(p => put(p.due)); return out;
 }

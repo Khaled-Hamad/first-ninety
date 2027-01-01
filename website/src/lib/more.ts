@@ -1,6 +1,7 @@
 // The team records beyond the first 90 days: skills, leave, growth, reviews, leadership. Field names are those of the current app, so its records come across unchanged.
 import M from "../more.json";
 import { add, date, gap, iso, today } from "./dates";
+import type { Hist } from "./hist";
 import { goalPart, goalTime, team, uid, type Person, type State } from "./model";
 
 export type Rec = { id: string; [k: string]: any };
@@ -17,7 +18,9 @@ export type Rules = { preset: string; workDays: string; dayHours: number | ""; w
 export type Mate = Rec & { skills: Record<string, number>; idp: { goals: Rec[]; certs: Rec[]; stretch: Rec[]; finalized: string; reviewed: string; notes: string }; scorecard: Rec[]; impact: Rec[]; cycles: Rec[]; reviews: Rec[]; priorities: Rec[]; checks: Rec[]; blockers: Rec[]; feedback: Rec[]; rubrics: Rec[]; know: Record<string, any>; priv: Record<string, any> };
 export type Lead = { strategy: Record<string, string>; pillars: Rec[]; priorities: Rec[]; wins: Rec[]; risks: Rec[]; asks: Rec[]; deliverables: Rec[]; summary: { bluf: string; messages: string }; pack: { aud: string; title: string; period: string; sections: string[] } };
 export type Brand = { name: string; primary: string; accent: string; head: string; body: string; footer: string; logo: string } & Partial<{ accent2: string; accents: string[]; logoW: number; logoH: number; logoSrc: string; src: Record<string, any>; usePptx: boolean; useDocx: boolean }>;
-export type More = Partial<{ frame: Frame; people: Record<string, Partial<Mate>>; spof: Record<string, Record<string, string>>; org: string; title: string; snap: string; upward: Rec[]; topics: Record<string, Rec[]>; slots: Record<string, { time: string; to: string; mins: number }>; exec: Rec[]; self360: Rec[]; wrapups: Rec[]; roadmap: Rec[]; readme: Record<string, string>; year: Record<string, { done: boolean; date: string; note: string }>; time: { entries: Entry[]; holidays: Holiday[]; minStaff: Record<string, string>; rules?: Rules }; lead: Partial<Lead>; team: Record<string, any>; first: Record<string, any>; brand: Brand }>;
+// One quarter's plan, kept under the date it starts on. "first" holds the first 90 days.
+export type Round = Partial<{ focus: string; well: string; hard: string; next: string; closed: string; work: Record<string, { done?: boolean; date?: string; note?: string; steps?: Record<string, boolean> }>; own: Rec[] }>;
+export type More = Partial<{ hist: Hist; rounds: Record<string, Round>; frame: Frame; people: Record<string, Partial<Mate>>; spof: Record<string, Record<string, string>>; org: string; title: string; snap: string; upward: Rec[]; topics: Record<string, Rec[]>; slots: Record<string, { time: string; to: string; mins: number }>; exec: Rec[]; self360: Rec[]; wrapups: Rec[]; roadmap: Rec[]; readme: Record<string, string>; year: Record<string, { done: boolean; date: string; note: string }>; time: { entries: Entry[]; holidays: Holiday[]; minStaff: Record<string, string>; rules?: Rules }; lead: Partial<Lead>; team: Record<string, any>; first: Record<string, any>; brand: Brand }>;
 
 const copy = <T,>(x: T): T => structuredClone(x), E: any[] = [];
 // Reading never changes the records. Parts that don't exist yet read as empty, and edit() below creates them.
@@ -169,7 +172,7 @@ export const asks = (S: State) => lead(S).asks.filter(a => a.ask && a.status !==
 export const wins = (S: State, all = false) => { const q = quarter(S), since = q.start < add(today(), -90) ? q.start : add(today(), -90); return lead(S).wins.filter(w => w.title && w.inc !== "No" && (all || !w.date || w.date >= since)).sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? ""))); };
 export const due = (S: State) => lead(S).deliverables.filter(d => d.name && !(d.cadence === "One-off" && ["Submitted", "Approved"].includes(d.status))).sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9")));
 const addMonths = (d: string, n: number) => { const x = date(d), t = new Date(x.getFullYear(), x.getMonth() + n, 1); t.setDate(Math.min(x.getDate(), new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate())); return iso(t); };
-export function delivered(d: Rec) { d.last = today(); const step = ({ Monthly: 1, Quarterly: 3, "Half-yearly": 6, Annual: 12 } as Record<string, number>)[d.cadence]; if (d.cadence !== "Weekly" && !step) { d.status = "Submitted"; return; } let n = d.due || today(); do n = step ? addMonths(n, step) : add(n, 7); while (n <= today()); d.due = n; d.status = "Not started"; }
+export function delivered(d: Rec) { d.last = today(); d.log = [...(d.log ?? []).filter((x: Rec) => x.id !== today()), { id: today() }]; const step = ({ Monthly: 1, Quarterly: 3, "Half-yearly": 6, Annual: 12 } as Record<string, number>)[d.cadence]; if (d.cadence !== "Weekly" && !step) { d.status = "Submitted"; return; } let n = d.due || today(); do n = step ? addMonths(n, step) : add(n, 7); while (n <= today()); d.due = n; d.status = "Not started"; }
 export const behind = (S: State) => S.goals.filter(g => goalPart(g) + .1 < goalTime(g));
 
 /* the first year, checked against the records where they can tell */
