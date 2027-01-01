@@ -17,7 +17,7 @@ export type State = {
   role: { does: string; not: string; also: string; success: string; decide: string; unclear: string; team: boolean };
   people: Person[]; sessions: Session[]; promises: Promise_[]; work: Record<string, Change>; dates: Record<string, string>;
   keys: KeyPerson[]; asks: { id: string; text: string }[]; heard: { id: string; q: string; who: string; text: string }[];
-  kpis: Kpi[]; goals: Goal[]; prefs: { lock: number; theme: "auto" | "light" | "dark" };
+  kpis: Kpi[]; goals: Goal[]; prefs: { lock: number; away?: number; theme: "auto" | "light" | "dark" };
 };
 export const uid = () => crypto.randomUUID().slice(0, 13);
 export const blank = (name: string, start: string, weekend: "fri" | "sat"): State => ({ v: 1, start, weekend, me: { name, role: "", team: "", boss: "" }, role: { does: "", not: "", also: "", success: "", decide: "", unclear: "", team: false }, people: [], sessions: [], promises: [], work: {}, dates: {}, keys: [], asks: [], heard: [], kpis: [], goals: [], prefs: { lock: 15, theme: "auto" } });

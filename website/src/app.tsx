@@ -12,7 +12,9 @@ import { Meet } from "./pages/meet";
 import { Kpis } from "./pages/kpis";
 import { Keys, Learn, Role, Words } from "./pages/more";
 import { Settings } from "./pages/settings";
-import { NewPassphrase, Recovery, Setup, SignIn, Unlock } from "./pages/gate";
+import { BackupWatch } from "./pages/security";
+import { useAutoLock } from "./lib/lock";
+import { NewPassphrase, Recovery, SecondStep, Setup, SignIn, Unlock } from "./pages/gate";
 import { Front } from "./pages/front";
 
 const NAV: [string, string, string][] = [["today", "Today", "home"], ["plan", "90-day plan", "plan"], ["people", "People & 1:1s", "people"], ["kpis", "KPIs & goals", "chart"], ["promises", "Promises", "check"], ["keys", "Key people", "key"], ["learn", "What I'm learning", "book"], ["role", "Your role", "role"], ["words", "Hard moments", "words"]];
@@ -31,7 +33,7 @@ export function App() {
   // A link into the sample opens the sample, so pages can be shared and reloaded.
   useEffect(() => { if (DEMO && v.phase === "out" && isApp(r)) store.demo(); }, [r, v.phase]);
   const toast = v.toast && <div className="toast" role="status" key={v.toast.id}><span>{v.toast.text}</span>{v.toast.undo && <button onClick={() => { const u = v.toast!.undo!; store.hush(); u(); }}>Undo</button>}</div>;
-  const body = v.phase === "loading" ? <div className="wait" role="status"><Logo /></div> : v.phase === "open" && v.recovery ? <Recovery k={v.recovery} /> : v.phase === "open" && v.renew ? <NewPassphrase /> : v.phase === "open" && v.S ? (r === "" && DEMO ? <Front /> : <Shell S={v.S} r={r} />) : v.phase === "locked" ? <Unlock /> : v.phase === "new" ? <Setup /> : r === "signin" ? <SignIn /> : <><Front />{v.status.kind === "bad" && <p className="toast" role="alert">{v.status.text}</p>}</>;
+  const body = v.phase === "loading" ? <div className="wait" role="status"><Logo /></div> : v.phase === "open" && v.recovery ? <Recovery k={v.recovery} /> : v.phase === "open" && v.renew ? <NewPassphrase /> : v.phase === "open" && v.S ? (r === "" && DEMO ? <Front /> : <Shell S={v.S} r={r} />) : v.phase === "code" ? <SecondStep /> : v.phase === "locked" ? <Unlock /> : v.phase === "new" ? <Setup /> : r === "signin" ? <SignIn /> : <><Front />{v.status.kind === "bad" && <p className="toast" role="alert">{v.status.text}</p>}</>;
   return <>{body}{toast}</>;
 }
 function Shell({ S, r }: { S: State; r: string }) {
@@ -39,14 +41,13 @@ function Shell({ S, r }: { S: State; r: string }) {
   if (at !== "task") { came.r = r || "today"; came.name = on === "plan" && at !== "plan" ? "Back" : on === "people" && at !== "people" ? "Back" : NAV.find(n => n[0] === on)?.[1] ?? "Back"; }
   useEffect(() => { scrollTo(0, 0); setMenu(false); if (at !== "task") document.title = `${NAV.find(n => n[0] === on)?.[1] ?? "Settings"} · Manager360`; }, [r]);
   useEffect(() => { const f = (e: KeyboardEvent) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); setFind(true); } }; addEventListener("keydown", f); return () => removeEventListener("keydown", f); }, []);
-  // Locks after a quiet spell, also when the device slept through it.
-  useEffect(() => { if (DEMO || !email) return; let last = Date.now(); const f = () => { last = Date.now(); }, ev = ["pointerdown", "keydown", "scroll"]; ev.forEach(x => addEventListener(x, f, { passive: true })); const t = setInterval(() => { if (Date.now() - last > S.prefs.lock * 6e4) void store.lock(); }, 10000); return () => { clearInterval(t); ev.forEach(x => removeEventListener(x, f)); }; }, [S.prefs.lock, email]);
+  useAutoLock(!DEMO && !!email, S.prefs.lock, S.prefs.away ?? -1);
   const link = ([id, t, i]: [string, string, string]) => <a key={id} href={"#" + id} aria-current={on === id ? "page" : undefined}><Icon n={i} /><span>{t}</span>{id === "promises" && owed > 0 && <em>{owed}</em>}</a>;
   const write = <a href={CLAUDE} target="_blank" rel="noreferrer"><Icon n="edit" /><span>Write with Claude</span></a>;
   return <div className="shell"><a className="skip" href="#today" onClick={e => { e.preventDefault(); main.current?.focus(); }}>Skip to the page</a>
     <aside><a className="brand" href={DEMO || !email ? "#" : "#today"}><Logo />Manager360</a><button className="seek" onClick={() => setFind(true)}><Icon n="search" />Search<kbd>Ctrl K</kbd></button><nav aria-label="Main">{NAV.slice(0, 5).map(link)}<hr />{NAV.slice(5).map(link)}{write}</nav>
       <footer><a href="#settings" aria-current={on === "settings" ? "page" : undefined}><Face id="me" name={S.me.name || "Me"} size={36} /><span><b><bdi>{S.me.name || "Settings"}</bdi></b><small className={"st-" + status.kind} role="status">{status.text}</small></span></a>{email && <button className="round" aria-label="Lock" onClick={() => void store.lock()}><Icon n="lock" /></button>}</footer></aside>
-    <main ref={main} tabIndex={-1} key={r.split("-")[0]}><Page S={S} r={r} /></main>
+    <main ref={main} tabIndex={-1} key={r.split("-")[0]}>{!DEMO && email && <BackupWatch />}<Page S={S} r={r} /></main>
     <nav className="dock" aria-label="Main">{NAV.slice(0, 4).map(([id, t, i]) => <a key={id} href={"#" + id} aria-current={on === id ? "page" : undefined}><Icon n={i} />{t.split(" ")[0].replace("90-day", "Plan")}</a>)}<button aria-expanded={menu} onClick={() => setMenu(true)}><Icon n="more" />More</button></nav>
     {menu && <Dialog title="More" onClose={() => setMenu(false)}><div className="menu"><button onClick={() => { setMenu(false); setFind(true); }}><Icon n="search" /><span>Search</span></button>{NAV.slice(4).map(link)}{write}<a href="#settings"><Icon n="gear" /><span>Settings</span></a></div><p className={"muted st-" + status.kind}>{status.text}</p></Dialog>}
     {find && <Find S={S} close={() => setFind(false)} />}</div>;

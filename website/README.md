@@ -6,5 +6,7 @@ A separate website version of the app, with its own backend. The live app in the
 - Records are sealed in the browser with a passphrase before they are saved. The server never gets the passphrase, names, notes or numbers.
 - `npm run dev`, `npm run build` (needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`), `npm run demo` for one page with a made-up team.
 - `npm test` for the core. `tests/ui.mjs` clicks through the sample. `tests/e2e.mjs` runs the built site against a local Postgres with PostgREST.
+- `tests/safety.mjs` checks the second step, passkeys, locking and folder backups against a local GoTrue.
+- `supabase/lost-phone.sql` removes a person's second step when the phone and the setup key are both gone.
 - Sign-in is by invitation: add the address to `private.invites` in the database, never in this repository.
 - `claude-page/index.html` is the owner's private page on claude.ai for improving speeches, documents and articles on their own Claude plan. It is published separately, and the site only links to it. `tests/claude-page.mjs` clicks through it with a made-up answer.
