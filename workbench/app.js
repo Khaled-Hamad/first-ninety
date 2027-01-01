@@ -3661,7 +3661,7 @@ function engCardHTML(e) {
       '<div class="ec-stat"><b class="' + (odN ? 'bad-text' : '') + '">' + oa.length + '</b><span>open action' + (oa.length === 1 ? '' : 's') + (odN ? ' · ' + odN + ' overdue' : '') + '</span></div>' +
       '<div class="ec-stat"><b>' + (ip == null ? '—' : Math.round(ip) + '%') + '</b><span>IDP progress</span><span class="bar" aria-hidden="true"><span style="width:' + (ip == null ? 0 : Math.round(ip)) + '%"></span></span></div>' +
       '<div class="ec-stat">' + (rd ? pill(rd) : '<b>—</b>') + '<span>' + (e.targetTier ? 'toward ' + esc(tierName(e.targetTier)) : 'no promotion target') + '</span></div></div>' +
-      '<footer><button type="button" class="btn small primary" data-act="new-session" data-eid="' + e.id + '" data-type="weekly">' + icon('plus') + 'Weekly 1:1</button>' +
+      '<footer><button type="button" class="btn small primary" data-act="plan-1on1" data-eid="' + e.id + '">' + oneBtn() + '</button>' +
       '<button type="button" class="btn small" data-act="eng" data-id="' + e.id + '">Open record</button></footer></article>';
 }
 VIEWS.dashboard = function () {
@@ -4773,7 +4773,7 @@ function pplRowHTML(pc, withGroup) {
     '<td><div class="pl-idp"><span class="bar" aria-hidden="true"><span style="width:' + (pc.ip == null ? 0 : Math.round(pc.ip)) + '%"></span></span><span class="small">' + (pc.ip == null ? '—' : Math.round(pc.ip) + '%') + '</span></div></td>' +
     '<td>' + (pc.readiness ? pill(pc.readiness) : e.targetTier ? '<span class="muted small">→ ' + esc(tierName(e.targetTier)) + '</span>' : '<span class="muted small">—</span>') + '</td>' +
     '<td>' + (pc.flags.length ? '<span class="pc-badge t-' + pc.flags[0].tone + '" title="' + esc(pc.flags.map(x => x.t).join(' · ')) + '">' + pc.flags.length + '</span><span class="pl-flag small">' + esc(pc.flags[0].t) + '</span>' : '<span class="muted small">—</span>') + '</td>' +
-    '<td class="pl-acts"><button type="button" class="btn tiny primary" data-act="start-1on1" data-eid="' + e.id + '" data-type="weekly" title="Start a weekly 1:1">1:1</button><button type="button" class="icon-btn" data-act="menu" data-menu="eng-export" data-eid="' + e.id + '" aria-haspopup="true" aria-label="' + esc('Export files for ' + e.name) + '" title="Export files">' + icon('file') + '</button></td></tr>';
+    '<td class="pl-acts"><button type="button" class="btn tiny primary" data-act="plan-1on1" data-eid="' + e.id + '" title="' + (onPlan() ? 'Open the planned 1:1' : 'Start a weekly 1:1') + '">1:1</button><button type="button" class="icon-btn" data-act="menu" data-menu="eng-export" data-eid="' + e.id + '" aria-haspopup="true" aria-label="' + esc('Export files for ' + e.name) + '" title="Export files">' + icon('file') + '</button></td></tr>';
 }
 
 /* =====================================================================
@@ -4796,7 +4796,7 @@ VIEWS.engineer = function () {
     '<div class="eh-role"><span>' + esc(e.title || 'Role not set') + '</span>' + (tierName(e.tier) ? '<span class="lvl-badge" title="' + esc(tx('Current tier')) + '">' + esc(tierName(e.tier)) + '</span>' : '') +
     (e.targetTier ? '<span class="lvl-arrow" aria-hidden="true">' + icon('arrow') + '</span><span class="lvl-badge target" title="' + esc(tx('Target tier')) + '">' + esc(tierName(e.targetTier)) + '</span>' : '') + '</div></div>' +
     '<div class="eh-actions">' + engStepHTML(e) + '<div class="btn-row">' +
-    '<button type="button" class="btn primary" data-act="start-1on1" data-eid="' + e.id + '" data-type="weekly">' + icon('plus') + 'Weekly 1:1</button>' +
+    '<button type="button" class="btn primary" data-act="plan-1on1" data-eid="' + e.id + '">' + oneBtn() + '</button>' +
     '<button type="button" class="btn" data-act="ql-open" data-eid="' + e.id + '" title="Quick log (L)">' + icon('note') + 'Quick log</button>' +
     '<button type="button" class="btn" data-act="menu" data-menu="eng-more" data-eid="' + e.id + '" aria-haspopup="true">More ' + icon('down') + '</button>' +
     '<button type="button" class="btn" data-act="menu" data-menu="eng-export" data-eid="' + e.id + '" aria-haspopup="true">' + icon('file') + 'Export ' + icon('down') + '</button></div></div></div></section>';
@@ -4999,7 +4999,7 @@ ENG_TAB_VIEWS.overview = function (e) {
 
   const rows = [['weekly', 'Weekly 1:1', c.weekly], ['monthly', 'Monthly career 1:1', c.monthly], ['quarterly', 'Quarterly impact check', c.quarterly]];
   const checkins = '<section class="card"><header class="sec-head"><h3>' + icon('chat') + 'Check-ins</h3></header><ul class="up-list">' + rows.map(([type, label, st]) => {
-    const tone = st.state === 'ok' ? 'good' : st.state === 'due' ? 'watch' : 'bad';
+    const tone = st.state === 'ok' ? 'good' : st.ahead ? 'off' : st.state === 'due' ? 'watch' : 'bad';
     const ls = lastSession(e, type);
     const btn = st.state === 'ok' && ls ? '<button type="button" class="btn tiny" data-act="eng" data-id="' + e.id + '" data-tab="sessions" data-sel="' + ls.id + '">Open</button>'
       : '<button type="button" class="btn tiny' + (type === 'weekly' && !st.ahead ? ' primary' : '') + '" data-act="' + (type === 'weekly' ? 'plan-1on1' : 'start-1on1') + '" data-eid="' + e.id + '" data-type="' + type + '">' + (type === 'weekly' && st.ahead ? 'Open' : 'Start') + '</button>';
@@ -14518,7 +14518,9 @@ kpInto('leader', '', h => h.replace('</nav>', () => '</nav>' + (['overview', 'ok
    row that leaves before the list closes up
    ===================================================================== */
 /* Start opens the agenda planned for that person. After day 90, or for the sample team, it's the weekly 1:1 as before. */
-ACTIONS['plan-1on1'] = (b, d) => { if (!(FN && !S.meta.sample && lifeDay() <= 90 && FN.open1on1(d.eid))) start1on1(d.eid, 'weekly'); };
+const onPlan = () => !!FN && !S.meta.sample && lifeDay() <= 90;
+const oneBtn = () => onPlan() ? icon('chat') + 'Open 1:1' : icon('plus') + 'Weekly 1:1';
+ACTIONS['plan-1on1'] = (b, d) => { if (!(onPlan() && FN.open1on1(d.eid))) start1on1(d.eid, 'weekly'); };
 
 /* ------------------------------ Today, until the first day ------------------------------ */
 function beforeHTML() {

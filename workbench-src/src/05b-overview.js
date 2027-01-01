@@ -11,7 +11,7 @@ ENG_TAB_VIEWS.overview = function (e) {
 
   const rows = [['weekly', 'Weekly 1:1', c.weekly], ['monthly', 'Monthly career 1:1', c.monthly], ['quarterly', 'Quarterly impact check', c.quarterly]];
   const checkins = '<section class="card"><header class="sec-head"><h3>' + icon('chat') + 'Check-ins</h3></header><ul class="up-list">' + rows.map(([type, label, st]) => {
-    const tone = st.state === 'ok' ? 'good' : st.state === 'due' ? 'watch' : 'bad';
+    const tone = st.state === 'ok' ? 'good' : st.ahead ? 'off' : st.state === 'due' ? 'watch' : 'bad';
     const ls = lastSession(e, type);
     const btn = st.state === 'ok' && ls ? '<button type="button" class="btn tiny" data-act="eng" data-id="' + e.id + '" data-tab="sessions" data-sel="' + ls.id + '">Open</button>'
       : '<button type="button" class="btn tiny' + (type === 'weekly' && !st.ahead ? ' primary' : '') + '" data-act="' + (type === 'weekly' ? 'plan-1on1' : 'start-1on1') + '" data-eid="' + e.id + '" data-type="' + type + '">' + (type === 'weekly' && st.ahead ? 'Open' : 'Start') + '</button>';

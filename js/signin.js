@@ -1,9 +1,9 @@
 // Signs in with Google, then asks for the authenticator code if one is set up.
 // "signin.html#authenticator" sets that up, and "#popup" replaces it. Both start with a fresh sign-in, so an open session can't change them.
-import { connect, qr } from "../vendor/firebase-popup.js?v=24";
-import { FIREBASE } from "./config.js?v=24";
-import { h, field, hello, owner } from "./ui.js?v=24";
-import { quick } from "./quick.js?v=24";
+import { connect, qr } from "../vendor/firebase-popup.js?v=25";
+import { FIREBASE } from "./config.js?v=25";
+import { h, field, hello, owner } from "./ui.js?v=25";
+import { quick } from "./quick.js?v=25";
 const auth = connect(FIREBASE), box = document.getElementById("step"); let setup = location.hash === "#authenticator", swap = location.hash === "#popup";
 const CODES = "first-ninety.codes"; // "keep" once the person chose to stay with codes, "popup" while device unlock still has to be set up
 const WHY = {

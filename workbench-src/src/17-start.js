@@ -4,7 +4,9 @@
    row that leaves before the list closes up
    ===================================================================== */
 /* Start opens the agenda planned for that person. After day 90, or for the sample team, it's the weekly 1:1 as before. */
-ACTIONS['plan-1on1'] = (b, d) => { if (!(FN && !S.meta.sample && lifeDay() <= 90 && FN.open1on1(d.eid))) start1on1(d.eid, 'weekly'); };
+const onPlan = () => !!FN && !S.meta.sample && lifeDay() <= 90;
+const oneBtn = () => onPlan() ? icon('chat') + 'Open 1:1' : icon('plus') + 'Weekly 1:1';
+ACTIONS['plan-1on1'] = (b, d) => { if (!(onPlan() && FN.open1on1(d.eid))) start1on1(d.eid, 'weekly'); };
 
 /* ------------------------------ Today, until the first day ------------------------------ */
 function beforeHTML() {

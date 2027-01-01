@@ -1,5 +1,5 @@
 // The front page. The agenda, questions and 90-day plan are the app's own data, not copies made for show.
-import { MEETINGS, TRACKS, milestones } from "./plan.js?v=24";
+import { MEETINGS, TRACKS, milestones } from "./plan.js?v=25";
 const $ = id => document.getElementById(id), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
 const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
 

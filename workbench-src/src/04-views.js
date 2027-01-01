@@ -279,7 +279,7 @@ function engCardHTML(e) {
       '<div class="ec-stat"><b class="' + (odN ? 'bad-text' : '') + '">' + oa.length + '</b><span>open action' + (oa.length === 1 ? '' : 's') + (odN ? ' · ' + odN + ' overdue' : '') + '</span></div>' +
       '<div class="ec-stat"><b>' + (ip == null ? '—' : Math.round(ip) + '%') + '</b><span>IDP progress</span><span class="bar" aria-hidden="true"><span style="width:' + (ip == null ? 0 : Math.round(ip)) + '%"></span></span></div>' +
       '<div class="ec-stat">' + (rd ? pill(rd) : '<b>—</b>') + '<span>' + (e.targetTier ? 'toward ' + esc(tierName(e.targetTier)) : 'no promotion target') + '</span></div></div>' +
-      '<footer><button type="button" class="btn small primary" data-act="new-session" data-eid="' + e.id + '" data-type="weekly">' + icon('plus') + 'Weekly 1:1</button>' +
+      '<footer><button type="button" class="btn small primary" data-act="plan-1on1" data-eid="' + e.id + '">' + oneBtn() + '</button>' +
       '<button type="button" class="btn small" data-act="eng" data-id="' + e.id + '">Open record</button></footer></article>';
 }
 VIEWS.dashboard = function () {

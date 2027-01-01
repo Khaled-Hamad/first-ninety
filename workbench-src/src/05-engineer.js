@@ -18,7 +18,7 @@ VIEWS.engineer = function () {
     '<div class="eh-role"><span>' + esc(e.title || 'Role not set') + '</span>' + (tierName(e.tier) ? '<span class="lvl-badge" title="' + esc(tx('Current tier')) + '">' + esc(tierName(e.tier)) + '</span>' : '') +
     (e.targetTier ? '<span class="lvl-arrow" aria-hidden="true">' + icon('arrow') + '</span><span class="lvl-badge target" title="' + esc(tx('Target tier')) + '">' + esc(tierName(e.targetTier)) + '</span>' : '') + '</div></div>' +
     '<div class="eh-actions">' + engStepHTML(e) + '<div class="btn-row">' +
-    '<button type="button" class="btn primary" data-act="start-1on1" data-eid="' + e.id + '" data-type="weekly">' + icon('plus') + 'Weekly 1:1</button>' +
+    '<button type="button" class="btn primary" data-act="plan-1on1" data-eid="' + e.id + '">' + oneBtn() + '</button>' +
     '<button type="button" class="btn" data-act="ql-open" data-eid="' + e.id + '" title="Quick log (L)">' + icon('note') + 'Quick log</button>' +
     '<button type="button" class="btn" data-act="menu" data-menu="eng-more" data-eid="' + e.id + '" aria-haspopup="true">More ' + icon('down') + '</button>' +
     '<button type="button" class="btn" data-act="menu" data-menu="eng-export" data-eid="' + e.id + '" aria-haspopup="true">' + icon('file') + 'Export ' + icon('down') + '</button></div></div></div></section>';
