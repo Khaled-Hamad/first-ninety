@@ -6,7 +6,8 @@ import { GUIDES, draftOf, firstMorning, writeBox } from "../src/lib/guides";
 
 test("records open with the passphrase or the recovery key, and with nothing else", async () => {
   const { keys, recovery } = await create("correct horse battery"), b = await seal('{"n":"Zoë ✓"}', keys);
-  expect(b).not.toContain("Zo"); expect((await unlock(b, "correct horse battery")).text).toBe('{"n":"Zoë ✓"}');
+  expect(b).not.toMatch(/Zoë|"n"/); // two plain letters would turn up in sealed text by chance
+   expect((await unlock(b, "correct horse battery")).text).toBe('{"n":"Zoë ✓"}');
   expect((await unlock(b, " " + recovery.toLowerCase().replaceAll("-", " "), "rec")).text).toContain("Zoë");
   await expect(unlock(b, "correct horse batterz")).rejects.toThrow(); await expect(unlock(b, newRecoveryKey(), "rec")).rejects.toThrow();
   const bad = JSON.parse(b); bad.data = bad.data.replace(/^./, (c: string) => c === "A" ? "B" : "A"); await expect(unlock(JSON.stringify(bad), "correct horse battery")).rejects.toThrow();

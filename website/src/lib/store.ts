@@ -5,13 +5,13 @@ import { merge3 } from "./merge";
 import { dueCounts, type State } from "./model";
 import { sample } from "./sample";
 
-type Phase = "loading" | "out" | "new" | "locked" | "open";
+type Phase = "loading" | "out" | "code" | "new" | "locked" | "open";
 type Status = { kind: "ok" | "wait" | "bad"; text: string };
 type Toast = { id: number; text: string; undo?: () => void };
-type View = { phase: Phase; S: State | null; status: Status; toast: Toast | null; email: string; recovery: string; renew: boolean };
+type View = { phase: Phase; S: State | null; status: Status; toast: Toast | null; email: string; recovery: string; renew: boolean; why: string };
 type Cache = { user: string; rev: number | null; box: string; base: string; dirty: boolean };
 const CACHE = "manager360.cache", none: Status = { kind: "ok", text: "" };
-let view: View = { phase: "loading", S: null, status: none, toast: null, email: "", recovery: "", renew: false };
+let view: View = { phase: "loading", S: null, status: none, toast: null, email: "", recovery: "", renew: false, why: "" };
 let keys: box.Keys | null = null, user = "", rev: number | null = null, base = "", boxNow = "", timer = 0, saving: Promise<void> | null = null, dirty = false, edits = 0, toastTimer = 0;
 const subs = new Set<() => void>();
 const set = (v: Partial<View>) => { view = { ...view, ...v }; subs.forEach(f => f()); };
@@ -33,8 +33,11 @@ export const store = {
       const u = await cloud.user(); if (!u) { user = ""; keys = null; if (cloud.problem) location.hash = "signin"; return set({ phase: "out", S: null, email: "" }); }
       if (user === u.id && view.phase === "open") return;
       user = u.id; set({ email: u.email ?? "" });
-      const c = cached();
-      try { const r = await cloud.load(); if (c?.dirty) { boxNow = c.box; rev = c.rev; } else if (r) { boxNow = r.box; rev = r.rev; } else { boxNow = ""; rev = null; } }
+      // Without the second step the server shows nothing, which must never look like an empty workspace.
+      const c = cached(), step = await cloud.step();
+      if (step === "out") { await cloud.signOut().catch(() => {}); user = ""; location.hash = "signin"; return set({ phase: "out", S: null, email: "" }); }
+      if (step === "code") return set({ phase: "code", S: null, status: none });
+      try { const r = await cloud.load(); if (c?.dirty) { boxNow = c.box; rev = c.rev; } else if (r) { boxNow = r.box; rev = r.rev; } else if (step === "unknown") throw new CloudError("offline"); else { boxNow = ""; rev = null; } }
       catch (e) { if (!c) throw e; boxNow = c.box; rev = c.rev; }
       baseBox = c?.dirty ? c.base : boxNow; dirty = !!c?.dirty;
       set({ phase: boxNow ? "locked" : "new", status: none });
@@ -58,7 +61,9 @@ export const store = {
   // After the recovery key was used: a new passphrase without the old one.
   async renew(next: string) { await store.changePassphrase(recKey, "rec", next); store.keepOld(); },
   keepOld() { recKey = ""; set({ renew: false }); },
-  async lock() { if (dirty) await store.flush(); keys = null; base = recKey = ""; clearTimeout(timer); if (DEMO) return set({ phase: "out", S: null }); set({ phase: boxNow ? "locked" : "new", S: null, toast: null, recovery: "", renew: false }); },
+  uid: () => user, rev: () => rev,
+  // What is being typed is handed over first. A slow network doesn't hold the lock open: the sealed copy is already on this device.
+  async lock(why = "") { (document.activeElement as HTMLElement | null)?.blur?.(); if (dirty) await Promise.race([store.flush(), new Promise(ok => setTimeout(ok, 3000))]); keys = null; base = recKey = ""; clearTimeout(timer); if (DEMO) return set({ phase: "out", S: null }); set({ phase: boxNow ? "locked" : "new", S: null, toast: null, recovery: "", renew: false, why }); },
   async signOut() { await store.lock(); if (!dirty) localStorage.removeItem(CACHE); await cloud.signOut(); user = ""; set({ phase: "out", S: null, email: "" }); },
 
   edit(f: (S: State) => void) { if (!view.S) return; const S = structuredClone(view.S); f(S); store.put(S); },

@@ -1,15 +1,15 @@
 // Signs in with good and bad links against a made-up sign-in service. Usage: node tests/signin.mjs <built site>
 import { chromium } from "playwright"; import { serve, token } from "./server.mjs";
-let limit = "", google = false, current = 0, bad = 0; const user = { id: "b", email: "b@x.test", aud: "authenticated" }, me = "http://localhost:5600/";
+let limit = "", google = false, azure = false, current = 0, bad = 0; const user = { id: "b", email: "b@x.test", aud: "authenticated" }, me = "http://localhost:5600/";
 const good = () => `${me}#access_token=${token("b", "b@x.test")}&expires_at=2000000000&expires_in=3600&refresh_token=r&token_type=bearer&type=magiclink`;
 const srv = await serve(process.argv[2], 5600, 1, (u, q, r) => {
   const json = (s, o) => { r.writeHead(s, { "content-type": "application/json" }); r.end(JSON.stringify(o)); return true; }, to = l => { r.writeHead(303, { location: l }); r.end(); return true; };
   if (u.pathname.startsWith("/rest/")) return json(200, []);
-  if (u.pathname.endsWith("/settings")) return json(200, { external: { google } });
+  if (u.pathname.endsWith("/settings")) return json(200, { external: { google, azure } });
   if (u.pathname.endsWith("/otp")) return limit ? json(429, { code: "over_email_send_rate_limit", msg: limit }) : (current++, json(200, {}));
   // The real service answers a used or replaced link in both the query and the hash.
   if (u.pathname.endsWith("/verify")) { const ok = +u.searchParams.get("token") === current; const e = "error=access_denied&error_code=otp_expired&error_description=Email+link+is+invalid+or+has+expired"; return to(ok ? good() : `${me}?${e}#${e}`); }
-  if (u.pathname.endsWith("/authorize")) return to(u.searchParams.get("provider") === "google" ? good() : me + "?error=server_error&error_code=unexpected_failure");
+  if (u.pathname.endsWith("/authorize")) return to(["google", "azure"].includes(u.searchParams.get("provider")) && (u.searchParams.get("provider") !== "azure" || u.searchParams.get("scopes") === "email") ? good() : me + "?error=server_error&error_code=unexpected_failure");
   if (u.pathname.endsWith("/user")) return json(200, user);
 });
 const b = await chromium.launch({ executablePath: process.env.CHROME || undefined }), errs = [], ok = (n, c) => { if (!c) bad++; console.log(c ? "ok  " : "FAIL", n); }, has = (p, t) => p.getByText(t).first().waitFor().then(() => true, () => false);
@@ -22,5 +22,6 @@ await q.goto(me + "auth/v1/verify?token=2"); ok("the newest link works in anothe
 // The real case: two refused requests and an old link came first, then the newest link.
 await p.goto(me + "auth/v1/verify?token=2"); ok("the newest link signs in and opens setup", await has(p, "Set up your workspace") && !p.url().includes("access_token")); await p.reload(); ok("stays signed in after a reload", await has(p, "Set up your workspace"));
 google = true; const g = await open({ viewport: { width: 390, height: 844 } }); await g.goto(me + "#signin"); await g.getByRole("button", { name: "Continue with Google" }).waitFor(); await g.screenshot({ path: "/tmp/si-google.png" }); await press(g, "Continue with Google"); ok("Google signs in without any email", await has(g, "Set up your workspace") && current === 2);
+azure = true; const z = await open(); await z.goto(me + "#signin"); await z.getByRole("button", { name: "Continue with Microsoft" }).waitFor(); await press(z, "Continue with Microsoft"); ok("Microsoft signs in, and a new account is told it may be the wrong one", await has(z, "Set up your workspace") && await has(z, "Already have a workspace?"));
 const x = await open(); await x.goto(me + "?error=access_denied&error_description=denied"); ok("a cancelled Google sign-in is explained", await has(x, "Google sign-in didn't finish"));
 console.log(errs.length ? "page errors: " + errs.join(" | ") : "no page errors", "failed:", bad); await b.close(); srv.close(); process.exit(bad ? 1 : 0);
