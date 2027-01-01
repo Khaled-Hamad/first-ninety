@@ -3,6 +3,7 @@ import { Dialog, Field, Form, Icon, Text, copy } from "../ui/kit";
 import { nice, soonIn, today } from "../lib/dates";
 import { GUIDES, draftOf, inviteText, readBox, writeBox, type Box, type Guide } from "../lib/guides";
 import { LINES, dayOf, next, steps, tasks, team, uid, type State, type Task } from "../lib/model";
+import { CLAUDE } from "../lib/route";
 import { store } from "../lib/store";
 import { TaskForm } from "./plan";
 
@@ -64,7 +65,7 @@ function DraftBox({ S, id, i, practice }: { S: State; id: string; i: number; pra
   const d = GUIDES[id].drafts![i], text = draftOf(S, id, i), key = "draft" + i, changed = !!S.work[id]?.f?.[key], gaps = text.match(/\[[^\]]+\]/g)?.length ?? 0;
   return <section className="draft"><header className="sec"><h2>{d.t}</h2></header>
     <Text aria-label={d.t} area={Math.min(16, Math.max(3, text.split("\n").reduce((n, l) => n + Math.ceil((l.length + 1) / 58), 0) + 1))} value={text} onSave={v => store.edit(s => writeBox(s, id, key, v))} />
-    <footer><button className="btn small main" onClick={() => void say(text)}><Icon n="copy" />Copy</button>{d.subject && <a className="btn small" href={`mailto:?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(text)}`}>Open in email</a>}{changed && <button className="text" onClick={() => store.act("Draft written again", s => { const f = { ...s.work[id]?.f }; delete f[key]; s.work[id] = { ...s.work[id], f }; })}>Undo my changes</button>}{gaps > 0 && <small>{gaps} {gaps === 1 ? "gap" : "gaps"} to fill, shown in [brackets]</small>}</footer>
+    <footer><button className="btn small main" onClick={() => void say(text)}><Icon n="copy" />Copy</button>{d.subject && <a className="btn small" href={`mailto:?subject=${encodeURIComponent(d.subject)}&body=${encodeURIComponent(text)}`}>Open in email</a>}<a className="btn small" href={CLAUDE + (practice ? "#speech" : "#document")} target="_blank" rel="noreferrer" onClick={() => void copy(text).then(ok => store.toast(ok ? "Copied. Paste it on the Claude page." : "Copying was blocked. Copy the text yourself first."))}>Improve with Claude</a>{changed && <button className="text" onClick={() => store.act("Draft written again", s => { const f = { ...s.work[id]?.f }; delete f[key]; s.work[id] = { ...s.work[id], f }; })}>Undo my changes</button>}{gaps > 0 && <small>{gaps} {gaps === 1 ? "gap" : "gaps"} to fill, shown in [brackets]</small>}</footer>
     {practice && <Practice text={text} />}</section>;
 }
 function Practice({ text }: { text: string }) {

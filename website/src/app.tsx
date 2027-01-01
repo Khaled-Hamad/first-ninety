@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Icon, Logo, Face, Dialog } from "./ui/kit";
 import { store, useStore } from "./lib/store";
-import { go, useRoute } from "./lib/route";
+import { CLAUDE, go, useRoute } from "./lib/route";
 import { DEMO } from "./lib/cloud";
 import { QUESTIONS, tasks, team, type State } from "./lib/model";
 import { Today } from "./pages/today";
@@ -42,12 +42,13 @@ function Shell({ S, r }: { S: State; r: string }) {
   // Locks after a quiet spell, also when the device slept through it.
   useEffect(() => { if (DEMO || !email) return; let last = Date.now(); const f = () => { last = Date.now(); }, ev = ["pointerdown", "keydown", "scroll"]; ev.forEach(x => addEventListener(x, f, { passive: true })); const t = setInterval(() => { if (Date.now() - last > S.prefs.lock * 6e4) void store.lock(); }, 10000); return () => { clearInterval(t); ev.forEach(x => removeEventListener(x, f)); }; }, [S.prefs.lock, email]);
   const link = ([id, t, i]: [string, string, string]) => <a key={id} href={"#" + id} aria-current={on === id ? "page" : undefined}><Icon n={i} /><span>{t}</span>{id === "promises" && owed > 0 && <em>{owed}</em>}</a>;
+  const write = <a href={CLAUDE} target="_blank" rel="noreferrer"><Icon n="edit" /><span>Write with Claude</span></a>;
   return <div className="shell"><a className="skip" href="#today" onClick={e => { e.preventDefault(); main.current?.focus(); }}>Skip to the page</a>
-    <aside><a className="brand" href={DEMO || !email ? "#" : "#today"}><Logo />Manager360</a><button className="seek" onClick={() => setFind(true)}><Icon n="search" />Search<kbd>Ctrl K</kbd></button><nav aria-label="Main">{NAV.slice(0, 5).map(link)}<hr />{NAV.slice(5).map(link)}</nav>
+    <aside><a className="brand" href={DEMO || !email ? "#" : "#today"}><Logo />Manager360</a><button className="seek" onClick={() => setFind(true)}><Icon n="search" />Search<kbd>Ctrl K</kbd></button><nav aria-label="Main">{NAV.slice(0, 5).map(link)}<hr />{NAV.slice(5).map(link)}{write}</nav>
       <footer><a href="#settings" aria-current={on === "settings" ? "page" : undefined}><Face id="me" name={S.me.name || "Me"} size={36} /><span><b><bdi>{S.me.name || "Settings"}</bdi></b><small className={"st-" + status.kind} role="status">{status.text}</small></span></a>{email && <button className="round" aria-label="Lock" onClick={() => void store.lock()}><Icon n="lock" /></button>}</footer></aside>
     <main ref={main} tabIndex={-1} key={r.split("-")[0]}><Page S={S} r={r} /></main>
     <nav className="dock" aria-label="Main">{NAV.slice(0, 4).map(([id, t, i]) => <a key={id} href={"#" + id} aria-current={on === id ? "page" : undefined}><Icon n={i} />{t.split(" ")[0].replace("90-day", "Plan")}</a>)}<button aria-expanded={menu} onClick={() => setMenu(true)}><Icon n="more" />More</button></nav>
-    {menu && <Dialog title="More" onClose={() => setMenu(false)}><div className="menu"><button onClick={() => { setMenu(false); setFind(true); }}><Icon n="search" /><span>Search</span></button>{NAV.slice(4).map(link)}<a href="#settings"><Icon n="gear" /><span>Settings</span></a></div><p className={"muted st-" + status.kind}>{status.text}</p></Dialog>}
+    {menu && <Dialog title="More" onClose={() => setMenu(false)}><div className="menu"><button onClick={() => { setMenu(false); setFind(true); }}><Icon n="search" /><span>Search</span></button>{NAV.slice(4).map(link)}{write}<a href="#settings"><Icon n="gear" /><span>Settings</span></a></div><p className={"muted st-" + status.kind}>{status.text}</p></Dialog>}
     {find && <Find S={S} close={() => setFind(false)} />}</div>;
 }
 function Find({ S, close }: { S: State; close: () => void }) {

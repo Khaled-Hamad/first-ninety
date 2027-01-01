@@ -7,3 +7,4 @@ A separate website version of the app, with its own backend. The live app in the
 - `npm run dev`, `npm run build` (needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`), `npm run demo` for one page with a made-up team.
 - `npm test` for the core. `tests/ui.mjs` clicks through the sample. `tests/e2e.mjs` runs the built site against a local Postgres with PostgREST.
 - Sign-in is by invitation: add the address to `private.invites` in the database, never in this repository.
+- `claude-page/index.html` is the owner's private page on claude.ai for improving speeches, documents and articles on their own Claude plan. It is published separately, and the site only links to it. `tests/claude-page.mjs` clicks through it with a made-up answer.
