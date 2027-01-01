@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "demo": "tsc --noEmit && vite build --mode demo",
+    "demo": "tsc --noEmit && vite build --mode demo && node scripts/plain.mjs",
     "test": "vitest run"
   },
   "dependencies": {
