@@ -1,0 +1,1350 @@
+{
+ "LINES": {
+  "learn": [
+   "Learn the business",
+   "book"
+  ],
+  "people": [
+   "Build relationships",
+   "people"
+  ],
+  "expect": [
+   "Settle expectations",
+   "target"
+  ],
+  "wins": [
+   "Earn early wins",
+   "star"
+  ]
+ },
+ "STAGES": [
+  {
+   "id": "pre",
+   "name": "Before",
+   "title": "Before day one",
+   "day": 0,
+   "aim": "Arrive rested, with some background and good questions. The role itself becomes clear from day one.",
+   "exit": "You can say what the company does, introduce yourself in two minutes, and you know where to be on day one."
+  },
+  {
+   "id": "w1",
+   "name": "Week 1",
+   "title": "Week 1",
+   "day": 7,
+   "aim": "Find out what the role is, who reports to you and what success means here.",
+   "exit": "You know your responsibilities, who you report to and who reports to you. You have met them, and you know the top priorities and what you may decide alone."
+  },
+  {
+   "id": "d30",
+   "name": "Day 30",
+   "title": "Weeks 2 to 4",
+   "day": 30,
+   "aim": "Understand how the work really gets done before you change any of it.",
+   "exit": "You can name the team's main strength and main risk, and your manager agrees with both."
+  },
+  {
+   "id": "d60",
+   "name": "Day 60",
+   "title": "Days 31 to 60",
+   "day": 60,
+   "aim": "Fix one or two problems that people actually asked you to fix.",
+   "exit": "At least one early win is visible to the team and to someone outside it."
+  },
+  {
+   "id": "d90",
+   "name": "Day 90",
+   "title": "Days 61 to 90",
+   "day": 90,
+   "aim": "Turn what you learned into a direction the team helped shape.",
+   "exit": "The team has agreed goals with owners, and your manager has told you how you are doing."
+  }
+ ],
+ "TASKS": [
+  {
+   "id": "a0",
+   "stage": "pre",
+   "line": "expect",
+   "day": 0,
+   "text": "Confirm your start time, where to go and what to bring"
+  },
+  {
+   "id": "a1",
+   "stage": "pre",
+   "line": "learn",
+   "day": 0,
+   "text": "Read up on the company: its results, products, customers and recent news",
+   "was": "before1"
+  },
+  {
+   "id": "a4",
+   "stage": "pre",
+   "line": "people",
+   "day": 0,
+   "text": "Prepare a short introduction and practice it aloud",
+   "was": "before3"
+  },
+  {
+   "id": "a7",
+   "stage": "pre",
+   "line": "wins",
+   "day": 0,
+   "text": "Choose what you will stop doing from your last role"
+  },
+  {
+   "id": "a8",
+   "stage": "pre",
+   "line": "wins",
+   "day": 0,
+   "text": "Finish your old job well, and take no confidential files",
+   "was": "before4"
+  },
+  {
+   "id": "a9",
+   "stage": "pre",
+   "line": "wins",
+   "day": 0,
+   "text": "Rest for a few days",
+   "was": "before5"
+  },
+  {
+   "id": "b7",
+   "stage": "w1",
+   "line": "expect",
+   "day": 1,
+   "text": "Book the first 60 minutes with your manager",
+   "was": "week10"
+  },
+  {
+   "id": "r1",
+   "stage": "w1",
+   "line": "expect",
+   "day": 1,
+   "text": "Find out your responsibilities, who you report to and who reports to you"
+  },
+  {
+   "id": "a2",
+   "stage": "w1",
+   "line": "learn",
+   "day": 1,
+   "text": "Ask your manager for an org chart, current goals, onboarding material and recent team reports",
+   "was": "before2"
+  },
+  {
+   "id": "a6",
+   "stage": "w1",
+   "line": "expect",
+   "day": 2,
+   "text": "Get your title, reporting line and terms confirmed in writing",
+   "was": "before0"
+  },
+  {
+   "id": "b8",
+   "stage": "w1",
+   "line": "people",
+   "day": 2,
+   "text": "Book a first 1:1 with every direct report, and send the invitations",
+   "was": "week11"
+  },
+  {
+   "id": "b1",
+   "stage": "w1",
+   "line": "learn",
+   "day": 2,
+   "text": "Get access to every system, dashboard and shared folder you need"
+  },
+  {
+   "id": "b9",
+   "stage": "w1",
+   "line": "people",
+   "day": 3,
+   "text": "Hold the first team meeting",
+   "was": "week13"
+  },
+  {
+   "id": "b5",
+   "stage": "w1",
+   "line": "expect",
+   "day": 3,
+   "text": "Agree what success looks like with your manager, and send it back in writing",
+   "was": "week15"
+  },
+  {
+   "id": "a3",
+   "stage": "w1",
+   "line": "people",
+   "day": 4,
+   "text": "Ask who the key people are outside your team, and request introductions"
+  },
+  {
+   "id": "a5",
+   "stage": "w1",
+   "line": "expect",
+   "day": 4,
+   "text": "Write down three assumptions about the role that you want to test"
+  },
+  {
+   "id": "b2",
+   "stage": "w1",
+   "line": "learn",
+   "day": 5,
+   "text": "Learn the numbers your team is measured on, and where each one comes from"
+  },
+  {
+   "id": "b3",
+   "stage": "w1",
+   "line": "people",
+   "day": 5,
+   "text": "Find a peer manager who can explain how things work here"
+  },
+  {
+   "id": "b6",
+   "stage": "w1",
+   "line": "expect",
+   "day": 5,
+   "text": "Clarify what you can approve alone: spending, hiring, leave and priorities"
+  },
+  {
+   "id": "b10",
+   "stage": "w1",
+   "line": "expect",
+   "day": 5,
+   "text": "Set up the recurring meetings",
+   "was": "week14"
+  },
+  {
+   "id": "b4",
+   "stage": "w1",
+   "line": "people",
+   "day": 7,
+   "text": "List the people your team depends on, and book the first five"
+  },
+  {
+   "id": "b11",
+   "stage": "w1",
+   "line": "wins",
+   "day": 7,
+   "text": "Start a list of small problems people mention more than once"
+  },
+  {
+   "id": "b12",
+   "stage": "w1",
+   "line": "wins",
+   "day": 7,
+   "text": "Review your promises before the week ends",
+   "was": "week16"
+  },
+  {
+   "id": "c1",
+   "stage": "d30",
+   "line": "learn",
+   "day": 14,
+   "text": "Follow one piece of work from request to delivery"
+  },
+  {
+   "id": "c2",
+   "stage": "d30",
+   "line": "learn",
+   "day": 18,
+   "text": "Sit with a customer, or listen to real customer contact"
+  },
+  {
+   "id": "c3",
+   "stage": "d30",
+   "line": "learn",
+   "day": 21,
+   "text": "Review the budget, open roles, contracts and planned leave"
+  },
+  {
+   "id": "c4",
+   "stage": "d30",
+   "line": "people",
+   "day": 25,
+   "text": "Finish first conversations with peers and partner teams"
+  },
+  {
+   "id": "c5",
+   "stage": "d30",
+   "line": "people",
+   "day": 28,
+   "text": "Work out how decisions get made: in the meeting, or before it"
+  },
+  {
+   "id": "c6",
+   "stage": "d30",
+   "line": "expect",
+   "day": 30,
+   "text": "Compare your findings with your manager's view and settle the differences"
+  },
+  {
+   "id": "c7",
+   "stage": "d30",
+   "line": "wins",
+   "day": 30,
+   "text": "Choose one or two early wins that matter to the team and to your manager"
+  },
+  {
+   "id": "d1",
+   "stage": "d60",
+   "line": "learn",
+   "day": 40,
+   "text": "Check whether the team's measures reward the right behavior"
+  },
+  {
+   "id": "d2",
+   "stage": "d60",
+   "line": "people",
+   "day": 45,
+   "text": "Go back to key partners with one thing you improved for them"
+  },
+  {
+   "id": "d3",
+   "stage": "d60",
+   "line": "expect",
+   "day": 45,
+   "text": "Agree with your manager what the team will stop or postpone"
+  },
+  {
+   "id": "d5",
+   "stage": "d60",
+   "line": "wins",
+   "day": 50,
+   "text": "Deliver the first early win and credit the people who did it"
+  },
+  {
+   "id": "d4",
+   "stage": "d60",
+   "line": "expect",
+   "day": 60,
+   "text": "Ask your manager what you should do more of, and less of"
+  },
+  {
+   "id": "d6",
+   "stage": "d60",
+   "line": "wins",
+   "day": 60,
+   "text": "Record the before and after, with a number where you can"
+  },
+  {
+   "id": "e1",
+   "stage": "d90",
+   "line": "learn",
+   "day": 70,
+   "text": "Write a one-page view: where the team is, where it should go, and why"
+  },
+  {
+   "id": "e2",
+   "stage": "d90",
+   "line": "people",
+   "day": 75,
+   "text": "Test that view with two peers before you present it"
+  },
+  {
+   "id": "e3",
+   "stage": "d90",
+   "line": "expect",
+   "day": 80,
+   "text": "Agree three to five team goals, with owners and measures"
+  },
+  {
+   "id": "e5",
+   "stage": "d90",
+   "line": "wins",
+   "day": 85,
+   "text": "Make one improvement permanent: document it and give it an owner"
+  },
+  {
+   "id": "e4",
+   "stage": "d90",
+   "line": "expect",
+   "day": 90,
+   "text": "Review your first 90 days with your manager, and agree your own development goal"
+  },
+  {
+   "id": "e6",
+   "stage": "d90",
+   "line": "wins",
+   "day": 90,
+   "text": "Plan the next 90 days while the lessons are fresh"
+  }
+ ],
+ "QUESTIONS": [
+  [
+   "How we got here",
+   [
+    "How has the team performed over the last two years, and who says so?",
+    "Which past change failed, and what do people think caused it?",
+    "What is the team proud of that I must not break?"
+   ]
+  ],
+  [
+   "Where we are now",
+   [
+    "What does the team spend its time on that nobody would miss?",
+    "Who do people go to when something is urgent, whatever the org chart says?",
+    "Which risk does everyone know about but nobody raises?",
+    "What do our customers complain about most?",
+    "Which people or skills would hurt us most to lose?"
+   ]
+  ],
+  [
+   "Where we could go",
+   [
+    "What will the business need from this team in a year that it cannot do today?",
+    "What gets in the way: skills, tools, people, process or priorities?",
+    "If we could fix only one thing this year, what would people choose?"
+   ]
+  ]
+ ],
+ "ROLES": [
+  "Peer manager",
+  "HR partner",
+  "Finance partner",
+  "Internal customer",
+  "Partner team lead",
+  "Previous manager",
+  "Senior leader"
+ ],
+ "PHASES": [
+  {
+   "from": 1,
+   "to": 7,
+   "name": "Week 1",
+   "aim": "Find out your role, and listen",
+   "manager": "Learn your responsibilities, who reports to you and what you can decide alone.",
+   "person": "Hold a first 1:1 with everyone.",
+   "team": "Introduce yourself. Announce no changes."
+  },
+  {
+   "from": 8,
+   "to": 30,
+   "name": "To day 30",
+   "aim": "Understand the work and the people",
+   "manager": "Test your understanding and share early findings.",
+   "person": "Learn each person's work, strengths and obstacles. Keep one promise to each.",
+   "team": "Start the weekly rhythm, then share what you heard."
+  },
+  {
+   "from": 31,
+   "to": 60,
+   "name": "To day 60",
+   "aim": "Fix one or two things people asked for",
+   "manager": "Report on quick wins and ask for decisions.",
+   "person": "Give regular feedback and begin growth talks.",
+   "team": "Solve one or two shared problems together."
+  },
+  {
+   "from": 61,
+   "to": 90,
+   "name": "To day 90",
+   "aim": "Set the direction",
+   "manager": "Agree goals and ask for feedback on you.",
+   "person": "Agree two or three personal goals.",
+   "team": "Agree three to five team goals."
+  }
+ ],
+ "MEETINGS": [
+  {
+   "id": "manager-1",
+   "track": "manager",
+   "day": 1,
+   "name": "Expectations",
+   "goal": "Know what success looks like, what matters first and what you can decide alone. Pick the questions that matter most.",
+   "total": 60,
+   "segs": [
+    {
+     "m": 10,
+     "t": "Working styles",
+     "p": [
+      "How do you like to give and receive feedback, and when do you usually give it to your direct reports?",
+      "What are your typical working hours, and when is the best time to reach you?",
+      "What does a typical day and week look like for the team?",
+      "What do you value most in the people who work for you?"
+     ]
+    },
+    {
+     "m": 15,
+     "t": "The role and what success looks like",
+     "p": [
+      "What does a great first 90 days look like to you, and what would make you confident at six months that this was the right choice?",
+      "Which two or three outcomes matter most this half, and how will they be measured?",
+      "What are my specific responsibilities, and what are the main things I will own?",
+      "How does the performance approach apply to this role, and what will make me successful in it?",
+      "What is the purpose of our business, and how does this team contribute to it?",
+      "Which metrics show whether we are succeeding, and which measures matter most to you?",
+      "Who are our customers, internal and external, and what is the best way for me to learn their needs?",
+      "What are the biggest challenges and opportunities right now, and which current initiatives should I know about?",
+      "What should I read first, such as the business plan, leader memos, the latest business review or strategy documents, and what else would help me understand the business?",
+      "What is my exact title, and where is the role written down?",
+      "Do I report only to you, or does anyone else set my priorities?"
+     ]
+    },
+    {
+     "m": 10,
+     "t": "The team you inherit",
+     "p": [
+      "Where is the team strongest, and where does it need the most support?",
+      "Is there anything sensitive I should know early, such as open roles, performance concerns, leave, promotion expectations or people at risk of leaving?",
+      "How has the team experienced recent changes, and what do they expect from a new manager?",
+      "What is the recent history of this team, and what has worked well or not so well?",
+      "What are the biggest risks, open issues or pending decisions I am inheriting?",
+      "Which commitments have already been made to customers, partners or leadership that I need to honor?",
+      "Who reports to me directly, and who works with the team but reports to someone else?"
+     ],
+     "tip": "Treat opinions about individuals as input. Form your own view from their work."
+    },
+    {
+     "m": 10,
+     "t": "First priorities and quick wins",
+     "p": [
+      "What is urgent now, and what can wait?",
+      "What should I deliberately leave unchanged in my first few months?",
+      "Where can I make the most impact, and which quick wins could I deliver in my first two months?",
+      "Where are we in the planning and budgeting cycle, what do I need to know or do to contribute, and which dates should I plan around, such as reviews, reporting deadlines and performance check-ins?",
+      "Which standing meetings should I attend, who should I ask for the invitations, and which meetings should I know about without attending?"
+     ]
+    },
+    {
+     "m": 10,
+     "t": "How we work together",
+     "p": [
+      "What information do you want from me, how often, and in what format: a short weekly written note, chat, or our 1:1?",
+      "What do you want to be consulted on before I decide, and what should I decide and simply keep you informed about?",
+      "What should I escalate immediately, and through which channel?",
+      "How often should we meet and for how long (at least every two weeks), who sets the agenda, and what should I bring each time?"
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Support and next steps",
+     "p": [
+      "Who are the five to ten people I should meet in my first month, and why each one?",
+      "Who are our most important internal customers and partners, and how satisfied are they today?",
+      "Who will be my onboarding buddy, what are they especially good at, and how can I learn most from them? Is there also a peer manager I can lean on for day-to-day questions?",
+      "What do you see as my biggest development opportunity in this role?",
+      "Which training should I take to get up to speed faster, and which required training or certifications should I complete in my first few months?",
+      "Which tools and systems will I use most, and what is the best way to learn them?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "manager-2",
+   "track": "manager",
+   "day": 4,
+   "name": "The team and its history",
+   "goal": "Learn what happened before you arrived.",
+   "total": 45,
+   "segs": [
+    {
+     "m": 10,
+     "t": "Reputation",
+     "p": [
+      "What does this team do well?",
+      "Where has it disappointed people?"
+     ]
+    },
+    {
+     "m": 15,
+     "t": "History",
+     "p": [
+      "What happened with the previous manager?",
+      "What has been tried before, and why did it not last?"
+     ]
+    },
+    {
+     "m": 15,
+     "t": "People",
+     "p": [
+      "Did anyone on the team apply for this role?",
+      "Are there promises about pay, promotion or workload that I should know about?"
+     ],
+     "tip": "Treat opinions about individuals as input. Form your own view from their work."
+    },
+    {
+     "m": 5,
+     "t": "Close",
+     "p": [
+      "Agree what you will look into first."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "manager-3",
+   "track": "manager",
+   "day": 11,
+   "name": "Relationships",
+   "goal": "Know who depends on you and how decisions are made.",
+   "total": 45,
+   "segs": [
+    {
+     "m": 15,
+     "t": "Who depends on us",
+     "p": [
+      "Which departments or leaders depend on us most?",
+      "Who should I build a relationship with first?"
+     ]
+    },
+    {
+     "m": 15,
+     "t": "How decisions happen",
+     "p": [
+      "How are difficult decisions really made here?",
+      "Which topics need care?"
+     ]
+    },
+    {
+     "m": 10,
+     "t": "Early impressions",
+     "p": [
+      "Share two things you have noticed.",
+      "Does that match what you see?"
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Close",
+     "p": [
+      "Ask for one or two introductions."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "manager-4",
+   "track": "manager",
+   "day": 27,
+   "name": "30-day review",
+   "goal": "Agree your findings and quick wins before you share them with the team.",
+   "total": 45,
+   "segs": [
+    {
+     "m": 10,
+     "t": "What I heard",
+     "p": [
+      "Present three or four themes, without naming who said what."
+     ]
+    },
+    {
+     "m": 10,
+     "t": "What it means",
+     "p": [
+      "Name the main strength.",
+      "Name the main risk."
+     ]
+    },
+    {
+     "m": 10,
+     "t": "What I propose",
+     "p": [
+      "Suggest one or two quick wins for the next 30 days."
+     ]
+    },
+    {
+     "m": 10,
+     "t": "What I need",
+     "p": [
+      "Ask for the decisions, budget or support you need."
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Feedback on me",
+     "p": [
+      "What am I missing?",
+      "What should I do differently?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "manager-5",
+   "track": "manager",
+   "day": 82,
+   "name": "Goals and feedback",
+   "goal": "Agree the direction before the team session.",
+   "total": 45,
+   "segs": [
+    {
+     "m": 10,
+     "t": "Results so far",
+     "p": [
+      "Show what the quick wins changed."
+     ]
+    },
+    {
+     "m": 15,
+     "t": "Goals",
+     "p": [
+      "Present three to five draft team goals and the reason for each.",
+      "Which would you change?"
+     ]
+    },
+    {
+     "m": 10,
+     "t": "Resources",
+     "p": [
+      "What do these goals need?",
+      "What should we stop doing?"
+     ]
+    },
+    {
+     "m": 10,
+     "t": "Feedback on me",
+     "p": [
+      "What should I do more of or less of?",
+      "What do you expect from me in the next six months?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "manager-w",
+   "track": "manager",
+   "day": null,
+   "name": "Weekly check-in",
+   "goal": "Leave with priorities confirmed and decisions made.",
+   "total": 30,
+   "segs": [
+    {
+     "m": 5,
+     "t": "Results",
+     "p": [
+      "Progress against the top priorities."
+     ]
+    },
+    {
+     "m": 10,
+     "t": "Decisions needed",
+     "p": [
+      "Options, your recommendation and the deadline."
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Risks",
+     "p": [
+      "What could go wrong, and what you are doing about it."
+     ]
+    },
+    {
+     "m": 5,
+     "t": "People",
+     "p": [
+      "Hiring, performance, workload and recognition."
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Feedback",
+     "p": [
+      "What should I do more of or less of?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "person-1",
+   "track": "person",
+   "day": 3,
+   "name": "Getting to know each other",
+   "goal": "Listen. Pick eight to ten questions, and leave with one promise you can keep quickly.",
+   "total": 45,
+   "segs": [
+    {
+     "m": 5,
+     "t": "Welcome",
+     "p": [
+      "I'm here to listen. I'll take notes so that I remember what you tell me."
+     ],
+     "tip": "Be honest about confidentiality: you will keep this private unless it concerns safety, misconduct or something you must report."
+    },
+    {
+     "m": 10,
+     "t": "Getting to know them",
+     "p": [
+      "What should I know about you so that we work well together?",
+      "What kind of work energizes you, and what drains you?",
+      "Is there anything about your working pattern that you would like me to know?",
+      "What are you proudest of from the last year?",
+      "How do you like to receive feedback and recognition?"
+     ]
+    },
+    {
+     "m": 10,
+     "t": "Their role and current work",
+     "p": [
+      "What takes most of your time right now, and what gets in the way?",
+      "Walk me through a typical week. Where does your time go?",
+      "What is one thing I could fix quickly that would make your work easier?",
+      "Which customers, cases or projects concern you most right now?",
+      "How do you see your main responsibilities, and what would success look like for you over the next 90 days?",
+      "Which tools, access or training would help you most, and is any required training still open?",
+      "Which standing meetings are useful to you, and which are you missing?"
+     ]
+    },
+    {
+     "m": 10,
+     "t": "The team and ways of working",
+     "p": [
+      "What should this team keep doing, and what should it change?",
+      "What do you need from me as your manager?",
+      "What does this team do really well?",
+      "If you were in my position, what would you change first, and what would you leave alone?",
+      "Who do you go to when you are stuck?",
+      "What did previous managers do that helped you, and what did not?"
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Growth",
+     "p": [
+      "Where would you like to be in one to three years?",
+      "Which skills do you want to build this year, and what support would help?"
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Working rhythm and next steps",
+     "p": [
+      "How often should we meet, and what should our 1:1s cover?",
+      "How do you prefer to be reached, and when do you protect focus time?",
+      "As a team, where and when do we work best (remote, hybrid or in the office), when are the best times for meetings, and which channel should we use for what?",
+      "What would you like to know about me?",
+      "Here is what I heard, and here is what I will do."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "person-2",
+   "track": "person",
+   "day": 10,
+   "name": "Their current work",
+   "goal": "See the work up close and remove one obstacle.",
+   "total": 30,
+   "segs": [
+    {
+     "m": 5,
+     "t": "What I promised",
+     "p": [
+      "Report back on every promise from last time."
+     ]
+    },
+    {
+     "m": 15,
+     "t": "The work",
+     "p": [
+      "Show me what you are working on now.",
+      "Which part is harder than it should be?"
+     ]
+    },
+    {
+     "m": 5,
+     "t": "One obstacle",
+     "p": [
+      "What is one thing I could remove for you this week?"
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Close",
+     "p": [
+      "Agree who does what, by when."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "person-3",
+   "track": "person",
+   "day": 29,
+   "name": "What good looks like",
+   "goal": "Agree expectations and which decisions are theirs.",
+   "total": 45,
+   "segs": [
+    {
+     "m": 5,
+     "t": "Their topics",
+     "p": [
+      "What is most important for us to discuss today?"
+     ]
+    },
+    {
+     "m": 15,
+     "t": "Expectations",
+     "p": [
+      "What does good work look like in your role?",
+      "Here is what I would add."
+     ]
+    },
+    {
+     "m": 10,
+     "t": "Decisions",
+     "p": [
+      "Which decisions can you make alone?",
+      "Which do you want to talk through first?"
+     ]
+    },
+    {
+     "m": 10,
+     "t": "Strengths",
+     "p": [
+      "Name one strength you have seen, with an example.",
+      "What would let you use it more?"
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Close",
+     "p": [
+      "Agree who does what, by when."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "person-4",
+   "track": "person",
+   "day": 50,
+   "name": "Growth",
+   "goal": "Choose one skill to build and one way to practice it.",
+   "total": 30,
+   "segs": [
+    {
+     "m": 10,
+     "t": "Looking back",
+     "p": [
+      "When did you last enjoy your work here?",
+      "What drains your energy?"
+     ]
+    },
+    {
+     "m": 15,
+     "t": "Looking ahead",
+     "p": [
+      "Which skill do you want to build?",
+      "What work would stretch you?"
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Next step",
+     "p": [
+      "Agree one task that practices the skill."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "person-5",
+   "track": "person",
+   "day": 80,
+   "name": "Personal goals",
+   "goal": "Agree two or three goals linked to the team's.",
+   "total": 45,
+   "segs": [
+    {
+     "m": 10,
+     "t": "Results",
+     "p": [
+      "What are you proud of since we started?",
+      "What would you do differently?"
+     ]
+    },
+    {
+     "m": 20,
+     "t": "Goals",
+     "p": [
+      "Draft two or three goals together.",
+      "How does each one help the team?",
+      "How will we know it is done?"
+     ]
+    },
+    {
+     "m": 10,
+     "t": "Support",
+     "p": [
+      "What do you need from me to reach them?"
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Feedback on me",
+     "p": [
+      "What should I start, stop or continue?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "person-w",
+   "track": "person",
+   "day": null,
+   "name": "Regular 1:1",
+   "goal": "Their meeting, their topics first.",
+   "total": 30,
+   "segs": [
+    {
+     "m": 10,
+     "t": "Their topics",
+     "p": [
+      "What is most important for us to discuss today?"
+     ]
+    },
+    {
+     "m": 10,
+     "t": "Priorities and obstacles",
+     "p": [
+      "Where are you stuck?",
+      "What do you need from me?"
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Feedback both ways",
+     "p": [
+      "Give one specific point.",
+      "What could I do better?"
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Actions",
+     "p": [
+      "Agree who does what, by when."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "team-1",
+   "track": "team",
+   "day": 2,
+   "name": "First team meeting",
+   "goal": "Be human, be clear, promise nothing you can't keep.",
+   "total": 30,
+   "segs": [
+    {
+     "m": 5,
+     "t": "Who you are",
+     "p": [
+      "Your background, and one personal detail."
+     ]
+    },
+    {
+     "m": 5,
+     "t": "How you work",
+     "p": [
+      "Two or three values, such as honesty, clear priorities and no surprises."
+     ]
+    },
+    {
+     "m": 5,
+     "t": "What happens next",
+     "p": [
+      "1:1s with everyone, then a summary at about day 30."
+     ]
+    },
+    {
+     "m": 10,
+     "t": "Questions",
+     "p": [
+      "Answer what you can. Write down the rest."
+     ],
+     "tip": "Don't criticize the previous manager, compare the team with your old one, or promise changes."
+    },
+    {
+     "m": 5,
+     "t": "Close",
+     "p": [
+      "Current priorities stay the same.",
+      "Say how to reach you if something is urgent."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "team-2",
+   "track": "team",
+   "day": 30,
+   "name": "What I heard",
+   "goal": "Show you listened, and choose what to fix first.",
+   "total": 60,
+   "segs": [
+    {
+     "m": 10,
+     "t": "The themes",
+     "p": [
+      "Thank the team. Present three or four themes.",
+      "Never reveal who said what."
+     ]
+    },
+    {
+     "m": 15,
+     "t": "Check them",
+     "p": [
+      "What is missing?",
+      "What is wrong?"
+     ]
+    },
+    {
+     "m": 20,
+     "t": "Choose",
+     "p": [
+      "Which one or two problems should we fix first?"
+     ]
+    },
+    {
+     "m": 10,
+     "t": "Plan",
+     "p": [
+      "Agree owners, dates and how you will know it worked."
+     ]
+    },
+    {
+     "m": 5,
+     "t": "What stays",
+     "p": [
+      "Say what will not change now, and why."
+     ]
+    }
+   ]
+  },
+  {
+   "id": "team-3",
+   "track": "team",
+   "day": 88,
+   "name": "Direction",
+   "goal": "Leave with goals the team helped shape.",
+   "total": 90,
+   "segs": [
+    {
+     "m": 15,
+     "t": "Quick wins",
+     "p": [
+      "Review what changed and what you learned."
+     ]
+    },
+    {
+     "m": 20,
+     "t": "Draft goals",
+     "p": [
+      "Present three to five goals and the reason for each."
+     ]
+    },
+    {
+     "m": 30,
+     "t": "Discuss",
+     "p": [
+      "What are the risks?",
+      "Is the workload realistic?",
+      "What do we stop doing?"
+     ]
+    },
+    {
+     "m": 15,
+     "t": "Owners",
+     "p": [
+      "Agree owners and first steps."
+     ]
+    },
+    {
+     "m": 10,
+     "t": "Working together",
+     "p": [
+      "How do we want to work together from here?"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "team-w",
+   "track": "team",
+   "day": null,
+   "name": "Weekly team meeting",
+   "goal": "Solve what needs several people. Send the rest in writing.",
+   "total": 45,
+   "segs": [
+    {
+     "m": 5,
+     "t": "Wins and thanks",
+     "p": [
+      "Who helped us move forward this week?"
+     ]
+    },
+    {
+     "m": 10,
+     "t": "Priorities",
+     "p": [
+      "Are our top three on track?"
+     ]
+    },
+    {
+     "m": 20,
+     "t": "One or two problems",
+     "p": [
+      "What are the options?",
+      "What do we decide?"
+     ],
+     "tip": "Ask quieter people first, and give your own opinion last."
+    },
+    {
+     "m": 5,
+     "t": "Company news",
+     "p": [
+      "What does the team need to know?"
+     ]
+    },
+    {
+     "m": 5,
+     "t": "Actions",
+     "p": [
+      "Who does what, by when?"
+     ]
+    }
+   ]
+  }
+ ],
+ "SITUATIONS": {
+  "none": [
+   "Nothing particular",
+   "Keep listening. Two or three meetings will tell you more than a first impression."
+  ],
+  "strong": [
+   "Strong performer",
+   "Ask what keeps them here. Give them ownership, not just more work."
+  ],
+  "junior": [
+   "New or junior",
+   "Meet weekly, give clear steps and check understanding early."
+  ],
+  "expert": [
+   "More expert than you",
+   "Ask for advice. Agree on outcomes and leave the method to them."
+  ],
+  "passed": [
+   "Wanted your job",
+   "Acknowledge it once, privately. Offer real responsibility, but promise no promotion."
+  ],
+  "quiet": [
+   "Quiet",
+   "Send questions in advance and allow silence."
+  ],
+  "negative": [
+   "Often negative",
+   "Ask for one example and one solution. Act on what is fair."
+  ],
+  "under": [
+   "Needs to improve",
+   "Address it early with facts, support and a review date."
+  ]
+ },
+ "WORDING": [
+  {
+   "g": "First days",
+   "items": [
+    [
+     "Inviting someone to a first 1:1",
+     "Hi [name], I'd like to get to know you and your work. There is nothing to prepare. I'll ask what is going well, what slows you down and what you need from me. Bring any questions you have for me too."
+    ],
+    [
+     "Opening your first team meeting",
+     "I'm glad to be here. You know this work better than I do, so I'll spend my first weeks listening. I'll meet each of you individually, then share what I learned and what we'll do about it. For now, current priorities stay the same."
+    ],
+    [
+     "You don't know the answer",
+     "I don't know yet. I'll get back to you by Thursday."
+    ]
+   ]
+  },
+  {
+   "g": "With your manager",
+   "items": [
+    [
+     "Asking for a decision",
+     "We have two options. I recommend A because it is faster, although it costs more. Can we decide by Thursday?"
+    ],
+    [
+     "Giving bad news",
+     "The delivery will be a week late. The cause is X. I have already done Y. I need Z from you."
+    ],
+    [
+     "Too many priorities",
+     "I can finish A and B this month. If C comes first, B moves to next month. Which do you prefer?"
+    ],
+    [
+     "Disagreeing",
+     "I see one risk in this plan. May I explain it before we decide?"
+    ],
+    [
+     "Weekly written update",
+     "Progress:\nRisks:\nDecisions needed, and by when:\nPeople:\nNext week's top three:"
+    ]
+   ]
+  },
+  {
+   "g": "Feedback",
+   "items": [
+    [
+     "Praise",
+     "In yesterday's client call, you summarized the problem clearly. It saved us a second meeting. Thank you."
+    ],
+    [
+     "Correction",
+     "The last two reports arrived a day late, so finance could not close on time. What happened?"
+    ],
+    [
+     "Agreeing on improvement",
+     "What will you change, and how can I help? Let's review it in two weeks."
+    ]
+   ]
+  },
+  {
+   "g": "Difficult questions",
+   "items": [
+    [
+     "“Will I get a raise?”",
+     "I don't know yet, and I won't promise what I can't confirm. I'll learn how the process works and come back to you by [date]."
+    ],
+    [
+     "“Will you change the team?”",
+     "I have no plan to share now. I'm learning first. If something affects you, I'll tell you as early and as openly as I can."
+    ],
+    [
+     "“X is not doing their job.”",
+     "What have you seen, and how does it affect your work? Have you spoken with them?"
+    ],
+    [
+     "Someone wanted your job",
+     "I understand this may be disappointing. I value your experience. What would you like to grow into?"
+    ]
+   ]
+  },
+  {
+   "g": "When a meeting goes wrong",
+   "items": [
+    [
+     "Nobody speaks",
+     "Take two minutes to write down one idea, then we'll go around."
+    ],
+    [
+     "One person dominates",
+     "Thank you, that's clear. I'd like to hear from the others."
+    ],
+    [
+     "Two people argue",
+     "You agree on the goal but not the method. Let's compare the two options."
+    ],
+    [
+     "Someone challenges you",
+     "That's a fair question. Here is my reason. What would you suggest?"
+    ],
+    [
+     "No decision",
+     "I'll decide by tomorrow using what I heard, and explain why."
+    ]
+   ]
+  }
+ ]
+}

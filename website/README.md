@@ -1,0 +1,9 @@
+# Manager360 website (preview)
+
+A separate website version of the app, with its own backend. The live app in the folder above does not use anything here.
+
+- `src/` the site (React, TypeScript, Vite). `supabase/` the database rules and the reminder function.
+- Records are sealed in the browser with a passphrase before they are saved. The server never gets the passphrase, names, notes or numbers.
+- `npm run dev`, `npm run build` (needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`), `npm run demo` for one page with a made-up team.
+- `npm test` for the core. `tests/ui.mjs` clicks through the sample. `tests/e2e.mjs` runs the built site against a local Postgres with PostgREST.
+- Sign-in is by invitation: add the address to `private.invites` in the database, never in this repository.

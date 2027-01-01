@@ -1,0 +1,9 @@
+// A stand-in for the hosted backend: the real database rules through PostgREST, and a made-up sign-in.
+import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import crypto from "node:crypto";
+const CSP = JSON.parse(fs.readFileSync(new URL("../vercel.json", import.meta.url))).headers[0].headers[0].value.replace(/https:\/\/\S+supabase\.co/, "http://localhost:5600");
+const SECRET = "local-test-secret-local-test-secret", b = s => Buffer.from(s).toString("base64url"); export const token = (sub, email) => { const h = b('{"alg":"HS256","typ":"JWT"}') + "." + b(JSON.stringify({ sub, email, role: "authenticated", exp: 2e9 })); return h + "." + crypto.createHmac("sha256", SECRET).update(h).digest("base64url"); };
+export const calls = []; const T = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png", ".webmanifest": "application/manifest+json" };
+export const serve = (root, port, rest) => new Promise(ok => { const s = http.createServer((q, r) => {
+  const u = new URL(q.url, "http://x"); if (u.pathname.startsWith("/rest/v1/")) { calls.push(q.method + " " + u.pathname); const h = { ...q.headers, host: "127.0.0.1" }; if (h.authorization && !h.authorization.includes(".")) delete h.authorization; const p = http.request({ host: "127.0.0.1", port: rest, path: q.url.slice(8), method: q.method, headers: h }, x => { r.writeHead(x.statusCode, x.headers); x.pipe(r); }); p.on("error", () => { r.writeHead(502); r.end(); }); return q.pipe(p); }
+  if (u.pathname.startsWith("/auth/v1/")) { r.writeHead(200, { "content-type": "application/json" }); return r.end("{}"); }
+  const f = path.join(root, u.pathname === "/" ? "index.html" : u.pathname); fs.readFile(f, (e, d) => { r.writeHead(e ? 404 : 200, { "content-type": T[path.extname(f)] ?? "text/plain", ...(port === 5600 ? { "content-security-policy": CSP } : {}) }); r.end(e ? "" : d); }); }).listen(port, () => ok(s)); });
