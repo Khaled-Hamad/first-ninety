@@ -20,11 +20,17 @@ import { Skills } from "./pages/skills";
 import { FramePage } from "./pages/frame";
 import { Leave } from "./pages/leave";
 import { Quick } from "./pages/mate";
+import { Health } from "./pages/health";
+import { Lead } from "./pages/lead";
+import { Wrap } from "./pages/wrap";
+import { Me, Year } from "./pages/year";
+import { Reports } from "./pages/reports";
 
 type Nav = [string, string, string];
 const GROUPS: [string, Nav[]][] = [["", [["today", "Today", "home"], ["plan", "90-day plan", "plan"], ["people", "People & 1:1s", "people"], ["kpis", "KPIs & goals", "chart"], ["promises", "Promises", "check"]]],
-  ["Your team", [["skills", "Skills & backups", "grid"], ["leave", "Leave & schedule", "cal"]]],
-  ["Starting out", [["keys", "Key people", "key"], ["learn", "What I'm learning", "book"], ["role", "Your role", "role"], ["words", "Hard moments", "words"]]]];
+  ["Your team", [["skills", "Skills & backups", "grid"], ["leave", "Leave & schedule", "cal"], ["health", "Team health", "heart"]]],
+  ["Leadership", [["wrap", "Weekly wrap-up", "week"], ["lead", "Leadership", "flag"], ["reports", "Reports & files", "file"], ["year", "First year", "plan"]]],
+  ["Starting out", [["keys", "Key people", "key"], ["learn", "What I'm learning", "book"], ["role", "Your role", "role"], ["me", "How you work", "me"], ["words", "Hard moments", "words"]]]];
 const NAV = GROUPS.flatMap(g => g[1]);
 // A page name can carry a tab after a slash, such as #leave/rules.
 const head = (r: string) => r.split("/")[0];
@@ -35,8 +41,8 @@ function Page({ S, r }: { S: State; r: string }) {
   if (r.startsWith("task-")) return <TaskPage key={r} S={S} id={r.slice(5)} />;
   if (r.startsWith("meet-")) return <Meet S={S} k={r.slice(5)} />;
   if (r.startsWith("session-")) return <Meet S={S} sid={r.slice(8)} />;
-  if (page === "leave") return <Leave S={S} tab={tab} />; if (page === "frame") return <FramePage S={S} tab={tab} />;
-  const P = { skills: Skills, plan: Plan, people: People, kpis: Kpis, promises: PromisesPage, keys: Keys, learn: Learn, role: Role, words: Words, settings: Settings }[page]; return P ? <P S={S} /> : <Today S={S} />;
+  if (page === "leave") return <Leave S={S} tab={tab} />; if (page === "lead") return <Lead S={S} tab={tab} />; if (page === "reports") return <Reports S={S} tab={tab} />; if (page === "frame") return <FramePage S={S} tab={tab} />;
+  const P = { skills: Skills, health: Health, wrap: Wrap, year: Year, me: Me, plan: Plan, people: People, kpis: Kpis, promises: PromisesPage, keys: Keys, learn: Learn, role: Role, words: Words, settings: Settings }[page]; return P ? <P S={S} /> : <Today S={S} />;
 }
 export function App() {
   const v = useStore(), r = useRoute(), theme = v.S?.prefs.theme ?? "auto";

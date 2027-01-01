@@ -6,6 +6,8 @@ A separate website version of the app, with its own backend. The live app in the
 - Records are sealed in the browser with a passphrase before they are saved. The server never gets the passphrase, names, notes or numbers.
 - `npm run dev`, `npm run build` (needs `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`), `npm run demo` for one page with a made-up team.
 - `npm test` for the core. `tests/ui.mjs` clicks through the sample. `tests/e2e.mjs` runs the built site against a local Postgres with PostgREST.
+- `tests/files.mjs` saves every kind of file from the sample and brings a workbook back. Documents are built once as plain blocks (`src/lib/files/books.ts`) and shown on the page, or written as Word, PowerPoint and Excel in the browser.
+- Team records beyond the first 90 days sit in the optional `more` part of the records (`src/lib/more.ts`), with the current app's field names.
 - `tests/safety.mjs` checks the second step, passkeys, locking and folder backups against a local GoTrue.
 - `supabase/lost-phone.sql` removes a person's second step when the phone and the setup key are both gone.
 - Sign-in is by invitation: add the address to `private.invites` in the database, never in this repository.

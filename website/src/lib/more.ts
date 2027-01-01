@@ -35,6 +35,7 @@ export const peek = (o: any, k: string) => k.split("/").reduce((a, q) => a?.[q],
 export function forget(s: State, pid: string) {
   const m = s.more; if (!m) return; if (m.people) delete m.people[pid]; if (m.time) m.time.entries = (m.time.entries ?? []).filter(e => e.eid !== pid);
   for (const x of Object.values(m.spof ?? {})) for (const k of ["primary", "backup"]) if (x[k] === pid) x[k] = "";
+  for (const w of m.wrapups ?? []) if (w.hygiene) w.hygiene = w.hygiene.filter((h: Rec) => h.eng !== pid); if (m.first?.joiners) { m.first.joiners = m.first.joiners.filter((j: Rec) => j.eid !== pid); for (const j of m.first.joiners) if (j.buddy === pid) j.buddy = ""; }
 }
 
 /* levels, skills and measures */
@@ -165,7 +166,7 @@ const N = { Low: 1, Medium: 2, High: 3 } as Record<string, number>;
 export const weight = (r: Rec) => (N[r.impact] ?? 0) * (N[r.like] ?? 0);
 export const risks = (S: State) => lead(S).risks.filter(r => r.risk && r.status !== "Closed").sort((a, b) => weight(b) - weight(a));
 export const asks = (S: State) => lead(S).asks.filter(a => a.ask && a.status !== "Agreed" && a.status !== "Declined");
-export const wins = (S: State, all = false) => { const q = quarter(S); return lead(S).wins.filter(w => w.title && w.inc !== "No" && (all || !w.date || w.date >= q.start)).sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? ""))); };
+export const wins = (S: State, all = false) => { const q = quarter(S), since = q.start < add(today(), -90) ? q.start : add(today(), -90); return lead(S).wins.filter(w => w.title && w.inc !== "No" && (all || !w.date || w.date >= since)).sort((a, b) => String(b.date ?? "").localeCompare(String(a.date ?? ""))); };
 export const due = (S: State) => lead(S).deliverables.filter(d => d.name && !(d.cadence === "One-off" && ["Submitted", "Approved"].includes(d.status))).sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9")));
 const addMonths = (d: string, n: number) => { const x = date(d), t = new Date(x.getFullYear(), x.getMonth() + n, 1); t.setDate(Math.min(x.getDate(), new Date(t.getFullYear(), t.getMonth() + 1, 0).getDate())); return iso(t); };
 export function delivered(d: Rec) { d.last = today(); const step = ({ Monthly: 1, Quarterly: 3, "Half-yearly": 6, Annual: 12 } as Record<string, number>)[d.cadence]; if (d.cadence !== "Weekly" && !step) { d.status = "Submitted"; return; } let n = d.due || today(); do n = step ? addMonths(n, step) : add(n, 7); while (n <= today()); d.due = n; d.status = "Not started"; }
@@ -188,6 +189,6 @@ export function needs(S: State) {
   for (const e of time(S).entries) if (e.status === "Requested" && name(e.eid) && endOf(e) >= t) out.push({ k: e.id, t: `${name(e.eid)} asks for ${kind(e.type).l.toLowerCase()}`, s: "Waiting for your answer", h: "#leave" });
   for (const p of l) { const m = mate(S, p.id); for (const b of m.blockers) if (b.needsMe === "Yes" && b.status !== "Cleared") out.push({ k: b.id, t: b.text, s: `In ${p.name}'s way, needs you`, h: "#person-" + p.id }); for (const g of m.idp.goals) if (by(g.due) && g.status !== "Done") out.push({ k: g.id, t: g.title, s: `${p.name}'s goal is due`, h: `#person-${p.id}/growth` }); }
   for (const k of frame(S).skills) { const x = spof(S, k.id); if (by(x.drill) && x.backup && x.status !== "Drill passed") out.push({ k: k.id, t: `${k.name}: backup drill`, s: name(x.backup) ? `${name(x.backup)} does it alone while you watch` : "", h: "#skills" }); }
-  for (const d of lead(S).deliverables) if (by(d.due) && !["Submitted", "Approved"].includes(d.status)) out.push({ k: d.id, t: d.name, s: d.due < t ? "Was due for leadership" : "Due for leadership today", h: "#today" });
+  for (const d of lead(S).deliverables) if (by(d.due) && !["Submitted", "Approved"].includes(d.status)) out.push({ k: d.id, t: d.name, s: d.due < t ? "Was due for leadership" : "Due for leadership today", h: "#lead/due" });
   return out;
 }

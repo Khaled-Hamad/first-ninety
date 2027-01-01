@@ -7,6 +7,7 @@ import { go } from "../lib/route";
 import { forget } from "../lib/more";
 import { MateTab, Mood, PersonTabs, PTABS, Quick, Said } from "./mate";
 import { MyLeave } from "./leave";
+import { Joiners } from "./first";
 
 export function People({ S }: { S: State }) {
   const [add, setAdd] = useState(false), t = today(), gone = S.people.filter(p => p.left), series = ["manager", "team"] as const;
@@ -14,6 +15,7 @@ export function People({ S }: { S: State }) {
     <ul className="duo">{series.map(k => { const n = next(S, k); return <li key={k}><a href={"#meet-" + k} className={"night t-" + k}><small>{soon(n.date)}</small><b><bdi>{withWhom(S, n.tpl, "")}</bdi></b><span>{n.tpl.name}, {n.tpl.total} minutes</span></a></li>; })}</ul>
     {team(S).length ? <ul className="cards">{team(S).map(p => { const n = next(S, "person", p.id), owed = S.promises.filter(x => x.who === p.id && !x.done && x.by === "me").length; return <li key={p.id}><a href={"#person-" + p.id}><Ring S={S} p={p} /><span><b><bdi>{p.name}</bdi></b><small dir="auto">{p.role || "Role not added"}</small></span><span className="foot"><span className={n.date < t ? "late" : ""}>{n.date < t ? "Was due " + soonIn(n.date) : soon(n.date)}</span>{owed > 0 && <span>{owed} {owed === 1 ? "promise" : "promises"} open</span>}</span></a></li>; })}</ul>
       : <Empty t="Nobody here yet" s="Add each person who reports to you. A name is enough to start, and the site plans a series of five 1:1s for them."><button className="btn main" onClick={() => setAdd(true)}>Add a person</button></Empty>}
+    <Joiners S={S} />
     {gone.length > 0 && <details className="fold"><summary>Left the team ({gone.length})</summary><ul className="rows">{gone.map(p => <li key={p.id}><span className="what"><b><bdi>{p.name}</bdi></b></span><a className="btn small" href={"#person-" + p.id}>Open</a></li>)}</ul></details>}
     {add && <PersonForm p={null} close={() => setAdd(false)} />}</div>;
 }

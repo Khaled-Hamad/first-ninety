@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import "../more.css";
 import { Dialog, Field, Form, Icon, Text } from "./kit";
 import { nice } from "../lib/dates";
@@ -52,6 +52,6 @@ export function Parts({ S, parts, path, pid, rec, mid, draft }: { S: State; part
     <Fields>{p.fields.filter(f => f.t !== "rows" && f.t !== "html" && f.t !== "qa").map(f => { const d = f.draft && !String(peek(rec, f.k) ?? "").trim() ? draft?.(f.draft) : null; return <Live key={f.k + (d ? "" : "x")} S={S} f={f} rec={rec} save={save} pid={pid} extra={d ? <button type="button" className="text" onClick={() => save(f.k, d)}>Draft it from your records</button> : null} />; })}</Fields>
     {p.fields.filter(f => f.t === "rows").map(f => <List key={f.k} S={S} pid={pid} path={[...path, f.k]} cols={f.cols!} title={f.l} one={(f.add ?? "Add an item").replace(/^Add (an? )?/, "").toLowerCase()} />)}</section>)}</>;
 }
-export function Tabs({ at, tabs, href, name }: { at: string; tabs: [string, string, ReactNode?][]; href: (k: string) => string; name: string }) { return <nav className="ptabs" aria-label={name}>{tabs.map(([k, t, n]) => <a key={k} href={href(k)} aria-current={k === at ? "page" : undefined}>{t}{n}</a>)}</nav>; }
+export function Tabs({ at, tabs, href, name }: { at: string; tabs: [string, string, ReactNode?][]; href: (k: string) => string; name: string }) { const ref = useRef<HTMLElement>(null); useEffect(() => { const n = ref.current, a = n?.querySelector<HTMLElement>("[aria-current]"); if (n && a) n.scrollLeft = a.offsetLeft - (n.clientWidth - a.offsetWidth) / 2; }, [at]); return <nav className="ptabs" ref={ref} aria-label={name}>{tabs.map(([k, t, n]) => <a key={k} href={href(k)} aria-current={k === at ? "page" : undefined}>{t}{n}</a>)}</nav>; }
 export const Dot = ({ t, children }: { t: "good" | "watch" | "bad" | "none"; children: ReactNode }) => <span className={"tag g-" + t}><svg viewBox="0 0 12 12" aria-hidden="true">{t === "good" ? <circle cx="6" cy="6" r="5" /> : t === "watch" ? <path d="M6 .8l5.500 10.200H.5z" /> : t === "bad" ? <path d="M6 .5L11.500 6 6 11.500.5 6z" /> : <circle cx="6" cy="6" r="4" fill="none" stroke="currentColor" strokeWidth="2" />}</svg>{children}</span>;
 export const Facts = ({ list }: { list: [string | number, string, ("good" | "watch" | "bad" | "")?][] }) => <dl className="facts">{list.map(([v, l, t]) => <div key={l} className={t ? "f-" + t : ""}><dd>{v}</dd><dt>{l}</dt></div>)}</dl>;
