@@ -402,6 +402,9 @@ function openTeam() {
     open1on1(eid) { const p = S?.people.find(q => q.eid === eid && !q.gone); if (!p) return false; openMeeting(next("person", p.id)); return true; },
     addPerson: () => personDialog(), firstDay: () => startDialog(), weekend: () => S?.weekend, keyCount: () => S ? work.keys().length : 0,
     openNext: () => openMeeting(upcoming()[0]),
+    // The key meetings of the first 90 days, placed by day, for the track on Today.
+    track: () => !S ? [] : ["manager", "person", "team"].map(t => ({ t, name: TRACKS[t].short, marks: milestones(t).map(m => ({ day: m.day, name: m.name,
+      done: t === "person" ? here().length > 0 && here().every(p => past(t, p.id).some(x => x.tpl === m.id)) : past(t).some(x => x.tpl === m.id) })) })),
     // The window moved to another screen: keep the address in step.
     route(path, title) {
       if (!team) return;

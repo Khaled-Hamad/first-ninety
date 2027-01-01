@@ -66,6 +66,7 @@ function svgLine(o) {
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
   const X = i => m.l + (L.length === 1 ? iw / 2 : i * iw / (L.length - 1)), Y = v => m.t + ih - (v - lo) / (hi - lo) * ih;
   let out = svgOpen(W, H, P, o.title);
+  if (!P.file) out = out.replace('class="ch"', 'class="ch kp-ch"');
   ticks.forEach(t => { out += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(t).toFixed(1) + '" y2="' + Y(t).toFixed(1) + '" ' + strokeS(P.grid) + '/>' + svgText(m.l - 6, Y(t), fmtTick(t), P, { anchor: 'end', base: 'middle' }); });
   if (o.target != null && o.target >= lo && o.target <= hi) out += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(o.target).toFixed(1) + '" y2="' + Y(o.target).toFixed(1) + '" ' + strokeS(P.muted, 1, '4 3') + '/>' + svgText(m.l + 6, Y(o.target) - 5, o.targetLabel || 'target', P, {});
   const every = Math.max(1, Math.ceil(L.length / Math.max(2, Math.floor(iw / 58))));
@@ -75,10 +76,13 @@ function svgLine(o) {
     s.values.forEach((v, i) => { if (v == null) { if (seg.length) segs.push(seg); seg = []; } else seg.push([X(i), Y(v)]); });
     if (seg.length) segs.push(seg);
     if (o.area && si === 0) segs.forEach(g => { if (g.length > 1) out += '<path d="M' + g.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join('L') + 'L' + g[g.length - 1][0].toFixed(1) + ',' + (m.t + ih) + 'L' + g[0][0].toFixed(1) + ',' + (m.t + ih) + 'Z" ' + fillS(s.color, 0.12) + '/>'; });
-    segs.forEach(g => { if (g.length > 1) out += '<polyline points="' + g.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" ' + strokeS(s.color, 2.25, s.dash) + ' stroke-linejoin="round" stroke-linecap="round"/>'; });
-    s.values.forEach((v, i) => { if (v != null) out += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="3.2" ' + fillS(s.color) + '><title>' + esc(s.name + ' · ' + L[i] + ': ' + (o.fmt ? o.fmt(v) : fmtTick(v))) + '</title></circle>'; });
+    segs.forEach(g => { if (g.length > 1) out += '<polyline points="' + g.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" ' + strokeS(s.color, P.file ? 2.25 : 2, s.dash) + ' stroke-linejoin="round" stroke-linecap="round"/>'; });
+    const end1 = s.values.map((v, i) => v == null ? -1 : i).reduce((a, b) => Math.max(a, b), -1);
+    /* on screen only the newest point is drawn; the others answer to the pointer */
+    if (!P.file) s.values.forEach((v, i) => { if (v != null) out += '<circle class="kp-pt" cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="' + (i === end1 || s.values[i - 1] == null && s.values[i + 1] == null ? 4.5 : 0) + '" data-t="' + esc(L[i]) + '" data-n="' + esc(s.name) + '" data-v="' + esc(o.fmt ? o.fmt(v) : fmtTick(v)) + '" style="fill:' + s.color + ';stroke:' + P.bg + ';stroke-width:2"/>'; });
+    else s.values.forEach((v, i) => { if (v != null) out += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v).toFixed(1) + '" r="3.2" ' + fillS(s.color) + '><title>' + esc(s.name + ' · ' + L[i] + ': ' + (o.fmt ? o.fmt(v) : fmtTick(v))) + '</title></circle>'; });
     const li = s.values.map((v, i) => v == null ? -1 : i).filter(i => i >= 0).pop();
-    if (li != null && li >= 0 && o.lastLabel !== false) out += svgText(Math.min(X(li) + 6, W - m.r - 2), Y(s.values[li]) - 7, o.fmt ? o.fmt(s.values[li]) : fmtTick(s.values[li]), P, { anchor: X(li) + 30 > W ? 'end' : 'start', color: s.color, bold: true });
+    if (li != null && li >= 0 && o.lastLabel !== false) out += svgText(Math.min(X(li) + 6, W - m.r - 2), Y(s.values[li]) - 7, o.fmt ? o.fmt(s.values[li]) : fmtTick(s.values[li]), P, { anchor: P.file ? (X(li) + 30 > W ? 'end' : 'start') : 'end', color: P.file ? s.color : P.ink, bold: true });
   });
   if (leg) out += legendSvg(series, m.l, 12, P, iw);
   return out + '</svg>';
@@ -95,7 +99,7 @@ function svgColumns(o) {
   const hi0 = o.max != null ? o.max : Math.max.apply(null, tot);
   const ticks = niceTicks(0, hi0 || 1, 4); const hi = ticks[ticks.length - 1];
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
-  const bw = iw / L.length, gw = bw * 0.64;
+  const bw = iw / L.length, gw = P.file ? bw * 0.64 : Math.min(bw * 0.62, 24 * (o.stacked ? 1 : series.length));
   const Y = v => m.t + ih - v / hi * ih;
   let out = svgOpen(W, H, P, o.title);
   ticks.forEach(t => { out += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + Y(t).toFixed(1) + '" y2="' + Y(t).toFixed(1) + '" ' + strokeS(P.grid) + '/>' + svgText(m.l - 6, Y(t), fmtTick(t), P, { anchor: 'end', base: 'middle' }); });
@@ -104,11 +108,11 @@ function svgColumns(o) {
     const x0 = m.l + i * bw + (bw - gw) / 2;
     if (o.stacked) {
       let acc = 0;
-      series.forEach(s => { const v = s.values[i] || 0; if (!v) return; const y1 = Y(acc + v), y0 = Y(acc); out += '<rect x="' + x0.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + gw.toFixed(1) + '" height="' + Math.max(0.5, y0 - y1).toFixed(1) + '" ' + fillS(s.color) + '><title>' + esc(l + ' · ' + s.name + ': ' + v) + '</title></rect>'; acc += v; });
+      series.forEach(s => { const v = s.values[i] || 0; if (!v) return; const y1 = Y(acc + v), y0 = Y(acc); out += '<rect x="' + x0.toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + gw.toFixed(1) + '" height="' + Math.max(0.5, y0 - y1 - (P.file || !acc ? 0 : 2)).toFixed(1) + '"' + (P.file ? '' : ' rx="2"') + ' ' + fillS(s.color) + '><title>' + esc(l + ' · ' + s.name + ': ' + v) + '</title></rect>'; acc += v; });
       if (o.totals !== false && acc && L.length <= 14) out += svgText(x0 + gw / 2, Y(acc) - 5, fmtTick(acc), P, { anchor: 'middle', color: P.ink });
     } else {
       const sw = gw / series.length;
-      series.forEach((s, si) => { const v = s.values[i]; if (v == null) return; const y1 = Y(v); out += '<rect x="' + (x0 + si * sw).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + Math.max(1, sw - 1).toFixed(1) + '" height="' + Math.max(0.5, m.t + ih - y1).toFixed(1) + '" rx="1.5" ' + fillS(s.colors ? s.colors[i] : s.color) + '><title>' + esc(l + ' · ' + s.name + ': ' + (o.fmt ? o.fmt(v) : v)) + '</title></rect>'; if (o.values !== false && L.length * series.length <= 14 && v) out += svgText(x0 + si * sw + sw / 2, y1 - 5, o.fmt ? o.fmt(v) : fmtTick(v), P, { anchor: 'middle', color: P.ink }); });
+      series.forEach((s, si) => { const v = s.values[i]; if (v == null) return; const y1 = Y(v); if (!P.file) { const a = x0 + si * sw, w = Math.max(1, sw - (series.length > 1 ? 2 : 0)), b = m.t + ih, q = Math.min(4, w / 2, Math.max(0, b - y1)); out += '<path d="M' + a.toFixed(1) + ',' + b + 'V' + (y1 + q).toFixed(1) + 'q0,' + -q + ' ' + q + ',' + -q + 'H' + (a + w - q).toFixed(1) + 'q' + q + ',0 ' + q + ',' + q + 'V' + b + 'Z" ' + fillS(s.colors ? s.colors[i] : s.color) + '><title>' + esc(l + ' · ' + s.name + ': ' + (o.fmt ? o.fmt(v) : v)) + '</title></path>'; } else out += '<rect x="' + (x0 + si * sw).toFixed(1) + '" y="' + y1.toFixed(1) + '" width="' + Math.max(1, sw - 1).toFixed(1) + '" height="' + Math.max(0.5, m.t + ih - y1).toFixed(1) + '" rx="1.5" ' + fillS(s.colors ? s.colors[i] : s.color) + '><title>' + esc(l + ' · ' + s.name + ': ' + (o.fmt ? o.fmt(v) : v)) + '</title></rect>'; if (o.values !== false && L.length * series.length <= 14 && v) out += svgText(x0 + si * sw + sw / 2, y1 - 5, o.fmt ? o.fmt(v) : fmtTick(v), P, { anchor: 'middle', color: P.ink }); });
     }
     if (i % every === 0) out += svgText(m.l + i * bw + bw / 2, H - 8, l, P, { anchor: 'middle' });
   });
@@ -128,12 +132,12 @@ function svgHBars(o) {
   const top = o.markLabel ? 18 : 4;
   if (o.markLabel) out += '<line x1="' + (W - 160) + '" x2="' + (W - 160) + '" y1="4" y2="14" ' + strokeS(P.ink, 2) + '/>' + svgText(W - 154, 10, o.markLabel, P, { base: 'middle' });
   items.forEach((it, i) => {
-    const y = top + i * rowH, bh = Math.min(14, rowH - 8);
+    const y = top + i * rowH, bh = P.file ? Math.min(14, rowH - 8) : 8;
     const lab = clip(it.label, Math.floor(lw / (P.fs * 0.55)));
     out += svgText(lw - 8, y + rowH / 2, lab, P, { anchor: 'end', base: 'middle', color: P.ink });
-    out += '<rect x="' + lw + '" y="' + (y + (rowH - bh) / 2).toFixed(1) + '" width="' + iw + '" height="' + bh + '" rx="2" ' + fillS(P.grid, 0.55) + '/>';
+    out += '<rect x="' + lw + '" y="' + (y + (rowH - bh) / 2).toFixed(1) + '" width="' + iw + '" height="' + bh + '" rx="' + (P.file ? 2 : 4) + '" ' + fillS(P.grid, P.file ? 0.55 : 0.8) + '/>';
     const v = it.value;
-    if (v != null) out += '<rect x="' + lw + '" y="' + (y + (rowH - bh) / 2).toFixed(1) + '" width="' + Math.max(1.5, Math.min(1, v / max) * iw).toFixed(1) + '" height="' + bh + '" rx="2" ' + fillS(it.color || P.s[0]) + '><title>' + esc(it.label + ': ' + (it.text || v)) + '</title></rect>';
+    if (v != null) out += '<rect x="' + lw + '" y="' + (y + (rowH - bh) / 2).toFixed(1) + '" width="' + Math.max(1.5, Math.min(1, v / max) * iw).toFixed(1) + '" height="' + bh + '" rx="' + (P.file ? 2 : 4) + '" ' + fillS(it.color || P.s[0]) + '><title>' + esc(it.label + ': ' + (it.text || v)) + '</title></rect>';
     if (it.mark != null) { const mx = lw + Math.min(1, it.mark / max) * iw; out += '<line x1="' + mx.toFixed(1) + '" x2="' + mx.toFixed(1) + '" y1="' + (y + 3) + '" y2="' + (y + rowH - 3) + '" ' + strokeS(P.ink, 2) + '><title>' + esc((o.markLabel || 'Comparison') + ': ' + (typeof it.mark === 'number' ? round1(it.mark) : it.mark)) + '</title></line>'; }
     out += svgText(W - vw + 6, y + rowH / 2, it.text != null ? it.text : v == null ? '—' : fmtTick(v), P, { base: 'middle', color: P.ink, bold: true });
   });
@@ -152,7 +156,7 @@ function svgStack(o) {
     const y = 4 + i * rowH, bh = Math.min(16, rowH - 6); const rt = r.parts.reduce((t, p) => t + (p.v || 0), 0); const tot = o.abs ? maxTot : rt;
     out += svgText(lw - 8, y + rowH / 2, clip(r.label, Math.floor(lw / (P.fs * 0.55))), P, { anchor: 'end', base: 'middle', color: P.ink });
     let x = lw;
-    r.parts.forEach(p => { if (!p.v) return; const w = p.v / tot * iw; out += '<rect x="' + x.toFixed(1) + '" y="' + (y + (rowH - bh) / 2).toFixed(1) + '" width="' + Math.max(0.5, w - 1).toFixed(1) + '" height="' + bh + '" ' + fillS(p.color) + '><title>' + esc(r.label + ' · ' + p.name + ': ' + p.v) + '</title></rect>'; if (w > 22) out += svgText(x + w / 2, y + rowH / 2, String(p.v), P, { anchor: 'middle', base: 'middle', color: p.ink || '#FFFFFF', bold: true }); x += w; });
+    r.parts.forEach(p => { if (!p.v) return; const w = p.v / tot * iw; out += '<rect x="' + x.toFixed(1) + '" y="' + (y + (rowH - bh) / 2).toFixed(1) + '" width="' + Math.max(0.5, w - (P.file ? 1 : 2)).toFixed(1) + '" height="' + bh + '"' + (P.file ? '' : ' rx="3"') + ' ' + fillS(p.color) + '><title>' + esc(r.label + ' · ' + p.name + ': ' + p.v) + '</title></rect>'; if (w > 22) out += svgText(x + w / 2, y + rowH / 2, String(p.v), P, { anchor: 'middle', base: 'middle', color: p.ink || (P.file ? '#FFFFFF' : 'light-dark(#FFFFFF, #101418)'), bold: true }); x += w; });
     if (o.abs) out += svgText(x + 6, y + rowH / 2, String(rt), P, { base: 'middle', color: P.ink, bold: true });
   });
   out += legendSvg((o.legend || rows[0].parts).map(p => ({ name: p.name, color: p.color })), Math.max(8, lw - 120), H - 12, P, W - Math.max(8, lw - 120) - 8);

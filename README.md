@@ -123,4 +123,4 @@ Every gesture also has a button, and the reduced motion setting is respected.
 
 ## Licences
 
-The front page's typeface is Commissioner, under the SIL Open Font License (`fonts/OFL.txt`). Manager360: MIT (`workbench-src/LICENSE`). JSZip, PptxGenJS and docx: MIT. Firebase JS SDK: Apache 2.0.
+The front page's typeface is Commissioner, under the SIL Open Font License (`fonts/OFL.txt`). The app's typeface is Instrument Sans, also under the SIL Open Font License, built in from `workbench-src/src/font.css`. Manager360: MIT (`workbench-src/LICENSE`). JSZip, PptxGenJS and docx: MIT. Firebase JS SDK: Apache 2.0.

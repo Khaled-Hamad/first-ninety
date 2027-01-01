@@ -14,8 +14,8 @@ def hover(css):
         hov, rest = [x for x in parts if ":hover" in x], [x for x in parts if ":hover" not in x]
         return lead + (", ".join(rest) + " {" + body + "}\n" if rest else "") + "@media (hover: hover) { " + ", ".join(hov) + " {" + body + "} }"
     return re.sub(r"((?:\s|/\*.*?\*/)*)([^{}/;]*:hover[^{}]*)\{([^{}]*)\}", rule, css, flags=re.S)
-for name, src in {"app.css": "styles.css", "look.css": "look.css"}.items():
-    (out / name).write_text(hover((root / "src" / src).read_text(encoding="utf-8")), encoding="utf-8")
+for name, src in {"app.css": ["styles.css"], "look.css": ["font.css", "look.css", "fresh.css"]}.items():
+    (out / name).write_text("".join(f if "@font-face" in f else hover(f) for f in ((root / "src" / x).read_text(encoding="utf-8") for x in src)), encoding="utf-8")
 for name, path in {"jszip.js": "jszip/dist/jszip.min.js", "pptxgen.js": "pptxgenjs/dist/pptxgen.min.js", "docx.js": "docx/dist/index.iife.js"}.items():
     shutil.copy(root / "node_modules" / path, out / name)
 (out / "index.html").write_text("""<!doctype html>

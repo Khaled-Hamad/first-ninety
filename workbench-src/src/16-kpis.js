@@ -199,15 +199,26 @@ function kpChart(pts, o) {
   return '<div class="kp-plot">' + out + '</svg></div>';
 }
 {
-  let tip = null; const hide = () => { if (tip) { tip.remove(); tip = null; } document.querySelectorAll('.kp-pt.near').forEach(p => p.classList.remove('near')); };
+  let tip = null, lit = null; const hide = () => { if (tip) { tip.remove(); tip = null; } if (lit) { lit.querySelectorAll('.near').forEach(p => p.classList.remove('near')); lit.querySelectorAll('.ch-x').forEach(l => l.remove()); lit = null; } };
   const show = ev => {
-    const svg = ev.target.closest && ev.target.closest('.kp-ch'); if (!svg) return hide();
-    let best = null, gap = 1e9; svg.querySelectorAll('.kp-pt').forEach(p => { const r = p.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - ev.clientX); if (d < gap) { gap = d; best = p; } }); if (!best) return;
-    hide(); best.classList.add('near'); tip = document.createElement('div'); tip.className = 'kp-tip'; tip.innerHTML = '<b>' + esc(best.getAttribute('data-v')) + '</b><span>' + esc(best.getAttribute('data-t')) + '</span>';
-    const box = svg.parentNode, b = box.getBoundingClientRect(), r = best.getBoundingClientRect(); box.appendChild(tip);
+    const svg = ev.target.closest && ev.target.closest('.kp-ch'), mark = !svg && ev.target.closest && ev.target.closest('svg.ch [data-tip]'); if (!svg && !mark) return hide();
+    const own = svg || mark.closest('svg'), box = own.parentNode, b = box.getBoundingClientRect(); let rows, r, when;
+    if (svg) {
+      let best = null, gap = 1e9; const all = Array.from(svg.querySelectorAll('.kp-pt')); all.forEach(p => { const d = Math.abs(p.getCTM().a * p.cx.baseVal.value + svg.getBoundingClientRect().left - ev.clientX); if (d < gap) { gap = d; best = p; } }); if (!best) return;
+      const x = best.getAttribute('cx'), at = all.filter(p => p.getAttribute('cx') === x); if (tip && lit === own && tip.getAttribute('data-x') === x) return;
+      hide(); lit = own; at.forEach(p => p.classList.add('near')); const vb = svg.viewBox.baseVal, l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); l.setAttribute('class', 'ch-x'); [['x1', x], ['x2', x], ['y1', 6], ['y2', vb.height - 24]].forEach(z => l.setAttribute(z[0], z[1])); svg.insertBefore(l, svg.querySelector('polyline, path, .kp-pt'));
+      when = best.getAttribute('data-t'); rows = at.map(p => [p.getAttribute('data-v'), at.length > 1 ? p.getAttribute('data-n') : '', p.style.fill]); r = best.getBoundingClientRect(); tip = document.createElement('div'); tip.setAttribute('data-x', x);
+    } else {
+      if (lit === own && mark.classList.contains('near')) return; hide(); lit = own; mark.classList.add('near'); const t = mark.getAttribute('data-tip'), q = t.lastIndexOf(': '); when = q > 0 ? t.slice(0, q) : ''; rows = [[q > 0 ? t.slice(q + 2) : t, '', '']]; r = mark.getBoundingClientRect(); tip = document.createElement('div');
+    }
+    tip.className = 'kp-tip'; rows.forEach(z => { const d = document.createElement('b'); if (z[1]) { const k = document.createElement('i'); k.style.background = z[2]; d.append(k); } d.append(z[0]); if (z[1]) { const n = document.createElement('span'); n.textContent = z[1]; d.append(n); } tip.append(d); });
+    if (when) { const w = document.createElement('span'); w.textContent = when; tip.append(w); }
+    if (getComputedStyle(box).position === 'static') box.style.position = 'relative'; box.appendChild(tip);
     tip.style.left = Math.max(0, Math.min(b.width - tip.offsetWidth, r.left + r.width / 2 - b.left - tip.offsetWidth / 2)) + 'px';
-    const up = r.top - b.top - tip.offsetHeight - 10; tip.style.top = (up < -8 ? r.bottom - b.top + 10 : up) + 'px';
+    const up = r.top - b.top - tip.offsetHeight - 10; tip.style.top = (up < -12 ? r.bottom - b.top + 10 : up) + 'px';
   };
+  /* marks that carried the browser's own slow tooltip get this one */
+  new MutationObserver(() => document.querySelectorAll('svg.ch title').forEach(t => { const m = t.parentNode; if (m.tagName !== 'svg') { m.setAttribute('data-tip', t.textContent); t.remove(); } })).observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('pointermove', show, { passive: true }); document.addEventListener('pointerdown', show, { passive: true });
 }
 
