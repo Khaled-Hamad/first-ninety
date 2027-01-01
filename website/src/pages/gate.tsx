@@ -1,18 +1,23 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Climb } from "../ui/climb";
 import { Field, Form, Icon, Logo, copy } from "../ui/kit";
 import { blank } from "../lib/model";
-import { cloud, CloudError, online } from "../lib/cloud";
+import { cloud, CloudError, LinkWait, online, SENT } from "../lib/cloud";
 import { store, useStore } from "../lib/store";
 import { sample } from "../lib/sample";
 
 const art = sample();
 const Shell = ({ children }: { children: ReactNode }) => <div className="gate"><div className="gate-l"><a className="brand" href="#"><Logo />Manager360</a><main>{children}</main></div><div className="gate-r night" aria-hidden="true"><Climb S={art} h={420} quiet /></div></div>;
+const clock = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+const WHY = { old: "That link didn't work", google: "Google sign-in didn't finish" };
 export function SignIn() {
-  const [sent, setSent] = useState("");
-  return <Shell>{sent ? <><h1>Check your email</h1><p>We sent a sign-in link to <b>{sent}</b>. Open it in this browser.</p><button className="text" onClick={() => setSent("")}>Use another address</button></> : <><h1>Sign in</h1><p>You get a link by email, so there is no password to remember. Your records open with a passphrase only you know.</p>
-    {online ? <Form label="Email me a link" busy="Sending…" onSubmit={async d => { if (!/^\S+@\S+\.\S+$/.test(d.email)) return "Enter your email address."; try { await cloud.link(d.email); setSent(d.email); } catch (e) { return (e as { status?: number }).status === 429 ? "Too many links were sent. Wait an hour and try again." : "Couldn't send the link. This site is by invitation, so check the address."; } }}><Field label="Email">{id => <input id={id} name="email" type="email" autoComplete="email" autoFocus />}</Field></Form> : <p className="hint">Sign-in opens once the site is connected to its server.</p>}
-    <button className="text" onClick={() => location.assign("#")}>Back to the front page</button></>}</Shell>;
+  const [sent, setSent] = useState(() => { const s = SENT.get(); return s?.email ? s : null; }), [why, setWhy] = useState(cloud.problem), [again, setAgain] = useState(false), [google, setGoogle] = useState(false), [err, setErr] = useState("");
+  useEffect(() => { if (online) void cloud.hasGoogle().then(setGoogle); }, []);
+  const waiting = sent && !again, withGoogle = google && <><button className={"btn" + (waiting ? "" : " main")} onClick={async () => { setErr(""); try { await cloud.google(); } catch { setErr("Couldn't reach Google. Try again."); } }}>Continue with Google</button><p className="err" role="alert">{err}</p></>;
+  const note = why && <div className="hint" role="alert"><b>{WHY[why]}</b><p>{why === "old" ? `It was used already, it expired, or a newer email replaced it. ${sent ? `Open the email sent at ${clock(sent.at)}.` : "Open the newest email."} Gmail stacks these emails together, so choose the last one.` : "Nothing was changed. Try again."}</p></div>;
+  return <Shell>{waiting ? <><h1>Check your email</h1>{note}<p>We sent a sign-in link to <b>{sent.email}</b> at {clock(sent.at)}. Open it within an hour.</p><p>Only the newest email works. Asking for another one switches off the link you already have, and only a couple can be sent each hour.</p>{withGoogle}<button className="text" onClick={() => setAgain(true)}>It didn't arrive, or I need another address</button></> : <><h1>Sign in</h1>{note}<p>{google ? "Use the Google account you were invited with. Your records still open only with your passphrase." : "You get a link by email, so there is no password to remember. Your records open with a passphrase only you know."}</p>{withGoogle}
+    {online ? <Form label="Email me a link" quiet={google} busy="Sending…" onSubmit={async d => { if (!/^\S+@\S+\.\S+$/.test(d.email)) return "Enter your email address."; try { await cloud.link(d.email); setSent(SENT.get() ?? { email: d.email, at: Date.now() }); setWhy(""); setAgain(false); } catch (e) { if (e instanceof LinkWait) return e.seconds ? `Wait ${e.seconds} seconds, then try again.` : `No more emails can be sent this hour. ${sent ? `The link sent at ${clock(sent.at)} still works if you haven't used it.` : "The newest email you have still works if you haven't used it."}`; return "Couldn't send the link. This site is by invitation, so check the address."; } }}><Field label={google ? "Or get a link by email" : "Email"}>{id => <input id={id} name="email" type="email" autoComplete="email" defaultValue={sent?.email} autoFocus={!google} />}</Field></Form> : <p className="hint">Sign-in opens once the site is connected to its server.</p>}
+    {sent && <button className="text" onClick={() => setAgain(false)}>Back to the email sent at {clock(sent.at)}</button>}<button className="text" onClick={() => location.assign("#")}>Back to the front page</button></>}</Shell>;
 }
 export function Setup() {
   const { email } = useStore(), d0 = new Date().toLocaleDateString("en-CA");

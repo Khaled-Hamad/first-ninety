@@ -38,10 +38,10 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
   return <dialog ref={ref} className={wide ? "wide" : ""} aria-labelledby={id} onCancel={e => { e.preventDefault(); onClose(); }} onPointerDown={e => { if (e.target === ref.current) onClose(); }}>
     <div className="dlg"><header><h2 id={id}>{title}</h2><button type="button" className="round" aria-label="Close" onClick={onClose}><Icon n="x" /></button></header>{children}</div></dialog>;
 }
-export function Form({ onSubmit, label, children, danger, busy }: { onSubmit: (d: Record<string, string>) => void | string | Promise<void | string>; label: string; children: ReactNode; danger?: boolean; busy?: string }) {
+export function Form({ onSubmit, label, children, danger, busy, quiet }: { onSubmit: (d: Record<string, string>) => void | string | Promise<void | string>; label: string; children: ReactNode; danger?: boolean; busy?: string; quiet?: boolean }) {
   const [err, setErr] = useState(""), [wait, setWait] = useState(false), alive = useRef(true); useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   return <form onSubmit={async e => { e.preventDefault(); setErr(""); const d = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, String(v).trim()])); setWait(true); const r = await onSubmit(d); if (alive.current) { setWait(false); if (r) setErr(r); } }}>
-    {children}<p className="err" role="alert">{err}</p><button className={"btn " + (danger ? "danger" : "main")} disabled={wait}>{wait && busy ? busy : label}</button></form>;
+    {children}<p className="err" role="alert">{err}</p><button className={"btn " + (danger ? "danger" : quiet ? "" : "main")} disabled={wait}>{wait && busy ? busy : label}</button></form>;
 }
 export const Empty = ({ t, s, children }: { t: string; s: string; children?: ReactNode }) => <div className="empty"><h3>{t}</h3><p>{s}</p>{children}</div>;
 export function useWidth<T extends HTMLElement>() { const ref = useRef<T>(null), [w, setW] = useState(0); useLayoutEffect(() => { const e = ref.current; if (!e) return; const f = () => setW(e.clientWidth); f(); const o = new ResizeObserver(f); o.observe(e); return () => o.disconnect(); }, []); return [ref, w] as const; }

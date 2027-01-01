@@ -30,7 +30,7 @@ export const store = {
   async start() {
     if (DEMO) return set({ phase: "out" });
     try {
-      const u = await cloud.user(); if (!u) { user = ""; keys = null; return set({ phase: "out", S: null, email: "" }); }
+      const u = await cloud.user(); if (!u) { user = ""; keys = null; if (cloud.problem) location.hash = "signin"; return set({ phase: "out", S: null, email: "" }); }
       if (user === u.id && view.phase === "open") return;
       user = u.id; set({ email: u.email ?? "" });
       const c = cached();

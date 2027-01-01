@@ -4,7 +4,17 @@ const url = import.meta.env.VITE_SUPABASE_URL as string | undefined, key = impor
 export const DEMO = import.meta.env.MODE === "demo";
 export const online = !DEMO && !!url && !!key;
 let client: SupabaseClient | null = null;
-const sb = () => client ??= createClient(url!, key!, { auth: { flowType: "pkce", detectSessionInUrl: true, persistSession: true } });
+// "implicit" lets a link finish in any browser. With "pkce" a refused request for another link also broke the link already sent.
+const sb = () => client ??= createClient(url!, key!, { auth: { flowType: "implicit", detectSessionInUrl: true, persistSession: true } });
+const back = () => location.origin + "/";
+// An emailed link that failed comes back with an error in the address. It is read once, then removed.
+export type LinkProblem = "" | "old" | "google";
+const arrived = (): LinkProblem => { const all = [new URLSearchParams(location.search), new URLSearchParams(location.hash.slice(1))]; if (!all.some(p => p.has("error") || p.has("error_code"))) return ""; const code = all.map(p => p.get("error_code")).find(Boolean) ?? ""; history.replaceState(null, "", location.pathname); return SENT.get() && !SENT.get()!.email ? "google" : code === "otp_expired" || SENT.get() ? "old" : "google"; };
+// The last link asked for in this browser, so a reload still says which email to open.
+type Sent = { email: string; at: number };
+const KEY = "manager360.sent", hold = (v: Sent | null) => { try { if (v) localStorage.setItem(KEY, JSON.stringify(v)); else localStorage.removeItem(KEY); } catch { /* blocked: the page just forgets it */ } };
+export const SENT = { get: (): Sent | null => { try { const v = JSON.parse(localStorage.getItem(KEY)!) as Sent; return v?.at > Date.now() - 36e5 ? v : null; } catch { return null; } } };
+export class LinkWait extends Error { constructor(public seconds: number) { super("wait"); } }
 export type Row = { rev: number; box: string; updated_at: string; device: string };
 export type Version = { id: string; kind: "hourly" | "daily" | "named"; name: string; saved_at: string };
 export class CloudError extends Error { constructor(public kind: "offline" | "changed" | "denied" | "failed") { super(kind); } }
@@ -12,9 +22,22 @@ const fail = (e: { code?: string; message?: string }, status?: number): never =>
 export const device = () => { const u = navigator.userAgent; return /iPhone|iPad/.test(u) ? "iPhone or iPad" : /Android/.test(u) ? "Android" : /Windows/.test(u) ? "Windows" : /Mac/.test(u) ? "Mac" : "Browser"; };
 
 export const cloud = {
-  async user() { const { data } = await sb().auth.getSession(); return data.session?.user ?? null; },
+  problem: "" as LinkProblem,
+  async user() {
+    cloud.problem = arrived() || cloud.problem;
+    const { data } = await sb().auth.getSession(), q = new URLSearchParams(location.search);
+    // Links sent before the change above end with a code that can no longer be used.
+    if (q.has("code")) { history.replaceState(null, "", location.pathname); if (!data.session) cloud.problem = "old"; }
+    if (data.session) { hold(null); cloud.problem = ""; } return data.session?.user ?? null;
+  },
   onUser(f: () => void) { const { data } = sb().auth.onAuthStateChange(e => { if (e === "SIGNED_IN" || e === "SIGNED_OUT") f(); }); return () => data.subscription.unsubscribe(); },
-  async link(email: string) { const { error } = await sb().auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + "/" } }); if (error) throw error; },
+  async link(email: string) {
+    const { error } = await sb().auth.signInWithOtp({ email, options: { emailRedirectTo: back() } });
+    if (error?.status === 429) { const n = /after (\d+) second/.exec(error.message); throw new LinkWait(n ? +n[1] : 0); }
+    if (error) throw error; cloud.problem = ""; hold({ email, at: Date.now() });
+  },
+  async hasGoogle() { try { const r = await fetch(url + "/auth/v1/settings", { headers: { apikey: key! } }); return r.ok && !!(await r.json()).external?.google; } catch { return false; } },
+  async google() { hold({ email: "", at: Date.now() }); const { error } = await sb().auth.signInWithOAuth({ provider: "google", options: { redirectTo: back() } }); if (error) { hold(null); throw error; } },
   signOut: () => sb().auth.signOut({ scope: "local" }),
   async load(): Promise<Row | null> { const r = await sb().from("vaults").select("rev, box, updated_at, device").maybeSingle(); if (r.error) fail(r.error, r.status); return r.data; },
   async head(): Promise<number | null> { const r = await sb().from("vaults").select("rev").maybeSingle(); if (r.error) fail(r.error, r.status); return r.data?.rev ?? null; },
