@@ -14,7 +14,7 @@ ENG_TAB_VIEWS.overview = function (e) {
     const tone = st.state === 'ok' ? 'good' : st.state === 'due' ? 'watch' : 'bad';
     const ls = lastSession(e, type);
     const btn = st.state === 'ok' && ls ? '<button type="button" class="btn tiny" data-act="eng" data-id="' + e.id + '" data-tab="sessions" data-sel="' + ls.id + '">Open</button>'
-      : '<button type="button" class="btn tiny' + (type === 'weekly' ? ' primary' : '') + '" data-act="start-1on1" data-eid="' + e.id + '" data-type="' + type + '">Start</button>';
+      : '<button type="button" class="btn tiny' + (type === 'weekly' && !st.ahead ? ' primary' : '') + '" data-act="' + (type === 'weekly' ? 'plan-1on1' : 'start-1on1') + '" data-eid="' + e.id + '" data-type="' + type + '">' + (type === 'weekly' && st.ahead ? 'Open' : 'Start') + '</button>';
     return '<li class="up-it"><span class="dot ' + tone + '"></span><div class="up-t"><span class="up-h">' + esc(tx(label)) + '</span><span class="up-s">' + esc(st.label) + '</span></div>' + btn + '</li>';
   }).join('') + '</ul></section>';
 
@@ -31,7 +31,7 @@ ENG_TAB_VIEWS.overview = function (e) {
   const gl = (label, v, sub, tn, tab) => '<button type="button" class="gl ' + (tn || '') + '" data-act="go-tab" data-tab="' + tab + '"><span class="gl-v">' + esc(v) + '</span><span class="gl-l">' + esc(tx(label)) + '</span><span class="gl-s">' + esc(sub) + '</span></button>';
   const glance = '<section class="card"><header class="sec-head"><h3>' + icon('trend') + 'At a glance</h3></header><div class="glance">' +
     gl('Pulse', pu ? pu.score + '/100' : '—', pu ? 'thriving check ' + fmtShort(pu.date) : 'no thriving check yet', pu ? pulseTone(pu.score) : '', 'sessions') +
-    gl('Development plan', ip == null ? '—' : Math.round(ip) + '%', e.idp.finalized ? 'finalized ' + fmtShort(e.idp.finalized) : 'not finalized yet', e.idp.finalized ? '' : 'watch', 'idp') +
+    gl('Development plan', ip == null ? '—' : Math.round(ip) + '%', e.idp.finalized ? 'finalized ' + fmtShort(e.idp.finalized) : 'not finalized yet', e.idp.finalized || lifeDay() <= 90 ? '' : 'watch', 'idp') +
     gl('Wins logged', String(e.impact.length), lastWin ? 'latest ' + fmtShort(lastWin.date) : 'log the first one', '', 'impact') +
     gl('Promotion readiness', rd || '—', e.targetTier ? 'toward ' + tierName(e.targetTier) : 'no target tier', '', 'impact') +
     gl('Latest 360', lc ? (lc.status || '—') : '—', lc ? lc.type + ' · ' + (lc.period || '') : 'no cycle yet', '', 'feedback') +

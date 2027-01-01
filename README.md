@@ -69,6 +69,8 @@ Open `signin.html#authenticator`, sign in with Google and set up a new one. Beca
 
 `workbench-src/src/16-kpis.js` draws one screen from the KPIs and objectives kept with the Leadership view, so nothing is entered twice. Each KPI or key result keeps `reads`, one dated value a day, written whenever its number changes or is entered under **Update numbers**. Live measures with weekly records (1:1s held, pulse, SLA and so on) are charted from those. A trend needs three readings over at least two weeks; an outlook needs four over three weeks and a clear direction, and is a straight line from the last six readings.
 
+`workbench-src/src/17-start.js` holds the first weeks: the "Before you start" card on Today, the setup steps, **Start** opening the planned 1:1, and the one-time offer to match the team schedule to the plan's weekend. A skill counts as a single point of failure only once someone has been rated in it. `build.py` puts every `:hover` style behind `(hover: hover)`, so write hover styles as usual.
+
 ## Outlook and Teams
 
 There is no link to a Microsoft account, so nothing needs an administrator's approval and the app can't read anything in Microsoft 365.
@@ -103,10 +105,10 @@ Then open http://localhost:8000.
 
 Answers are stored with their question, so changing the lists doesn't mix up old notes.
 
-After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 23 to 24):
+After changing any file, raise the version everywhere so browsers never mix old and new files (this example goes from 24 to 25):
 
 ```sh
-sed -i 's/?v=23/?v=24/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v23/first-ninety-v24/' sw.js
+sed -i 's/?v=24/?v=25/g' index.html app.html 404.html signin.html sw.js js/*.js workbench-src/build.py workbench/index.html && sed -i 's/first-ninety-v24/first-ninety-v25/' sw.js
 ```
 
 Manager360 is built from `workbench-src/`: run `npm install` there, then `python3 build.py`. `vendor/` holds Firebase's authentication library, bundled with esbuild.

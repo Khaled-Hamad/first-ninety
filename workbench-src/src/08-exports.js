@@ -1195,7 +1195,7 @@ async function pptxNextYear(rec) {
   let s = dk.slide('Capacity', 'Capacity model', 'Engineers by level today');
   const byTier = S.settings.tiers.map(t => eng.filter(e => e.tier === t.id).length);
   dk.bar(s, S.settings.tiers.map(t => t.name), [{ name: 'Engineers', values: byTier }], { x: 0.6, y: 1.85, w: 5.6, h: 5.0, dir: 'col', legend: false, lblFs: 12, catFs: 12, valFs: 12, unit: 1, colors: [BR.blue] });
-  const covered = S.settings.skills.filter(k => !coverage(k.id).spof).length;
+  const covered = S.settings.skills.filter(k => coverage(k.id).rated && !coverage(k.id).spof).length;
   dk.cards(s, [
     { value: eng.length, label: 'Engineers', sub: 'active today' },
     { value: covered + '/' + S.settings.skills.length, label: 'Skills covered', sub: 'by ' + S.settings.spofMin + '+ engineers' },

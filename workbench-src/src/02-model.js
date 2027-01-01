@@ -569,7 +569,8 @@ function coverage(skId) {
   const min = Number(S.settings.spofLevel) || 2;
   const who = activeEngineers().filter(e => (level(e, skId) || 0) >= min);
   const need = Number(S.settings.spofMin) || 2;
-  return { count: who.length, who, spof: who.length < need, gap: who.length === 0 };
+  const rated = activeEngineers().some(e => level(e, skId) != null); /* nobody rated yet means unknown, not a risk */
+  return { count: who.length, who, rated, spof: rated && who.length < need, gap: rated && who.length === 0 };
 }
 function spofSkills() { return activeEngineers().length ? S.settings.skills.filter(k => coverage(k.id).spof) : []; }
 function spofPlan(skId) { if (!S.manager.spof[skId]) S.manager.spof[skId] = { primary: '', backup: '', status: 'Not started', drill: '', runbook: '' }; return S.manager.spof[skId]; }

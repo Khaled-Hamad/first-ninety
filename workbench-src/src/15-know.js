@@ -347,9 +347,10 @@ function knSWTeamHTML(eng) {
     (none.length ? '<p class="muted small">Not checked yet: ' + esc(none.join(', ')) + '</p>' : '');
 }
 function knRolesHTML(eng) {
+  const any = eng.some(e => knowOf(e).role1 || knowOf(e).role2);
   return '<div class="kn-roles">' + KN.roles.map(r => {
     const p = eng.filter(e => knowOf(e).role1 === r.v), s = eng.filter(e => knowOf(e).role2 === r.v);
-    const st = p.length ? '' : s.length ? '<span class="pill watch">Second role only</span>' : '<span class="pill bad">Missing</span>';
+    const st = p.length ? '' : s.length ? '<span class="pill watch">Second role only</span>' : any ? '<span class="pill bad">Missing</span>' : '';
     return '<div class="kn-role"><div class="kn-rh"><b>' + esc(r.v) + '</b>' + st + '</div><div class="muted small">' + esc(r.d) + '</div><div>' + p.map(e => knInitChip(e, 'main role')).join('') + s.map(e => '<span class="kn-sec">' + knInitChip(e, 'second role') + '</span>').join('') + '</div></div>';
   }).join('') + '</div>';
 }
@@ -375,7 +376,7 @@ VIEWS.know = function () {
     kpi('Psychological safety', psS ? String(psS.pct) : '—', psS ? 'out of 100 · ' + esc(fmtShort(ps.date)) : 'No pulse yet', psS ? psS.tone : '', '', 'people') + '</div>';
   const rows = eng.slice().sort((a, b) => a.name.localeCompare(b.name)).map(e => {
     const k = knowOf(e); const sw = knSW(k); const g = knLastGrow(k); const st = knLastStay(privOf(e.id));
-    const due = !st || st.date < half;
+    const due = st ? st.date < half : lifeDay() > 90;
     return '<tr><td>' + knInitChip(e) + '</td><td>' + esc(knLevels(k) || '—') + '</td><td>' + (sw ? pill(sw.q === 'Delegate' ? 'Delegate' : sw.q, 'kn-swp') : '—') + '</td>' +
       '<td>' + esc((k.motiv || []).slice(0, 3).join(', ') || '—') + '</td><td>' + esc(k.anchor1 || '—') + '</td><td>' + esc(k.role1 || '—') + '</td>' +
       '<td>' + (g ? esc(fmtShort(g.date)) : '—') + '</td><td class="private-inline">' + (st ? esc(fmtShort(st.date)) : '—') + (due ? ' <span class="pill watch">Due</span>' : '') + '</td>' +

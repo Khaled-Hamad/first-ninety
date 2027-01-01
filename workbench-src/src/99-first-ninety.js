@@ -214,12 +214,12 @@ VIEWS.settings = function () {
 /* ------------------------------ Today: work that is due from the 90-day plan ------------------------------ */
 const _needsFn = needsNow42;
 needsNow42 = function (eng) {
-  const items = _needsFn(eng), due = FN && S && !S.meta.sample ? FN.work() : [], open = '<button type="button" class="btn tiny" data-act="nav" data-view="nb-plan">Open plan</button>';
+  const items = _needsFn(eng), due = FN && S && !S.meta.sample && lifeDay() > 0 ? FN.work() : [], open = '<button type="button" class="btn tiny" data-act="nav" data-view="nb-plan">Open plan</button>';
   due.slice(0, 3).forEach(t => items.push({ s: t.late ? 1 : 2, chip: t.late ? ['watch', 'Plan'] : ['info', 'Plan'], t: t.text, sub: t.late ? 'Was due ' + t.when : 'Due today', btn: '<button type="button" class="btn tiny" data-act="fn-tick" data-id="' + esc(t.id) + '">Done</button>' }));
   if (due.length > 3) items.push({ s: 3, chip: ['info', 'Plan'], t: (due.length - 3) + ' more from your work plan', sub: 'First 90 days', btn: open });
   return items.sort((a, b) => a.s - b.s);
 };
-ACTIONS['fn-tick'] = (b, d) => { const back = FN.tick(d.id); render(); fnApi.toast('Task done', () => { back(); render(); }); };
+ACTIONS['fn-tick'] = (b, d) => { const back = FN.tick(d.id); rowDone(b.closest('li')); fnApi.toast('Task done', () => { back(); render(); }); };
 
 /* ------------------------------ Today: the next meeting of the 90-day plan ------------------------------ */
 const _todayFn = VIEWS.today;
@@ -229,8 +229,9 @@ VIEWS.today = function () {
     const day = /Day (\d+)/.exec(n.day), C = 2 * Math.PI * 32, p = day ? Math.min(1, day[1] / 90) : 0;
     const card = '<section class="up-next"><div><p class="when">' + (n.live ? 'In progress' : 'Up next') + '</p><h2>' + esc(n.title) + '</h2><p>' + esc(n.sub) + '</p></div>' +
       '<button type="button" class="btn primary" data-main="1" data-act="fn-next">' + (n.live ? 'Continue' : 'Open agenda') + '</button>' +
-      (day ? '<button type="button" class="ring" data-act="nav" data-view="nb-plan" title="Open your 90-day plan" aria-label="' + esc(n.day) + ', open your plan"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32"/><circle class="arc" cx="38" cy="38" r="32" transform="rotate(-90 38 38)" stroke-dasharray="' + (p * C).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><b><span>Day</span>' + day[1] + '</b></button>' : '') + '</section>';
-    out.html = card + out.html;
+      (day ? '<button type="button" class="ring" data-act="nav" data-view="nb-plan" title="Open your 90-day plan" aria-label="' + esc(n.day) + ', open your plan"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32"/><circle class="arc" cx="38" cy="38" r="32" transform="rotate(-90 38 38)" stroke-dasharray="' + (p * C).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><b><span>Day</span>' + day[1] + '</b></button>' :
+      lifeDay() < 1 ? '<button type="button" class="ring" data-act="nav" data-view="nb-plan" title="Open your 90-day plan" aria-label="' + esc(dayLabel()) + ', open your plan"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32"/></svg><b>' + (1 - lifeDay()) + '<span>' + (lifeDay() === 0 ? 'day' : 'days') + '</span></b></button>' : '') + '</section>';
+    out.html = card + beforeHTML() + out.html;
   }
   return out;
 };
@@ -273,10 +274,14 @@ const _cadenceFn = cadence;
 cadence = function (e) {
   const out = _cadenceFn(e), plan = S.meta.sample || !FN ? null : FN.rhythm(e.id); if (!plan) return out;
   const last = e.sessions.filter(s => s.type !== 'adhoc' && s.date).sort(byDateDesc())[0], days = last && daysSince(last.date), next = plan.next ? 'Next ' + fmtShort(plan.next) : 'Due this week';
+  const ahead = plan.next > todayISO();
+  if (lifeDay() <= 30 && out.monthly.state === 'due' && !out.monthly.last) out.monthly.ahead = true;
+  if (lifeDay() <= 30 && out.quarterly.state === 'due' && !out.quarterly.last) out.quarterly.ahead = true;
   out.weekly = !last ? (lifeDay() <= 14 ? { state: 'due', label: plan.next ? 'First one ' + fmtShort(plan.next) : 'Not started', last: '' } : { state: 'over', label: 'Not started', last: '' })
     : last.date >= weekStartISO(todayISO(), S.settings.weekStart) ? { state: 'ok', label: 'Done this week', last: last.date }
     : days <= plan.every - 4 ? { state: 'ok', label: next, last: last.date }
     : days <= plan.every + 3 ? { state: 'due', label: next, last: last.date }
     : { state: 'over', label: days + ' days since last', last: last.date };
+  if (out.weekly.state === 'due' && ahead) out.weekly.ahead = true;
   return out;
 };

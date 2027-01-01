@@ -1,6 +1,6 @@
 // The work around the meetings in the first 90 days: dated tasks in five stages, the people to meet
 // outside the team, and questions asked of several people so their answers can be compared.
-import { h, ic, toast, dialog, field, nice, soft, today, addDays, uid } from "./ui.js?v=23";
+import { h, ic, toast, dialog, field, nice, soft, today, addDays, uid } from "./ui.js?v=24";
 
 export const LINES = { learn: ["Learn the business", "book"], people: ["Build relationships", "people"], expect: ["Settle expectations", "target"], wins: ["Earn early wins", "star"] };
 export const STAGES = [
@@ -106,6 +106,9 @@ export function workKit(ctx) {
   const waiting = () => tasks().filter(t => !t.done && due(t) <= today() && (t.stage !== "pre" || ctx.day() < 1)).map(t => ({ id: t.id, text: t.text, late: due(t) < today(), when: soft(due(t)), kind: LINES[t.line]?.[0] || "" }));
   const tick = id => { set(id, { done: true }); ctx.save(); return () => { set(id, { done: false }); ctx.save(); }; };
 
+  // For Today, until the first day: what is left of the stage before it.
+  const before = () => { const l = tasks().filter(t => t.stage === "pre"); return { total: l.length, done: l.filter(t => t.done).length, list: l.filter(t => !t.done).map(t => ({ id: t.id, text: t.text, late: due(t) < today(), when: soft(due(t)), kind: LINES[t.line]?.[0] || "" })) }; };
+
   /* ---- key people outside the team ---- */
   const key = id => keys().find(k => k.id === id);
   function keyDialog(k) {
@@ -155,5 +158,5 @@ export function workKit(ctx) {
       h("datalist", { id: "asked" }, names.map(x => h("option", { value: x }))), h("p", { class: "lead-in" }, "Ask several people the same question. Where their answers differ is where to look next."),
       QUESTIONS.map(([t], g) => sec(t, "chat", null, qs.filter(q => q.g === g).map(question))), mine().length ? sec("Your own questions", "chat", null, qs.filter(q => q.own).map(question)) : null);
   }
-  return { section, waiting, tick, keyView, learnView, key, keys };
+  return { section, waiting, before, tick, keyView, learnView, key, keys };
 }

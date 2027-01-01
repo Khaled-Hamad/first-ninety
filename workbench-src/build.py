@@ -6,7 +6,16 @@ out = root.parent / "workbench"; out.mkdir(exist_ok=True)
 js = "\n".join(f.read_text(encoding="utf-8") for f in sorted((root / "src").glob("*.js")))
 assert not re.search("[\x00-\x08\x0b\x0e-\x1f]", js), "control character in source"
 (out / "app.js").write_text(js, encoding="utf-8")
-shutil.copy(root / "src" / "styles.css", out / "app.css"); shutil.copy(root / "src" / "look.css", out / "look.css")
+# A tap leaves :hover stuck on a touch screen, so every hover style goes behind (hover: hover); the rest of its selector list stays.
+def hover(css):
+    def rule(m):
+        lead, sel, body = m[1], m[2], m[3]
+        parts = [x.strip() for x in re.split(r",(?![^()]*\))", sel)]
+        hov, rest = [x for x in parts if ":hover" in x], [x for x in parts if ":hover" not in x]
+        return lead + (", ".join(rest) + " {" + body + "}\n" if rest else "") + "@media (hover: hover) { " + ", ".join(hov) + " {" + body + "} }"
+    return re.sub(r"((?:\s|/\*.*?\*/)*)([^{}/;]*:hover[^{}]*)\{([^{}]*)\}", rule, css, flags=re.S)
+for name, src in {"app.css": "styles.css", "look.css": "look.css"}.items():
+    (out / name).write_text(hover((root / "src" / src).read_text(encoding="utf-8")), encoding="utf-8")
 for name, path in {"jszip.js": "jszip/dist/jszip.min.js", "pptxgen.js": "pptxgenjs/dist/pptxgen.min.js", "docx.js": "docx/dist/index.iife.js"}.items():
     shutil.copy(root / "node_modules" / path, out / name)
 (out / "index.html").write_text("""<!doctype html>
@@ -18,9 +27,9 @@ for name, path in {"jszip.js": "jszip/dist/jszip.min.js", "pptxgen.js": "pptxgen
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="light dark">
 <title>Manager360</title>
-<link rel="stylesheet" href="app.css?v=23">
-<link rel="stylesheet" href="../css/app.css?v=23">
-<link rel="stylesheet" href="look.css?v=23">
+<link rel="stylesheet" href="app.css?v=24">
+<link rel="stylesheet" href="../css/app.css?v=24">
+<link rel="stylesheet" href="look.css?v=24">
 </head>
 <body>
 <div class="app" id="app">
@@ -37,10 +46,10 @@ for name, path in {"jszip.js": "jszip/dist/jszip.min.js", "pptxgen.js": "pptxgen
 <div id="modal-root"></div>
 <div id="toast-root" aria-live="polite"></div>
 <div class="progress" id="progress" hidden><div class="spinner"></div><span>Working\u2026</span></div>
-<script src="jszip.js?v=23"></script>
-<script src="pptxgen.js?v=23"></script>
-<script src="docx.js?v=23"></script>
-<script src="app.js?v=23"></script>
+<script src="jszip.js?v=24"></script>
+<script src="pptxgen.js?v=24"></script>
+<script src="docx.js?v=24"></script>
+<script src="app.js?v=24"></script>
 </body>
 </html>
 """, encoding="utf-8")

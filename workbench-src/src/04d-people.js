@@ -51,7 +51,7 @@ function peopleSectionHTML(eng) {
   const more = list.length > lim ? '<div class="more-row"><button type="button" class="btn" data-act="ppl-more" data-step="' + step + '">Show ' + Math.min(step, list.length - lim) + ' more</button><span class="muted small">' + lim + ' of ' + list.length + ' shown</span><button type="button" class="link-btn" data-act="ppl-all" data-n="' + list.length + '">Show all</button></div>' : '';
   return '<section class="ppl-sec" id="people">' + head + body + more + '</section>';
 }
-function statePill(c, label) { return '<span class="pill ' + (c.state === 'ok' ? 'good' : c.state === 'due' ? 'watch' : 'bad') + '" title="' + esc(label + ': ' + c.label) + '">' + esc(c.label) + '</span>'; }
+function statePill(c, label) { return '<span class="pill ' + (c.state === 'ok' ? 'good' : c.ahead ? 'muted' : c.state === 'due' ? 'watch' : 'bad') + '" title="' + esc(label + ': ' + c.label) + '">' + esc(c.label) + '</span>'; }
 function pplRowHTML(pc, withGroup) {
   const e = pc.e;
   const pt = pc.pulse == null ? '' : pulseTone(pc.pulse);

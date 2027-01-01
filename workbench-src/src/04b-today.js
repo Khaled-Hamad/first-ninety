@@ -86,13 +86,13 @@ function weekOneOnOnesHTML(eng) {
   const cap = UI.wkAll ? rows.length : 8;
   const showRows = long ? todo.slice(0, cap).concat(UI.wkAll ? held : []) : rows;
   const li = showRows.map(({ e, c }) => {
-    const w = c.weekly; const tn = w.state === 'ok' ? 'good' : w.state === 'due' ? 'watch' : 'bad';
+    const w = c.weekly; const tn = w.state === 'ok' ? 'good' : w.ahead ? 'off' : w.state === 'due' ? 'watch' : 'bad';
     const also = [];
-    if (c.monthly.state !== 'ok') also.push('monthly ' + (c.monthly.state === 'over' ? 'overdue' : 'due'));
+    if (c.monthly.state !== 'ok' && !c.monthly.ahead) also.push('monthly ' + (c.monthly.state === 'over' ? 'overdue' : 'due'));
     if (c.quarterly.state === 'over') also.push('quarterly overdue');
     const last = lastSession(e, 'weekly');
     const btn = w.state === 'ok' && last ? '<button type="button" class="btn tiny" data-act="eng" data-id="' + e.id + '" data-tab="sessions" data-sel="' + last.id + '">Open</button>'
-      : '<button type="button" class="btn tiny primary" data-act="start-1on1" data-eid="' + e.id + '" data-type="weekly">Start</button>';
+      : '<button type="button" class="btn tiny' + (w.ahead ? '' : ' primary') + '" data-act="plan-1on1" data-eid="' + e.id + '">' + (w.ahead ? 'Open' : 'Start') + '</button>';
     return '<li class="wk-row"><button type="button" class="wk-who" data-act="eng" data-id="' + e.id + '" data-tab="overview"><span class="avatar sm" style="background:' + avatarColor(e.id) + '">' + esc(initials(e.name)) + '</span>' +
       '<span class="wk-txt"><span class="wk-name">' + esc(e.name) + '</span><span class="wk-sub"><span class="dot ' + tn + '"></span>' + esc(w.label) + (also.length ? ' · ' + esc(also.join(' · ')) : '') + '</span></span></button>' + btn + '</li>';
   }).join('');
@@ -123,12 +123,14 @@ function openWorkHTML(eng) {
   const t = todayISO();
   const acts = []; eng.forEach(e => openActions(e).forEach(x => acts.push({ e, x })));
   sortActs(acts);
+  /* what Needs you now already shows isn't listed twice */
+  const up = typeof needsShown === 'function' ? needsShown(eng) : new Set(), list = acts.filter(r => !up.has(r.x.path)), above = acts.length - list.length;
   const blk = []; eng.forEach(e => openBlockers(e).forEach(x => { if (x.b.needsMe === 'Yes') blk.push({ e, x }); }));
   const od = acts.filter(r => r.x.a.due && r.x.a.due < t).length;
-  const lim = UI.todoAll ? acts.length : 6;
+  const lim = UI.todoAll ? list.length : 6;
   return '<section class="card"><header class="sec-head"><h3>' + icon('check') + 'Open actions</h3><span class="pill ' + (od ? 'bad' : acts.length ? 'muted' : 'good') + '">' + acts.length + ' open' + (od ? ' · ' + od + ' overdue' : '') + '</span></header>' +
-    (acts.length ? '<ul class="todo-list">' + actionItemsHTML(acts.slice(0, lim), true) + '</ul>' +
-      (acts.length > 6 ? '<button type="button" class="link-btn more-btn" data-act="todo-all">' + (UI.todoAll ? 'Show fewer' : 'Show all ' + acts.length) + '</button>' : '')
+    (acts.length ? (list.length ? '<ul class="todo-list">' + actionItemsHTML(list.slice(0, lim), true) + '</ul>' : '') + (above ? '<p class="muted small more-btn">' + plural(above, 'overdue action') + (above === 1 ? ' is' : ' are') + ' in Needs you now.</p>' : '') +
+      (list.length > 6 ? '<button type="button" class="link-btn more-btn" data-act="todo-all">' + (UI.todoAll ? 'Show fewer' : 'Show all ' + list.length) + '</button>' : '')
       : '<div class="empty-mini">No open actions. When you agree a next step, log it as an action.</div>') +
     (blk.length ? '<div class="mini-h">' + icon('warn') + 'Blockers waiting on you</div><ul class="todo-list">' + blockerItemsHTML(blk, true) + '</ul>' : '') + '</section>';
 }
@@ -150,7 +152,7 @@ function comingUpHTML() {
   const t = todayISO();
   const items = [];
   const wk = currentWrap();
-  items.push({ h: 'Weekly 15-minute wrap-up', s: wk && wk.done ? 'Done this week' : 'Still open — best on ' + lastWorkday(), tone: wk && wk.done ? 'good' : 'watch', btn: wk && wk.done ? '' : '<button type="button" class="btn tiny" data-act="wrap-open">Start</button>' });
+  if (lifeDay() > 0) items.push({ h: 'Weekly 15-minute wrap-up', s: wk && wk.done ? 'Done this week' : 'Still open — best on ' + lastWorkday(), tone: wk && wk.done ? 'good' : 'watch', btn: wk && wk.done ? '' : '<button type="button" class="btn tiny" data-act="wrap-open">Start</button>' });
   LIFECYCLE.map(it => ({ it, st: lifecycleStatus(it) })).filter(x => !x.st.done).sort((a, b) => a.it.due - b.it.due).slice(0, 3).forEach(x => {
     const late = x.st.dueDate < t;
     items.push({ h: tx(x.it.t), s: (late ? 'Overdue since ' : 'Due ') + fmtShort(x.st.dueDate) + (x.st.auto ? ' · ' + tx(x.st.auto.progress) : ''), tone: late ? 'bad' : 'muted', btn: '<button type="button" class="btn tiny" data-act="nav" data-view="lifecycle">Plan</button>' });

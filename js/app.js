@@ -1,16 +1,16 @@
-import { vault } from "./vault.js?v=23";
-import { quick } from "./quick.js?v=23";
-import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=23";
-import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=23";
-import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, WORDING, LIBRARY, PREREAD } from "./plan.js?v=23";
-import { cloud, status } from "./cloud.js?v=23";
-import { prepKit, emptyPrep } from "./prep.js?v=23";
-import { merge } from "./merge.js?v=23";
-import { merge3, graft, describe, show, same } from "./merge3.js?v=23";
-import { history as versions, cover } from "./history.js?v=23";
-import { backups } from "./backups.js?v=23";
-import { msKit } from "./ms.js?v=23";
-import { workKit } from "./work.js?v=23";
+import { vault } from "./vault.js?v=24";
+import { quick } from "./quick.js?v=24";
+import { h, ic, icons, toast, hideToast, toaster, dialog, field, logo, iso, parse, addDays, between, today, nice, soft, uid, owner, hello } from "./ui.js?v=24";
+import { spring, drag, rubber, project, reduced, phone, tap } from "./motion.js?v=24";
+import { TRACKS, PHASES, MEETINGS, milestones, BANK, SITUATIONS, WORDING, LIBRARY, PREREAD } from "./plan.js?v=24";
+import { cloud, status } from "./cloud.js?v=24";
+import { prepKit, emptyPrep } from "./prep.js?v=24";
+import { merge } from "./merge.js?v=24";
+import { merge3, graft, describe, show, same } from "./merge3.js?v=24";
+import { history as versions, cover } from "./history.js?v=24";
+import { backups } from "./backups.js?v=24";
+import { msKit } from "./ms.js?v=24";
+import { workKit } from "./work.js?v=24";
 
 let S = null;            // decrypted state, only ever in memory
 let tick = null;         // meeting clock
@@ -397,7 +397,10 @@ function openTeam() {
       if (!S) return null; const n = upcoming()[0], d = dayOf(today());
       return { title: n.track === "person" ? who(n) : n.track === "manager" ? "Your manager" : "The whole team", sub: `${n.live ? "In progress" : nice(n.date)} · ${n.tpl.name}, ${n.tpl.total} min`, live: n.live, day: d < 1 ? "Not started yet" : d <= 90 ? `Day ${d} of 90` : `Day ${d}` };
     },
-    work: () => S ? work.waiting() : [], tick: id => work.tick(id),
+    work: () => S ? work.waiting() : [], before: () => S ? work.before() : { total: 0, done: 0, list: [] }, tick: id => work.tick(id),
+    // The planned 1:1 with one person, from their team record.
+    open1on1(eid) { const p = S?.people.find(q => q.eid === eid && !q.gone); if (!p) return false; openMeeting(next("person", p.id)); return true; },
+    addPerson: () => personDialog(), firstDay: () => startDialog(), weekend: () => S?.weekend, keyCount: () => S ? work.keys().length : 0,
     openNext: () => openMeeting(upcoming()[0]),
     // The window moved to another screen: keep the address in step.
     route(path, title) {
@@ -408,7 +411,7 @@ function openTeam() {
     keep: why => versions.add(all(), why).catch(() => {}),
     rhythm(eid) { const p = S?.people.find(q => q.eid === eid); return p && { every: p.every || 7, next: p.gone ? "" : next("person", p.id).date }; }
   };
-  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=23", title: "Manager360" }); document.body.append(frame);
+  frame = h("iframe", { class: "m360", src: "workbench/index.html?v=24", title: "Manager360" }); document.body.append(frame);
   const mine = frame; setTimeout(() => { if (frame === mine && !team) { dropFrame(); S = null; vault.lock(); plate(h("h1", {}, "Manager360 didn't open"), h("p", {}, "Check your connection, then reload this page."), h("div", { class: "gate-foot" }, h("button", { class: "btn primary", onclick: () => location.reload() }, "Reload"))); } }, 20000);
 }
 // Same theme and accent color for the sign-in, dialogs and lock screen.

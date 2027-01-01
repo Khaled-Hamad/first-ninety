@@ -29,7 +29,9 @@ function demotePrimaries42() {
   if (all.length <= 1) return;
   const inRow = b => b.closest('li, tr, .row, .rrow, .need-it, .up-it, .ld-dl, .exp-grid, .rows');
   const keep = all.find(b => b.hasAttribute('data-main')) || all.find(b => !inRow(b) && !b.closest('#banner')) || all[0];
-  all.forEach(b => { if (b !== keep) b.classList.remove('primary'); });
+  const plain = [...all].filter(b => b !== keep); /* settled before it is seen: no fade from blue to grey on every draw */
+  plain.forEach(b => { b.style.transition = 'none'; b.classList.remove('primary'); });
+  requestAnimationFrame(() => requestAnimationFrame(() => plain.forEach(b => b.style.removeProperty('transition'))));
 }
 
 /* ------------------------------ Settings as sub-pages ------------------------------ */
@@ -282,7 +284,7 @@ function needsNow42(eng) {
   const t = todayISO(); const items = [];
   eng.forEach(e => {
     const c = cadence(e);
-    if (c.weekly.state === 'over') items.push({ s: 0, chip: ['bad', 'Overdue'], t: 'Weekly 1:1 with ' + e.name, sub: c.weekly.label, btn: '<button type="button" class="btn tiny" data-act="start-1on1" data-eid="' + e.id + '" data-type="weekly">Start 1:1</button>' });
+    if (c.weekly.state === 'over') items.push({ s: 0, chip: ['bad', 'Overdue'], t: 'Weekly 1:1 with ' + e.name, sub: c.weekly.label, btn: '<button type="button" class="btn tiny" data-act="plan-1on1" data-eid="' + e.id + '">Start 1:1</button>' });
   });
   try {
     ldUrgent().forEach(d => { const u = ldDue(d); const ft = ldFormatFt(d.format);
@@ -296,11 +298,13 @@ function needsNow42(eng) {
   } catch (e) { /* no schedule data */ }
   eng.forEach(e => openBlockers(e).forEach(x => { if (x.b.needsMe === 'Yes') items.push({ s: 1, chip: ['watch', 'Blocker'], t: e.name + ': ' + x.b.text, sub: 'Waiting on you since ' + fmtShort(x.s.date),
     btn: '<button type="button" class="btn tiny" data-act="eng" data-id="' + e.id + '" data-tab="sessions" data-sel="' + x.s.id + '">Open</button>' }); }));
-  eng.forEach(e => openActions(e).forEach(x => { if (x.a.owner === 'Manager' && x.a.due && x.a.due < t) items.push({ s: 1, chip: ['bad', 'Your action'], t: x.a.text, sub: e.name + ' · overdue since ' + fmtShort(x.a.due),
+  eng.forEach(e => openActions(e).forEach(x => { if (x.a.owner === 'Manager' && x.a.due && x.a.due < t) items.push({ s: 1, chip: ['bad', 'Your action'], path: x.path, t: x.a.text, sub: e.name + ' · overdue since ' + fmtShort(x.a.due),
     btn: '<button type="button" class="btn tiny" data-act="eng" data-id="' + e.id + '" data-tab="sessions" data-sel="' + x.s.id + '">Open</button>' }); }));
   items.sort((a, b) => a.s - b.s);
   return items;
 }
+/* the actions Needs you now has on screen */
+function needsShown(eng) { const l = needsNow42(eng); return new Set(l.slice(0, UI.needAll ? l.length : 6).map(x => x.path).filter(Boolean)); }
 function needsNowHTML42(eng) {
   const items = needsNow42(eng);
   const lim = UI.needAll ? items.length : 6;

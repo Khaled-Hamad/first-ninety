@@ -232,7 +232,7 @@ function openFinder() {
   const wrap = document.createElement('div');
   wrap.className = 'finder-wrap';
   wrap.innerHTML = '<div class="finder" role="dialog" aria-modal="true" aria-label="Search">' +
-    '<div class="finder-search">' + icon('search') + '<input type="text" id="finder-q" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="finder-list" aria-autocomplete="list" placeholder="' + esc(tx('Search engineers, screens, actions and exports…')) + '"><kbd>Esc</kbd></div>' +
+    '<div class="finder-search">' + icon('search') + '<input type="text" id="finder-q" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="finder-list" aria-autocomplete="list" placeholder="' + esc(tx('Search people, screens and actions')) + '"><kbd>Esc</kbd></div>' +
     '<ul class="finder-list" id="finder-list" role="listbox"></ul>' +
     '<div class="finder-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>' + (ENV.mac ? '⌘' : 'Ctrl') + '</kbd> <kbd>K</kbd> search from anywhere</span></div></div>';
   document.body.appendChild(wrap);

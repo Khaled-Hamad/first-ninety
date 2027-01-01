@@ -336,7 +336,7 @@ const DRAFT = {
   capacity() {
     const n = activeEngineers().length;
     const byTier = S.settings.tiers.map(t => t.name + ' ' + activeEngineers().filter(e => e.tier === t.id).length).join(', ');
-    return 'Headcount: ' + n + ' (' + byTier + ').\nCoverage: ' + S.settings.skills.filter(k => !coverage(k.id).spof).length + ' of ' + S.settings.skills.length + ' skills covered by ' + S.settings.spofMin + '+ engineers.\nAdd shift pattern, utilization target and hours available per week.';
+    return 'Headcount: ' + n + ' (' + byTier + ').\nCoverage: ' + S.settings.skills.filter(k => coverage(k.id).rated && !coverage(k.id).spof).length + ' of ' + S.settings.skills.length + ' skills covered by ' + S.settings.spofMin + '+ engineers.\nAdd shift pattern, utilization target and hours available per week.';
   },
   skillroad() {
     const weak = S.settings.skills.map(k => ({ k, c: coverage(k.id).count })).sort((a, b) => a.c - b.c).slice(0, 5);

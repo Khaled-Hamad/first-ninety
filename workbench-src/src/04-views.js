@@ -56,7 +56,7 @@ function sidebarHTML() {
   const navBtn = (v, l, i, badge) => '<button type="button" class="nav-item' + (r.view === v ? ' on' : '') + '" data-act="nav" data-view="' + v + '"' + (r.view === v ? ' aria-current="page"' : '') + ' title="' + esc(tx(l)) + '">' + icon(i) + '<span class="nl">' + esc(tx(l)) + '</span>' + (badge || '') + '</button>';
   const badgeOf = n => {
     if (n.v === 'skills' && spofN) return '<span class="nbadge warn" title="Skills with a single point of failure">' + spofN + '</span>';
-    if (n.v === 'wrapup' && !(wk && wk.done)) return '<span class="ndot" title="This week’s wrap-up is still open"></span>';
+    if (n.v === 'wrapup' && lifeDay() > 0 && !(wk && wk.done)) return '<span class="ndot" title="This week’s wrap-up is still open"></span>';
     if (n.v === 'lifecycle') return lifeDay() < 1 ? '' : '<span class="nbadge soft" title="Day ' + lifeDay() + ' of your first year">D' + lifeDay() + '</span>';
     return '';
   };
@@ -84,7 +84,7 @@ function sidebarHTML() {
   const engBtn = (e, all) => {
     const c = cadence(e);
     const late = e.status !== 'Moved on' && c.weekly.state === 'over';
-    const dot = e.status === 'Moved on' ? 'off' : (late ? 'bad' : c.weekly.state === 'due' ? 'watch' : 'good');
+    const dot = e.status === 'Moved on' ? 'off' : (late ? 'bad' : c.weekly.ahead ? 'off' : c.weekly.state === 'due' ? 'watch' : 'good');
     const on = r.view === 'engineer' && r.id === e.id;
     return '<button type="button" class="nav-eng' + (on ? ' on' : '') + (late ? ' late' : '') + '" data-act="eng" data-id="' + e.id + '" data-tab="overview" data-name="' + esc((e.name + ' ' + (e.title || '') + ' ' + (e.group || '')).toLowerCase()) + '"' + (all || hit(e) ? '' : ' hidden') + (on ? ' aria-current="page"' : '') + ' title="' + esc(e.name + ' — weekly 1:1: ' + (late ? 'overdue, ' : '') + c.weekly.label) + '">' +
       '<span class="av-wrap"><span class="avatar sm" style="background:' + avatarColor(e.id) + '">' + esc(initials(e.name)) + '</span><span class="presence ' + dot + '"></span></span><span class="ne-name">' + esc(e.name) + '</span>' +
@@ -261,7 +261,7 @@ function energyDots(e) {
   return '<span class="edots" title="Energy in the last weekly 1:1s (oldest → newest)">' + s.map(x =>
     '<span class="edot ' + (x.energy === 'Heavy' ? 'bad' : x.energy === 'Balanced' ? 'good' : x.energy === 'Light' ? 'info' : 'muted') + (x.fatigue === 'High' ? ' ring' : '') + '" title="' + esc(fmtShort(x.date) + ': ' + (x.energy || 'not recorded') + (x.fatigue ? ', fatigue ' + x.fatigue : '')) + '"></span>').join('') + '</span>';
 }
-function cadencePill(c, label) { return '<span class="pill ' + (c.state === 'ok' ? 'good' : c.state === 'due' ? 'watch' : 'bad') + '" title="' + esc(label + ': ' + c.label) + '">' + esc(label) + ' · ' + esc(c.label) + '</span>'; }
+function cadencePill(c, label) { return '<span class="pill ' + (c.state === 'ok' ? 'good' : c.ahead ? 'muted' : c.state === 'due' ? 'watch' : 'bad') + '" title="' + esc(label + ': ' + c.label) + '">' + esc(label) + ' · ' + esc(c.label) + '</span>'; }
 function engChip(id) { const e = engById(id); return e ? '<span class="echip"><span class="avatar xs" style="background:' + avatarColor(e.id) + '">' + esc(initials(e.name)) + '</span>' + esc(e.name) + '</span>' : '<span class="muted">—</span>'; }
 function currentWrap() { const ws = weekStartISO(todayISO(), S.settings.weekStart); return S.manager.wrapups.find(w => w.weekOf === ws) || null; }
 
@@ -312,9 +312,9 @@ VIEWS.dashboard = function () {
     }).join('') + '</div>' : '') + '</section>';
 
   const kpis = '<div class="kpis">' +
-    kpi('Weekly 1:1s this week', weeklyDone + '<small>/' + eng.length + '</small>', weeklyDone < eng.length ? (eng.length - weeklyDone) + ' still to hold' : 'All held', weeklyDone < eng.length ? 'watch' : 'good', '', 'chat') +
+    kpi('Weekly 1:1s this week', weeklyDone + '<small>/' + eng.length + '</small>', day < 1 ? 'starts ' + esc(fmtShort(S.settings.day1)) : weeklyDone < eng.length ? (eng.length - weeklyDone) + ' still to hold' : 'All held', day < 1 ? '' : weeklyDone < eng.length ? 'watch' : 'good', '', 'chat') +
     kpi('Open action items', String(open), overdue ? overdue + ' overdue' : 'none overdue', overdue ? 'bad' : '', '', 'check') +
-    kpi('SPOF skills', String(sp.length), sp.length ? sp.filter(s => spofPlan(s.id).backup).length + ' with a backup' : 'fully covered', sp.length ? 'watch' : 'good', 'data-act="nav" data-view="skills"', 'matrix') +
+    kpi('SPOF skills', matrixFill() ? String(sp.length) : '—', !matrixFill() ? 'rate skills to see this' : sp.length ? sp.filter(s => spofPlan(s.id).backup).length + ' with a backup' : 'fully covered', !matrixFill() ? '' : sp.length ? 'watch' : 'good', 'data-act="nav" data-view="skills"', 'matrix') +
     kpi('IDPs finalized', idpN + '<small>/' + eng.length + '</small>', day > 90 && idpN < eng.length ? 'past the Day-90 target' : 'target: Day 90', day > 90 && idpN < eng.length ? 'bad' : '', '', 'target') +
     kpi('Mid-year 360 pulse', pulseN + '<small>/' + eng.length + '</small>', 'engineers with responses', '', '', 'people') +
     kpi('Promotion candidates', String(cands), cands ? (n => n + ' evidence doc' + (n === 1 ? '' : 's') + ' audited')(eng.filter(e => e.targetTier && e.evidenceAudit).length) : 'none flagged', '', '', 'trend') +
@@ -338,10 +338,10 @@ VIEWS.dashboard = function () {
 function wrapCard() {
   const w = currentWrap();
   const last = S.manager.wrapups.slice().sort(byDateDesc('weekOf')).find(x => x.sla != null);
-  return '<section class="card"><header class="sec-head"><h3>Weekly 15-minute wrap-up</h3>' + (w && w.done ? pill('Done') : pill('Open', 'watch')) + '</header>' +
+  return '<section class="card"><header class="sec-head"><h3>Weekly 15-minute wrap-up</h3>' + (w && w.done ? pill('Done') : lifeDay() < 1 ? pill('From ' + fmtShort(S.settings.day1)) : pill('Open', 'watch')) + '</header>' +
     '<p class="muted">Transfer wins and signals, audit SLA and hygiene, update roadmap and SPOF progress, pick next week’s priority.</p>' +
     (last ? '<div class="mini-kpis"><div><b>' + fmtMetric(last.sla, '%') + '</b><span>7-day SLA</span></div><div><b>' + fmtMetric(last.aging, '#') + '</b><span>aging &gt;5 days</span></div><div><b>' + fmtMetric(last.reopen, '%') + '</b><span>reopen rate</span></div></div><p class="muted small">From the week of ' + esc(fmtDate(last.weekOf)) + '</p>' : '') +
-    '<button type="button" class="btn primary" data-act="wrap-open">' + icon('timer') + (w ? 'Open this week’s wrap-up' : 'Start this week’s wrap-up') + '</button></section>';
+    '<button type="button" class="btn' + (lifeDay() < 1 ? '' : ' primary') + '" data-act="wrap-open">' + icon('timer') + (w ? 'Open this week’s wrap-up' : 'Start this week’s wrap-up') + '</button></section>';
 }
 function attentionItems() {
   const out = [];
@@ -436,7 +436,7 @@ VIEWS.skills = function () {
         const v = level(e, k.id);
         return '<td><select class="lvl lvl-' + (v == null ? 'x' : v) + '" data-type="number" data-rerender="1" data-path="engineers/#' + e.id + '/skills/' + k.id + '" aria-label="' + esc(e.name + ' — ' + k.name) + '">' +
           '<option value=""' + (v == null ? ' selected' : '') + '>·</option>' + [0, 1, 2, 3].map(n => '<option value="' + n + '"' + (v === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></td>';
-      }).join('') + '<td class="cov">' + cv.count + ' ' + (cv.gap ? pill('Gap', 'bad') : cv.spof ? pill('SPOF', 'bad') : pill('OK', 'good')) + '</td></tr>';
+      }).join('') + '<td class="cov">' + cv.count + ' ' + (!cv.rated ? pill('Not rated', 'muted') : cv.gap ? pill('Gap', 'bad') : cv.spof ? pill('SPOF', 'bad') : pill('OK', 'good')) + '</td></tr>';
     });
   });
   const sp = spofSkills();

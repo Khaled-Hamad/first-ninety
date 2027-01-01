@@ -319,7 +319,7 @@ function teamTiles(eng, weeks) {
     { id: 'fb', label: '360 average', value: fb.overall == null ? '—' : fb.overall.toFixed(1), sub: fb.overall == null ? 'no ratings yet' : 'out of 5 · ' + plural(fb.rated, 'person', 'people') + ' rated', tone: fb.overall == null ? '' : fb.overall >= 4 ? 'good' : fb.overall >= 3.5 ? '' : 'watch', icon: 'people' },
     { id: 'idp', label: 'IDP progress', value: ips.length ? Math.round(avg(ips)) + '%' : '—', sub: eng.filter(e => e.idp.finalized).length + ' of ' + eng.length + ' finalized', icon: 'target' },
     { id: 'wins', label: 'Wins logged', value: String(wins90), sub: 'last 90 days', spark: imSer, kind: 'col', icon: 'star' },
-    { id: 'spof', label: 'Single points of failure', value: String(sp.length), sub: sp.length ? sp.filter(s => spofPlan(s.id).backup).length + ' with a backup in training' : 'every skill covered', tone: sp.length ? 'watch' : 'good', icon: 'matrix' }
+    { id: 'spof', label: 'Single points of failure', value: matrixFill() ? String(sp.length) : '—', sub: !matrixFill() ? 'no skills rated yet' : sp.length ? sp.filter(s => spofPlan(s.id).backup).length + ' with a backup in training' : 'every rated skill covered', tone: !matrixFill() ? '' : sp.length ? 'watch' : 'good', icon: 'matrix' }
   ];
 }
 function bizTiles() {

@@ -1116,7 +1116,8 @@ function coverage(skId) {
   const min = Number(S.settings.spofLevel) || 2;
   const who = activeEngineers().filter(e => (level(e, skId) || 0) >= min);
   const need = Number(S.settings.spofMin) || 2;
-  return { count: who.length, who, spof: who.length < need, gap: who.length === 0 };
+  const rated = activeEngineers().some(e => level(e, skId) != null); /* nobody rated yet means unknown, not a risk */
+  return { count: who.length, who, rated, spof: rated && who.length < need, gap: rated && who.length === 0 };
 }
 function spofSkills() { return activeEngineers().length ? S.settings.skills.filter(k => coverage(k.id).spof) : []; }
 function spofPlan(skId) { if (!S.manager.spof[skId]) S.manager.spof[skId] = { primary: '', backup: '', status: 'Not started', drill: '', runbook: '' }; return S.manager.spof[skId]; }
@@ -2069,7 +2070,7 @@ function teamTiles(eng, weeks) {
     { id: 'fb', label: '360 average', value: fb.overall == null ? '—' : fb.overall.toFixed(1), sub: fb.overall == null ? 'no ratings yet' : 'out of 5 · ' + plural(fb.rated, 'person', 'people') + ' rated', tone: fb.overall == null ? '' : fb.overall >= 4 ? 'good' : fb.overall >= 3.5 ? '' : 'watch', icon: 'people' },
     { id: 'idp', label: 'IDP progress', value: ips.length ? Math.round(avg(ips)) + '%' : '—', sub: eng.filter(e => e.idp.finalized).length + ' of ' + eng.length + ' finalized', icon: 'target' },
     { id: 'wins', label: 'Wins logged', value: String(wins90), sub: 'last 90 days', spark: imSer, kind: 'col', icon: 'star' },
-    { id: 'spof', label: 'Single points of failure', value: String(sp.length), sub: sp.length ? sp.filter(s => spofPlan(s.id).backup).length + ' with a backup in training' : 'every skill covered', tone: sp.length ? 'watch' : 'good', icon: 'matrix' }
+    { id: 'spof', label: 'Single points of failure', value: matrixFill() ? String(sp.length) : '—', sub: !matrixFill() ? 'no skills rated yet' : sp.length ? sp.filter(s => spofPlan(s.id).backup).length + ' with a backup in training' : 'every rated skill covered', tone: !matrixFill() ? '' : sp.length ? 'watch' : 'good', icon: 'matrix' }
   ];
 }
 function bizTiles() {
@@ -3356,7 +3357,7 @@ const DRAFT = {
   capacity() {
     const n = activeEngineers().length;
     const byTier = S.settings.tiers.map(t => t.name + ' ' + activeEngineers().filter(e => e.tier === t.id).length).join(', ');
-    return 'Headcount: ' + n + ' (' + byTier + ').\nCoverage: ' + S.settings.skills.filter(k => !coverage(k.id).spof).length + ' of ' + S.settings.skills.length + ' skills covered by ' + S.settings.spofMin + '+ engineers.\nAdd shift pattern, utilization target and hours available per week.';
+    return 'Headcount: ' + n + ' (' + byTier + ').\nCoverage: ' + S.settings.skills.filter(k => coverage(k.id).rated && !coverage(k.id).spof).length + ' of ' + S.settings.skills.length + ' skills covered by ' + S.settings.spofMin + '+ engineers.\nAdd shift pattern, utilization target and hours available per week.';
   },
   skillroad() {
     const weak = S.settings.skills.map(k => ({ k, c: coverage(k.id).count })).sort((a, b) => a.c - b.c).slice(0, 5);
@@ -3437,7 +3438,7 @@ function sidebarHTML() {
   const navBtn = (v, l, i, badge) => '<button type="button" class="nav-item' + (r.view === v ? ' on' : '') + '" data-act="nav" data-view="' + v + '"' + (r.view === v ? ' aria-current="page"' : '') + ' title="' + esc(tx(l)) + '">' + icon(i) + '<span class="nl">' + esc(tx(l)) + '</span>' + (badge || '') + '</button>';
   const badgeOf = n => {
     if (n.v === 'skills' && spofN) return '<span class="nbadge warn" title="Skills with a single point of failure">' + spofN + '</span>';
-    if (n.v === 'wrapup' && !(wk && wk.done)) return '<span class="ndot" title="This week’s wrap-up is still open"></span>';
+    if (n.v === 'wrapup' && lifeDay() > 0 && !(wk && wk.done)) return '<span class="ndot" title="This week’s wrap-up is still open"></span>';
     if (n.v === 'lifecycle') return lifeDay() < 1 ? '' : '<span class="nbadge soft" title="Day ' + lifeDay() + ' of your first year">D' + lifeDay() + '</span>';
     return '';
   };
@@ -3465,7 +3466,7 @@ function sidebarHTML() {
   const engBtn = (e, all) => {
     const c = cadence(e);
     const late = e.status !== 'Moved on' && c.weekly.state === 'over';
-    const dot = e.status === 'Moved on' ? 'off' : (late ? 'bad' : c.weekly.state === 'due' ? 'watch' : 'good');
+    const dot = e.status === 'Moved on' ? 'off' : (late ? 'bad' : c.weekly.ahead ? 'off' : c.weekly.state === 'due' ? 'watch' : 'good');
     const on = r.view === 'engineer' && r.id === e.id;
     return '<button type="button" class="nav-eng' + (on ? ' on' : '') + (late ? ' late' : '') + '" data-act="eng" data-id="' + e.id + '" data-tab="overview" data-name="' + esc((e.name + ' ' + (e.title || '') + ' ' + (e.group || '')).toLowerCase()) + '"' + (all || hit(e) ? '' : ' hidden') + (on ? ' aria-current="page"' : '') + ' title="' + esc(e.name + ' — weekly 1:1: ' + (late ? 'overdue, ' : '') + c.weekly.label) + '">' +
       '<span class="av-wrap"><span class="avatar sm" style="background:' + avatarColor(e.id) + '">' + esc(initials(e.name)) + '</span><span class="presence ' + dot + '"></span></span><span class="ne-name">' + esc(e.name) + '</span>' +
@@ -3642,7 +3643,7 @@ function energyDots(e) {
   return '<span class="edots" title="Energy in the last weekly 1:1s (oldest → newest)">' + s.map(x =>
     '<span class="edot ' + (x.energy === 'Heavy' ? 'bad' : x.energy === 'Balanced' ? 'good' : x.energy === 'Light' ? 'info' : 'muted') + (x.fatigue === 'High' ? ' ring' : '') + '" title="' + esc(fmtShort(x.date) + ': ' + (x.energy || 'not recorded') + (x.fatigue ? ', fatigue ' + x.fatigue : '')) + '"></span>').join('') + '</span>';
 }
-function cadencePill(c, label) { return '<span class="pill ' + (c.state === 'ok' ? 'good' : c.state === 'due' ? 'watch' : 'bad') + '" title="' + esc(label + ': ' + c.label) + '">' + esc(label) + ' · ' + esc(c.label) + '</span>'; }
+function cadencePill(c, label) { return '<span class="pill ' + (c.state === 'ok' ? 'good' : c.ahead ? 'muted' : c.state === 'due' ? 'watch' : 'bad') + '" title="' + esc(label + ': ' + c.label) + '">' + esc(label) + ' · ' + esc(c.label) + '</span>'; }
 function engChip(id) { const e = engById(id); return e ? '<span class="echip"><span class="avatar xs" style="background:' + avatarColor(e.id) + '">' + esc(initials(e.name)) + '</span>' + esc(e.name) + '</span>' : '<span class="muted">—</span>'; }
 function currentWrap() { const ws = weekStartISO(todayISO(), S.settings.weekStart); return S.manager.wrapups.find(w => w.weekOf === ws) || null; }
 
@@ -3693,9 +3694,9 @@ VIEWS.dashboard = function () {
     }).join('') + '</div>' : '') + '</section>';
 
   const kpis = '<div class="kpis">' +
-    kpi('Weekly 1:1s this week', weeklyDone + '<small>/' + eng.length + '</small>', weeklyDone < eng.length ? (eng.length - weeklyDone) + ' still to hold' : 'All held', weeklyDone < eng.length ? 'watch' : 'good', '', 'chat') +
+    kpi('Weekly 1:1s this week', weeklyDone + '<small>/' + eng.length + '</small>', day < 1 ? 'starts ' + esc(fmtShort(S.settings.day1)) : weeklyDone < eng.length ? (eng.length - weeklyDone) + ' still to hold' : 'All held', day < 1 ? '' : weeklyDone < eng.length ? 'watch' : 'good', '', 'chat') +
     kpi('Open action items', String(open), overdue ? overdue + ' overdue' : 'none overdue', overdue ? 'bad' : '', '', 'check') +
-    kpi('SPOF skills', String(sp.length), sp.length ? sp.filter(s => spofPlan(s.id).backup).length + ' with a backup' : 'fully covered', sp.length ? 'watch' : 'good', 'data-act="nav" data-view="skills"', 'matrix') +
+    kpi('SPOF skills', matrixFill() ? String(sp.length) : '—', !matrixFill() ? 'rate skills to see this' : sp.length ? sp.filter(s => spofPlan(s.id).backup).length + ' with a backup' : 'fully covered', !matrixFill() ? '' : sp.length ? 'watch' : 'good', 'data-act="nav" data-view="skills"', 'matrix') +
     kpi('IDPs finalized', idpN + '<small>/' + eng.length + '</small>', day > 90 && idpN < eng.length ? 'past the Day-90 target' : 'target: Day 90', day > 90 && idpN < eng.length ? 'bad' : '', '', 'target') +
     kpi('Mid-year 360 pulse', pulseN + '<small>/' + eng.length + '</small>', 'engineers with responses', '', '', 'people') +
     kpi('Promotion candidates', String(cands), cands ? (n => n + ' evidence doc' + (n === 1 ? '' : 's') + ' audited')(eng.filter(e => e.targetTier && e.evidenceAudit).length) : 'none flagged', '', '', 'trend') +
@@ -3719,10 +3720,10 @@ VIEWS.dashboard = function () {
 function wrapCard() {
   const w = currentWrap();
   const last = S.manager.wrapups.slice().sort(byDateDesc('weekOf')).find(x => x.sla != null);
-  return '<section class="card"><header class="sec-head"><h3>Weekly 15-minute wrap-up</h3>' + (w && w.done ? pill('Done') : pill('Open', 'watch')) + '</header>' +
+  return '<section class="card"><header class="sec-head"><h3>Weekly 15-minute wrap-up</h3>' + (w && w.done ? pill('Done') : lifeDay() < 1 ? pill('From ' + fmtShort(S.settings.day1)) : pill('Open', 'watch')) + '</header>' +
     '<p class="muted">Transfer wins and signals, audit SLA and hygiene, update roadmap and SPOF progress, pick next week’s priority.</p>' +
     (last ? '<div class="mini-kpis"><div><b>' + fmtMetric(last.sla, '%') + '</b><span>7-day SLA</span></div><div><b>' + fmtMetric(last.aging, '#') + '</b><span>aging &gt;5 days</span></div><div><b>' + fmtMetric(last.reopen, '%') + '</b><span>reopen rate</span></div></div><p class="muted small">From the week of ' + esc(fmtDate(last.weekOf)) + '</p>' : '') +
-    '<button type="button" class="btn primary" data-act="wrap-open">' + icon('timer') + (w ? 'Open this week’s wrap-up' : 'Start this week’s wrap-up') + '</button></section>';
+    '<button type="button" class="btn' + (lifeDay() < 1 ? '' : ' primary') + '" data-act="wrap-open">' + icon('timer') + (w ? 'Open this week’s wrap-up' : 'Start this week’s wrap-up') + '</button></section>';
 }
 function attentionItems() {
   const out = [];
@@ -3817,7 +3818,7 @@ VIEWS.skills = function () {
         const v = level(e, k.id);
         return '<td><select class="lvl lvl-' + (v == null ? 'x' : v) + '" data-type="number" data-rerender="1" data-path="engineers/#' + e.id + '/skills/' + k.id + '" aria-label="' + esc(e.name + ' — ' + k.name) + '">' +
           '<option value=""' + (v == null ? ' selected' : '') + '>·</option>' + [0, 1, 2, 3].map(n => '<option value="' + n + '"' + (v === n ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></td>';
-      }).join('') + '<td class="cov">' + cv.count + ' ' + (cv.gap ? pill('Gap', 'bad') : cv.spof ? pill('SPOF', 'bad') : pill('OK', 'good')) + '</td></tr>';
+      }).join('') + '<td class="cov">' + cv.count + ' ' + (!cv.rated ? pill('Not rated', 'muted') : cv.gap ? pill('Gap', 'bad') : cv.spof ? pill('SPOF', 'bad') : pill('OK', 'good')) + '</td></tr>';
     });
   });
   const sp = spofSkills();
@@ -4330,13 +4331,13 @@ function weekOneOnOnesHTML(eng) {
   const cap = UI.wkAll ? rows.length : 8;
   const showRows = long ? todo.slice(0, cap).concat(UI.wkAll ? held : []) : rows;
   const li = showRows.map(({ e, c }) => {
-    const w = c.weekly; const tn = w.state === 'ok' ? 'good' : w.state === 'due' ? 'watch' : 'bad';
+    const w = c.weekly; const tn = w.state === 'ok' ? 'good' : w.ahead ? 'off' : w.state === 'due' ? 'watch' : 'bad';
     const also = [];
-    if (c.monthly.state !== 'ok') also.push('monthly ' + (c.monthly.state === 'over' ? 'overdue' : 'due'));
+    if (c.monthly.state !== 'ok' && !c.monthly.ahead) also.push('monthly ' + (c.monthly.state === 'over' ? 'overdue' : 'due'));
     if (c.quarterly.state === 'over') also.push('quarterly overdue');
     const last = lastSession(e, 'weekly');
     const btn = w.state === 'ok' && last ? '<button type="button" class="btn tiny" data-act="eng" data-id="' + e.id + '" data-tab="sessions" data-sel="' + last.id + '">Open</button>'
-      : '<button type="button" class="btn tiny primary" data-act="start-1on1" data-eid="' + e.id + '" data-type="weekly">Start</button>';
+      : '<button type="button" class="btn tiny' + (w.ahead ? '' : ' primary') + '" data-act="plan-1on1" data-eid="' + e.id + '">' + (w.ahead ? 'Open' : 'Start') + '</button>';
     return '<li class="wk-row"><button type="button" class="wk-who" data-act="eng" data-id="' + e.id + '" data-tab="overview"><span class="avatar sm" style="background:' + avatarColor(e.id) + '">' + esc(initials(e.name)) + '</span>' +
       '<span class="wk-txt"><span class="wk-name">' + esc(e.name) + '</span><span class="wk-sub"><span class="dot ' + tn + '"></span>' + esc(w.label) + (also.length ? ' · ' + esc(also.join(' · ')) : '') + '</span></span></button>' + btn + '</li>';
   }).join('');
@@ -4367,12 +4368,14 @@ function openWorkHTML(eng) {
   const t = todayISO();
   const acts = []; eng.forEach(e => openActions(e).forEach(x => acts.push({ e, x })));
   sortActs(acts);
+  /* what Needs you now already shows isn't listed twice */
+  const up = typeof needsShown === 'function' ? needsShown(eng) : new Set(), list = acts.filter(r => !up.has(r.x.path)), above = acts.length - list.length;
   const blk = []; eng.forEach(e => openBlockers(e).forEach(x => { if (x.b.needsMe === 'Yes') blk.push({ e, x }); }));
   const od = acts.filter(r => r.x.a.due && r.x.a.due < t).length;
-  const lim = UI.todoAll ? acts.length : 6;
+  const lim = UI.todoAll ? list.length : 6;
   return '<section class="card"><header class="sec-head"><h3>' + icon('check') + 'Open actions</h3><span class="pill ' + (od ? 'bad' : acts.length ? 'muted' : 'good') + '">' + acts.length + ' open' + (od ? ' · ' + od + ' overdue' : '') + '</span></header>' +
-    (acts.length ? '<ul class="todo-list">' + actionItemsHTML(acts.slice(0, lim), true) + '</ul>' +
-      (acts.length > 6 ? '<button type="button" class="link-btn more-btn" data-act="todo-all">' + (UI.todoAll ? 'Show fewer' : 'Show all ' + acts.length) + '</button>' : '')
+    (acts.length ? (list.length ? '<ul class="todo-list">' + actionItemsHTML(list.slice(0, lim), true) + '</ul>' : '') + (above ? '<p class="muted small more-btn">' + plural(above, 'overdue action') + (above === 1 ? ' is' : ' are') + ' in Needs you now.</p>' : '') +
+      (list.length > 6 ? '<button type="button" class="link-btn more-btn" data-act="todo-all">' + (UI.todoAll ? 'Show fewer' : 'Show all ' + list.length) + '</button>' : '')
       : '<div class="empty-mini">No open actions. When you agree a next step, log it as an action.</div>') +
     (blk.length ? '<div class="mini-h">' + icon('warn') + 'Blockers waiting on you</div><ul class="todo-list">' + blockerItemsHTML(blk, true) + '</ul>' : '') + '</section>';
 }
@@ -4394,7 +4397,7 @@ function comingUpHTML() {
   const t = todayISO();
   const items = [];
   const wk = currentWrap();
-  items.push({ h: 'Weekly 15-minute wrap-up', s: wk && wk.done ? 'Done this week' : 'Still open — best on ' + lastWorkday(), tone: wk && wk.done ? 'good' : 'watch', btn: wk && wk.done ? '' : '<button type="button" class="btn tiny" data-act="wrap-open">Start</button>' });
+  if (lifeDay() > 0) items.push({ h: 'Weekly 15-minute wrap-up', s: wk && wk.done ? 'Done this week' : 'Still open — best on ' + lastWorkday(), tone: wk && wk.done ? 'good' : 'watch', btn: wk && wk.done ? '' : '<button type="button" class="btn tiny" data-act="wrap-open">Start</button>' });
   LIFECYCLE.map(it => ({ it, st: lifecycleStatus(it) })).filter(x => !x.st.done).sort((a, b) => a.it.due - b.it.due).slice(0, 3).forEach(x => {
     const late = x.st.dueDate < t;
     items.push({ h: tx(x.it.t), s: (late ? 'Overdue since ' : 'Due ') + fmtShort(x.st.dueDate) + (x.st.auto ? ' · ' + tx(x.st.auto.progress) : ''), tone: late ? 'bad' : 'muted', btn: '<button type="button" class="btn tiny" data-act="nav" data-view="lifecycle">Plan</button>' });
@@ -4757,7 +4760,7 @@ function peopleSectionHTML(eng) {
   const more = list.length > lim ? '<div class="more-row"><button type="button" class="btn" data-act="ppl-more" data-step="' + step + '">Show ' + Math.min(step, list.length - lim) + ' more</button><span class="muted small">' + lim + ' of ' + list.length + ' shown</span><button type="button" class="link-btn" data-act="ppl-all" data-n="' + list.length + '">Show all</button></div>' : '';
   return '<section class="ppl-sec" id="people">' + head + body + more + '</section>';
 }
-function statePill(c, label) { return '<span class="pill ' + (c.state === 'ok' ? 'good' : c.state === 'due' ? 'watch' : 'bad') + '" title="' + esc(label + ': ' + c.label) + '">' + esc(c.label) + '</span>'; }
+function statePill(c, label) { return '<span class="pill ' + (c.state === 'ok' ? 'good' : c.ahead ? 'muted' : c.state === 'due' ? 'watch' : 'bad') + '" title="' + esc(label + ': ' + c.label) + '">' + esc(c.label) + '</span>'; }
 function pplRowHTML(pc, withGroup) {
   const e = pc.e;
   const pt = pc.pulse == null ? '' : pulseTone(pc.pulse);
@@ -4999,7 +5002,7 @@ ENG_TAB_VIEWS.overview = function (e) {
     const tone = st.state === 'ok' ? 'good' : st.state === 'due' ? 'watch' : 'bad';
     const ls = lastSession(e, type);
     const btn = st.state === 'ok' && ls ? '<button type="button" class="btn tiny" data-act="eng" data-id="' + e.id + '" data-tab="sessions" data-sel="' + ls.id + '">Open</button>'
-      : '<button type="button" class="btn tiny' + (type === 'weekly' ? ' primary' : '') + '" data-act="start-1on1" data-eid="' + e.id + '" data-type="' + type + '">Start</button>';
+      : '<button type="button" class="btn tiny' + (type === 'weekly' && !st.ahead ? ' primary' : '') + '" data-act="' + (type === 'weekly' ? 'plan-1on1' : 'start-1on1') + '" data-eid="' + e.id + '" data-type="' + type + '">' + (type === 'weekly' && st.ahead ? 'Open' : 'Start') + '</button>';
     return '<li class="up-it"><span class="dot ' + tone + '"></span><div class="up-t"><span class="up-h">' + esc(tx(label)) + '</span><span class="up-s">' + esc(st.label) + '</span></div>' + btn + '</li>';
   }).join('') + '</ul></section>';
 
@@ -5016,7 +5019,7 @@ ENG_TAB_VIEWS.overview = function (e) {
   const gl = (label, v, sub, tn, tab) => '<button type="button" class="gl ' + (tn || '') + '" data-act="go-tab" data-tab="' + tab + '"><span class="gl-v">' + esc(v) + '</span><span class="gl-l">' + esc(tx(label)) + '</span><span class="gl-s">' + esc(sub) + '</span></button>';
   const glance = '<section class="card"><header class="sec-head"><h3>' + icon('trend') + 'At a glance</h3></header><div class="glance">' +
     gl('Pulse', pu ? pu.score + '/100' : '—', pu ? 'thriving check ' + fmtShort(pu.date) : 'no thriving check yet', pu ? pulseTone(pu.score) : '', 'sessions') +
-    gl('Development plan', ip == null ? '—' : Math.round(ip) + '%', e.idp.finalized ? 'finalized ' + fmtShort(e.idp.finalized) : 'not finalized yet', e.idp.finalized ? '' : 'watch', 'idp') +
+    gl('Development plan', ip == null ? '—' : Math.round(ip) + '%', e.idp.finalized ? 'finalized ' + fmtShort(e.idp.finalized) : 'not finalized yet', e.idp.finalized || lifeDay() <= 90 ? '' : 'watch', 'idp') +
     gl('Wins logged', String(e.impact.length), lastWin ? 'latest ' + fmtShort(lastWin.date) : 'log the first one', '', 'impact') +
     gl('Promotion readiness', rd || '—', e.targetTier ? 'toward ' + tierName(e.targetTier) : 'no target tier', '', 'impact') +
     gl('Latest 360', lc ? (lc.status || '—') : '—', lc ? lc.type + ' · ' + (lc.period || '') : 'no cycle yet', '', 'feedback') +
@@ -6747,8 +6750,7 @@ CHANGE_ACTS['todo-done'] = el => {
   const prev = getAt(path) || 'Open';
   if (!el.checked) return;
   setAt(path, v); touch();
-  const li = el.closest('li'); if (li) li.classList.add('is-done');
-  setTimeout(render, 450);
+  rowDone(el.closest('li'));
   toast(v === 'Cleared' ? 'Blocker cleared.' : 'Action marked done.', 'ok', { action: { label: 'Undo', act: 'todo-undo', data: { path, v: prev } } });
 };
 /* keep what is typed in a quick log across redraws */
@@ -8811,7 +8813,7 @@ async function pptxNextYear(rec) {
   let s = dk.slide('Capacity', 'Capacity model', 'Engineers by level today');
   const byTier = S.settings.tiers.map(t => eng.filter(e => e.tier === t.id).length);
   dk.bar(s, S.settings.tiers.map(t => t.name), [{ name: 'Engineers', values: byTier }], { x: 0.6, y: 1.85, w: 5.6, h: 5.0, dir: 'col', legend: false, lblFs: 12, catFs: 12, valFs: 12, unit: 1, colors: [BR.blue] });
-  const covered = S.settings.skills.filter(k => !coverage(k.id).spof).length;
+  const covered = S.settings.skills.filter(k => coverage(k.id).rated && !coverage(k.id).spof).length;
   dk.cards(s, [
     { value: eng.length, label: 'Engineers', sub: 'active today' },
     { value: covered + '/' + S.settings.skills.length, label: 'Skills covered', sub: 'by ' + S.settings.spofMin + '+ engineers' },
@@ -12760,7 +12762,7 @@ function openFinder() {
   const wrap = document.createElement('div');
   wrap.className = 'finder-wrap';
   wrap.innerHTML = '<div class="finder" role="dialog" aria-modal="true" aria-label="Search">' +
-    '<div class="finder-search">' + icon('search') + '<input type="text" id="finder-q" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="finder-list" aria-autocomplete="list" placeholder="' + esc(tx('Search engineers, screens, actions and exports…')) + '"><kbd>Esc</kbd></div>' +
+    '<div class="finder-search">' + icon('search') + '<input type="text" id="finder-q" autocomplete="off" spellcheck="false" role="combobox" aria-expanded="true" aria-controls="finder-list" aria-autocomplete="list" placeholder="' + esc(tx('Search people, screens and actions')) + '"><kbd>Esc</kbd></div>' +
     '<ul class="finder-list" id="finder-list" role="listbox"></ul>' +
     '<div class="finder-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>' + (ENV.mac ? '⌘' : 'Ctrl') + '</kbd> <kbd>K</kbd> search from anywhere</span></div></div>';
   document.body.appendChild(wrap);
@@ -12928,7 +12930,9 @@ function demotePrimaries42() {
   if (all.length <= 1) return;
   const inRow = b => b.closest('li, tr, .row, .rrow, .need-it, .up-it, .ld-dl, .exp-grid, .rows');
   const keep = all.find(b => b.hasAttribute('data-main')) || all.find(b => !inRow(b) && !b.closest('#banner')) || all[0];
-  all.forEach(b => { if (b !== keep) b.classList.remove('primary'); });
+  const plain = [...all].filter(b => b !== keep); /* settled before it is seen: no fade from blue to grey on every draw */
+  plain.forEach(b => { b.style.transition = 'none'; b.classList.remove('primary'); });
+  requestAnimationFrame(() => requestAnimationFrame(() => plain.forEach(b => b.style.removeProperty('transition'))));
 }
 
 /* ------------------------------ Settings as sub-pages ------------------------------ */
@@ -13181,7 +13185,7 @@ function needsNow42(eng) {
   const t = todayISO(); const items = [];
   eng.forEach(e => {
     const c = cadence(e);
-    if (c.weekly.state === 'over') items.push({ s: 0, chip: ['bad', 'Overdue'], t: 'Weekly 1:1 with ' + e.name, sub: c.weekly.label, btn: '<button type="button" class="btn tiny" data-act="start-1on1" data-eid="' + e.id + '" data-type="weekly">Start 1:1</button>' });
+    if (c.weekly.state === 'over') items.push({ s: 0, chip: ['bad', 'Overdue'], t: 'Weekly 1:1 with ' + e.name, sub: c.weekly.label, btn: '<button type="button" class="btn tiny" data-act="plan-1on1" data-eid="' + e.id + '">Start 1:1</button>' });
   });
   try {
     ldUrgent().forEach(d => { const u = ldDue(d); const ft = ldFormatFt(d.format);
@@ -13195,11 +13199,13 @@ function needsNow42(eng) {
   } catch (e) { /* no schedule data */ }
   eng.forEach(e => openBlockers(e).forEach(x => { if (x.b.needsMe === 'Yes') items.push({ s: 1, chip: ['watch', 'Blocker'], t: e.name + ': ' + x.b.text, sub: 'Waiting on you since ' + fmtShort(x.s.date),
     btn: '<button type="button" class="btn tiny" data-act="eng" data-id="' + e.id + '" data-tab="sessions" data-sel="' + x.s.id + '">Open</button>' }); }));
-  eng.forEach(e => openActions(e).forEach(x => { if (x.a.owner === 'Manager' && x.a.due && x.a.due < t) items.push({ s: 1, chip: ['bad', 'Your action'], t: x.a.text, sub: e.name + ' · overdue since ' + fmtShort(x.a.due),
+  eng.forEach(e => openActions(e).forEach(x => { if (x.a.owner === 'Manager' && x.a.due && x.a.due < t) items.push({ s: 1, chip: ['bad', 'Your action'], path: x.path, t: x.a.text, sub: e.name + ' · overdue since ' + fmtShort(x.a.due),
     btn: '<button type="button" class="btn tiny" data-act="eng" data-id="' + e.id + '" data-tab="sessions" data-sel="' + x.s.id + '">Open</button>' }); }));
   items.sort((a, b) => a.s - b.s);
   return items;
 }
+/* the actions Needs you now has on screen */
+function needsShown(eng) { const l = needsNow42(eng); return new Set(l.slice(0, UI.needAll ? l.length : 6).map(x => x.path).filter(Boolean)); }
 function needsNowHTML42(eng) {
   const items = needsNow42(eng);
   const lim = UI.needAll ? items.length : 6;
@@ -13830,9 +13836,10 @@ function knSWTeamHTML(eng) {
     (none.length ? '<p class="muted small">Not checked yet: ' + esc(none.join(', ')) + '</p>' : '');
 }
 function knRolesHTML(eng) {
+  const any = eng.some(e => knowOf(e).role1 || knowOf(e).role2);
   return '<div class="kn-roles">' + KN.roles.map(r => {
     const p = eng.filter(e => knowOf(e).role1 === r.v), s = eng.filter(e => knowOf(e).role2 === r.v);
-    const st = p.length ? '' : s.length ? '<span class="pill watch">Second role only</span>' : '<span class="pill bad">Missing</span>';
+    const st = p.length ? '' : s.length ? '<span class="pill watch">Second role only</span>' : any ? '<span class="pill bad">Missing</span>' : '';
     return '<div class="kn-role"><div class="kn-rh"><b>' + esc(r.v) + '</b>' + st + '</div><div class="muted small">' + esc(r.d) + '</div><div>' + p.map(e => knInitChip(e, 'main role')).join('') + s.map(e => '<span class="kn-sec">' + knInitChip(e, 'second role') + '</span>').join('') + '</div></div>';
   }).join('') + '</div>';
 }
@@ -13858,7 +13865,7 @@ VIEWS.know = function () {
     kpi('Psychological safety', psS ? String(psS.pct) : '—', psS ? 'out of 100 · ' + esc(fmtShort(ps.date)) : 'No pulse yet', psS ? psS.tone : '', '', 'people') + '</div>';
   const rows = eng.slice().sort((a, b) => a.name.localeCompare(b.name)).map(e => {
     const k = knowOf(e); const sw = knSW(k); const g = knLastGrow(k); const st = knLastStay(privOf(e.id));
-    const due = !st || st.date < half;
+    const due = st ? st.date < half : lifeDay() > 90;
     return '<tr><td>' + knInitChip(e) + '</td><td>' + esc(knLevels(k) || '—') + '</td><td>' + (sw ? pill(sw.q === 'Delegate' ? 'Delegate' : sw.q, 'kn-swp') : '—') + '</td>' +
       '<td>' + esc((k.motiv || []).slice(0, 3).join(', ') || '—') + '</td><td>' + esc(k.anchor1 || '—') + '</td><td>' + esc(k.role1 || '—') + '</td>' +
       '<td>' + (g ? esc(fmtShort(g.date)) : '—') + '</td><td class="private-inline">' + (st ? esc(fmtShort(st.date)) : '—') + (due ? ' <span class="pill watch">Due</span>' : '') + '</td>' +
@@ -14506,6 +14513,80 @@ kpInto('dashboard', '<div class="two-col">', (h, m) => h.replace(m, () => kpPeek
 kpInto('leader', '', h => h.replace('</nav>', () => '</nav>' + (['overview', 'okrs', 'kpis'].indexOf(UI.route.tab) >= 0 ? '<p class="kp-hint"><button type="button" class="link-btn" data-act="nav" data-view="kpis">' + icon('trend') + 'See trends and analysis in KPIs & goals</button></p>' : '')));
 
 /* =====================================================================
+   The first weeks: what to do before the first day, setting up with the
+   notebook's own steps, the planned 1:1 from everywhere, and a finished
+   row that leaves before the list closes up
+   ===================================================================== */
+/* Start opens the agenda planned for that person. After day 90, or for the sample team, it's the weekly 1:1 as before. */
+ACTIONS['plan-1on1'] = (b, d) => { if (!(FN && !S.meta.sample && lifeDay() <= 90 && FN.open1on1(d.eid))) start1on1(d.eid, 'weekly'); };
+
+/* ------------------------------ Today, until the first day ------------------------------ */
+function beforeHTML() {
+  if (!FN || S.meta.sample || lifeDay() > 0) return '';
+  const b = FN.before(); if (!b.total) return '';
+  const rows = b.list.slice(0, UI.preAll ? b.list.length : 3).map(t => '<li class="todo' + (t.late ? ' late' : '') + '"><label class="todo-chk" title="Mark as done"><input type="checkbox" data-act-change="pre-done" data-id="' + esc(t.id) + '" aria-label="Mark as done: ' + esc(t.text) + '"></label>' +
+    '<button type="button" class="todo-t" data-act="nav" data-view="nb-plan"><span class="todo-text">' + esc(t.text) + '</span><span class="todo-meta">' + esc(t.kind) + ' · ' + (t.late ? '<span class="bad-t">was due ' + esc(t.when) + '</span>' : 'by ' + esc(t.when)) + '</span></button></li>').join('');
+  return '<section class="card pre-card"><header class="sec-head"><h3>Before you start</h3><span class="muted small">' + b.done + ' of ' + b.total + ' done</span></header>' +
+    '<div class="pre-bar" role="img" aria-label="' + b.done + ' of ' + b.total + ' done"><i style="transform:scaleX(' + (b.done / b.total).toFixed(3) + ')"></i></div>' +
+    (rows ? '<ul class="todo-list">' + rows + '</ul>' + (b.list.length > 3 ? '<button type="button" class="link-btn more-btn" data-act="pre-all">' + (UI.preAll ? 'Show fewer' : 'Show all ' + b.list.length) + '</button>' : '')
+      : '<div class="empty-mini">Everything is done. Week 1 is waiting on your <button type="button" class="link-btn" data-act="nav" data-view="nb-plan">90-day plan</button>.</div>') + '</section>';
+}
+ACTIONS['pre-all'] = () => { UI.preAll = !UI.preAll; render(); };
+CHANGE_ACTS['pre-done'] = el => {
+  if (!el.checked) return;
+  const back = FN.tick(el.getAttribute('data-id')); rowDone(el.closest('li'));
+  fnApi.toast('Task done', () => { back(); render(); });
+};
+
+/* ------------------------------ the first visit ------------------------------ */
+const _setupSt = setupHTML;
+setupHTML = function () {
+  if (!FN || S.meta.sample) return _setupSt();
+  const d = S.settings.day1, keys = FN.keyCount(), step = (t, s, btns) => '<li><div class="st-t"><b>' + t + '</b><span>' + s + '</span></div><div class="btn-row">' + btns + '</div></li>';
+  const go = (v, l) => '<button type="button" class="btn small" data-act="nav" data-view="' + v + '">' + l + '</button>';
+  return '<section class="card setup st-setup"><header class="sec-head"><h3>Set up your team</h3></header><ol class="st-steps">' +
+    step('Check your first day', 'It is set to ' + esc(WEEKDAYS[parseISO(d).getDay()] + ' ' + fmtDate(d)) + '. Every date in the plan counts from it.', '<button type="button" class="btn small" data-act="st-day1">Change</button>') +
+    step('Add the people who report to you', 'A name is enough to start. Each person gets a planned series of 1:1s.', '<button type="button" class="btn small primary" data-act="st-person">' + icon('plus') + 'Add a person</button>' + go('import', 'Import from Excel')) +
+    step('Add the key people outside your team', keys ? plural(keys, 'person', 'people') + ' added so far.' : 'Your peers, partner teams, HR and internal customers.', go('nb-key', keys ? 'Open' : 'Add')) +
+    '</ol><p class="muted small">Want to look around first? <button type="button" class="link-btn" data-act="load-sample">Load the sample team</button></p></section>';
+};
+ACTIONS['st-day1'] = () => FN.firstDay();
+ACTIONS['st-person'] = () => FN.addPerson();
+
+/* ------------------------------ one work week in both halves of the app ------------------------------ */
+const ST_WEEK = { fri: ['1,2,3,4,5', '0,1,2,3,4', 0, 'Friday and Saturday', 'Monday to Friday', 'Sunday to Thursday'], sat: ['0,1,2,3,4', '1,2,3,4,5', 1, 'Saturday and Sunday', 'Sunday to Thursday', 'Monday to Friday'] };
+const stWeek = () => { const w = FN && S && activeEngineers().length && !S.meta.sample && !S.settings.weekAsked && ST_WEEK[FN.weekend()]; return w && String(wfmRules().workDays) === w[0] ? w : null; };
+const stWeekHTML = () => { const w = stWeek(); return w ? '<div class="banner soft st-week">' + icon('cal') + '<div>Your 90-day plan keeps ' + w[3] + ' free, but the team schedule works ' + w[4] + '.</div><div class="btn-row"><button type="button" class="btn small primary" data-act="st-week" data-v="fix">Use ' + w[5] + '</button><button type="button" class="btn small" data-act="st-week" data-v="keep">Keep both</button></div></div>' : ''; };
+['today', 'schedule'].forEach(v => { const was = VIEWS[v]; VIEWS[v] = function () { const out = was.apply(this, arguments); if (out && out.html) out.html = stWeekHTML() + out.html; return out; }; });
+ACTIONS['st-week'] = (b, d) => {
+  const w = stWeek(); if (!w) return;
+  const R = wfmRules(), old = [R.workDays, S.settings.weekStart]; S.settings.weekAsked = true;
+  if (d.v === 'fix') { R.workDays = w[1]; S.settings.weekStart = w[2]; }
+  touch(); render();
+  if (d.v === 'fix') fnApi.toast('The team schedule now works ' + w[5], () => { R.workDays = old[0]; S.settings.weekStart = old[1]; delete S.settings.weekAsked; touch(); render(); });
+};
+
+/* ------------------------------ a finished row ------------------------------ */
+/* the tick shows first, then the row leaves and the list closes up, instead of everything jumping at once */
+function rowDone(li, then) {
+  const end = () => { if (then) then(); render(); };
+  if (!li || !li.isConnected) return end();
+  li.classList.add('is-done'); li.inert = true;
+  if (!li.animate || !FN || FN.motion.reduced()) return void setTimeout(end, 450);
+  li.style.overflow = 'hidden';
+  const h = li.offsetHeight, a = li.animate([{ height: h + 'px', opacity: 1, paddingBlock: getComputedStyle(li).paddingTop }, { opacity: 0, offset: .5 }, { height: 0, opacity: 0, paddingBlock: 0 }], { duration: 240, delay: 260, easing: 'cubic-bezier(.23, 1, .32, 1)', fill: 'forwards' });
+  let over = false; const once = () => { if (!over) { over = true; end(); } }; a.onfinish = once; setTimeout(once, 700);
+}
+
+/* ------------------------------ a row that scrolls sideways says so ------------------------------ */
+/* the fade is there only while something is hidden past the edge */
+const moreX = el => { const on = el.scrollWidth - el.clientWidth - Math.abs(el.scrollLeft) > 4; if (on !== el.classList.contains('more-x')) el.classList.toggle('more-x', on); };
+const moreAll = () => document.querySelectorAll('.tabs, .seg-ctl').forEach(moreX);
+document.addEventListener('scroll', e => { if (e.target.matches && e.target.matches('.tabs, .seg-ctl')) moreX(e.target); }, { capture: true, passive: true });
+addEventListener('resize', moreAll);
+{ let q = 0; new MutationObserver(() => { q = q || requestAnimationFrame(() => { q = 0; moreAll(); }); }).observe(document.body, { childList: true, subtree: true }); }
+
+/* =====================================================================
    First 90 days: the notebook lives inside Manager360 as ordinary screens.
    The app around this window (js/app.js) holds the key, encrypts and stores
    the records, and keeps people, 1:1s and promises the same on both sides
@@ -14721,12 +14802,12 @@ VIEWS.settings = function () {
 /* ------------------------------ Today: work that is due from the 90-day plan ------------------------------ */
 const _needsFn = needsNow42;
 needsNow42 = function (eng) {
-  const items = _needsFn(eng), due = FN && S && !S.meta.sample ? FN.work() : [], open = '<button type="button" class="btn tiny" data-act="nav" data-view="nb-plan">Open plan</button>';
+  const items = _needsFn(eng), due = FN && S && !S.meta.sample && lifeDay() > 0 ? FN.work() : [], open = '<button type="button" class="btn tiny" data-act="nav" data-view="nb-plan">Open plan</button>';
   due.slice(0, 3).forEach(t => items.push({ s: t.late ? 1 : 2, chip: t.late ? ['watch', 'Plan'] : ['info', 'Plan'], t: t.text, sub: t.late ? 'Was due ' + t.when : 'Due today', btn: '<button type="button" class="btn tiny" data-act="fn-tick" data-id="' + esc(t.id) + '">Done</button>' }));
   if (due.length > 3) items.push({ s: 3, chip: ['info', 'Plan'], t: (due.length - 3) + ' more from your work plan', sub: 'First 90 days', btn: open });
   return items.sort((a, b) => a.s - b.s);
 };
-ACTIONS['fn-tick'] = (b, d) => { const back = FN.tick(d.id); render(); fnApi.toast('Task done', () => { back(); render(); }); };
+ACTIONS['fn-tick'] = (b, d) => { const back = FN.tick(d.id); rowDone(b.closest('li')); fnApi.toast('Task done', () => { back(); render(); }); };
 
 /* ------------------------------ Today: the next meeting of the 90-day plan ------------------------------ */
 const _todayFn = VIEWS.today;
@@ -14736,8 +14817,9 @@ VIEWS.today = function () {
     const day = /Day (\d+)/.exec(n.day), C = 2 * Math.PI * 32, p = day ? Math.min(1, day[1] / 90) : 0;
     const card = '<section class="up-next"><div><p class="when">' + (n.live ? 'In progress' : 'Up next') + '</p><h2>' + esc(n.title) + '</h2><p>' + esc(n.sub) + '</p></div>' +
       '<button type="button" class="btn primary" data-main="1" data-act="fn-next">' + (n.live ? 'Continue' : 'Open agenda') + '</button>' +
-      (day ? '<button type="button" class="ring" data-act="nav" data-view="nb-plan" title="Open your 90-day plan" aria-label="' + esc(n.day) + ', open your plan"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32"/><circle class="arc" cx="38" cy="38" r="32" transform="rotate(-90 38 38)" stroke-dasharray="' + (p * C).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><b><span>Day</span>' + day[1] + '</b></button>' : '') + '</section>';
-    out.html = card + out.html;
+      (day ? '<button type="button" class="ring" data-act="nav" data-view="nb-plan" title="Open your 90-day plan" aria-label="' + esc(n.day) + ', open your plan"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32"/><circle class="arc" cx="38" cy="38" r="32" transform="rotate(-90 38 38)" stroke-dasharray="' + (p * C).toFixed(1) + ' ' + C.toFixed(1) + '"/></svg><b><span>Day</span>' + day[1] + '</b></button>' :
+      lifeDay() < 1 ? '<button type="button" class="ring" data-act="nav" data-view="nb-plan" title="Open your 90-day plan" aria-label="' + esc(dayLabel()) + ', open your plan"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32"/></svg><b>' + (1 - lifeDay()) + '<span>' + (lifeDay() === 0 ? 'day' : 'days') + '</span></b></button>' : '') + '</section>';
+    out.html = card + beforeHTML() + out.html;
   }
   return out;
 };
@@ -14780,11 +14862,15 @@ const _cadenceFn = cadence;
 cadence = function (e) {
   const out = _cadenceFn(e), plan = S.meta.sample || !FN ? null : FN.rhythm(e.id); if (!plan) return out;
   const last = e.sessions.filter(s => s.type !== 'adhoc' && s.date).sort(byDateDesc())[0], days = last && daysSince(last.date), next = plan.next ? 'Next ' + fmtShort(plan.next) : 'Due this week';
+  const ahead = plan.next > todayISO();
+  if (lifeDay() <= 30 && out.monthly.state === 'due' && !out.monthly.last) out.monthly.ahead = true;
+  if (lifeDay() <= 30 && out.quarterly.state === 'due' && !out.quarterly.last) out.quarterly.ahead = true;
   out.weekly = !last ? (lifeDay() <= 14 ? { state: 'due', label: plan.next ? 'First one ' + fmtShort(plan.next) : 'Not started', last: '' } : { state: 'over', label: 'Not started', last: '' })
     : last.date >= weekStartISO(todayISO(), S.settings.weekStart) ? { state: 'ok', label: 'Done this week', last: last.date }
     : days <= plan.every - 4 ? { state: 'ok', label: next, last: last.date }
     : days <= plan.every + 3 ? { state: 'due', label: next, last: last.date }
     : { state: 'over', label: days + ' days since last', last: last.date };
+  if (out.weekly.state === 'due' && ahead) out.weekly.ahead = true;
   return out;
 };
 

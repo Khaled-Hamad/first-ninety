@@ -108,8 +108,7 @@ CHANGE_ACTS['todo-done'] = el => {
   const prev = getAt(path) || 'Open';
   if (!el.checked) return;
   setAt(path, v); touch();
-  const li = el.closest('li'); if (li) li.classList.add('is-done');
-  setTimeout(render, 450);
+  rowDone(el.closest('li'));
   toast(v === 'Cleared' ? 'Blocker cleared.' : 'Action marked done.', 'ok', { action: { label: 'Undo', act: 'todo-undo', data: { path, v: prev } } });
 };
 /* keep what is typed in a quick log across redraws */
