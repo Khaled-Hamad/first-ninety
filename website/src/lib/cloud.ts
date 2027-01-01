@@ -24,6 +24,15 @@ export class CloudError extends Error { constructor(public kind: "offline" | "ch
 const fail = (e: { code?: string; message?: string }, status?: number): never => { throw new CloudError(!status || /fetch/i.test(e.message ?? "") ? "offline" : e.code === "40001" || e.code === "23505" ? "changed" : e.code === "42501" || status === 401 || status === 403 ? "denied" : "failed"); };
 export const device = () => { const u = navigator.userAgent; return /iPhone|iPad/.test(u) ? "iPhone or iPad" : /Android/.test(u) ? "Android" : /Windows/.test(u) ? "Windows" : /Mac/.test(u) ? "Mac" : "Browser"; };
 
+// Asks this device for the person's face, finger or PIN. "required" matters: without it the tap proves only that the device is there.
+const un64 = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0)), to64 = (b: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+async function touch(o: { challenge: string; rpId?: string; timeout?: number }) {
+  const c = await navigator.credentials.get({ publicKey: { challenge: un64(o.challenge), rpId: o.rpId, timeout: o.timeout, userVerification: "required" } }) as PublicKeyCredential | null; if (!c) throw new DOMException("cancelled", "NotAllowedError");
+  const r = c.response as AuthenticatorAssertionResponse;
+  return { id: c.id, rawId: c.id, type: "public-key", clientExtensionResults: {}, authenticatorAttachment: c.authenticatorAttachment ?? undefined, response: { clientDataJSON: to64(r.clientDataJSON), authenticatorData: to64(r.authenticatorData), signature: to64(r.signature), ...(r.userHandle ? { userHandle: to64(r.userHandle) } : {}) } };
+}
+let lastTap: Awaited<ReturnType<typeof touch>> | null = null;
+
 export const cloud = {
   problem: "" as LinkProblem, joined: "", // what came of connecting another account, said once on the next page
   async user() {
@@ -43,7 +52,14 @@ export const cloud = {
   // Only the ways in that are switched on at the sign-in service are offered.
   async ways(): Promise<Ways> { try { const r = await fetch(url + "/auth/v1/settings", { headers: { apikey: key! } }), s = r.ok ? await r.json() : {}; return { google: !!s.external?.google, azure: !!s.external?.azure, passkey: !!s.passkeys_enabled && "PublicKeyCredential" in window }; } catch { return { google: false, azure: false, passkey: false }; } },
   async go(provider: Provider) { hold({ email: "", at: Date.now(), by: provider }); const { error } = await sb().auth.signInWithOAuth({ provider, options: { redirectTo: back(), ...(provider === "azure" ? { scopes: "email" } : {}) } }); if (error) { hold(null); throw error; } },
-  async passkey() { const { error } = await sb().auth.signInWithPasskey(); if (error) throw error; cloud.problem = ""; hold(null); },
+  // One tap. The same signature goes to our own function, which decides whether it also counts as the second step. If it can't, the code is asked.
+  async passkey() {
+    const s = await sb().auth.passkey.startAuthentication(); if (s.error) throw s.error;
+    const o = s.data.options as unknown as { challenge: string; rpId?: string; timeout?: number }, credential = await touch(o);
+    const { error } = await sb().auth.passkey.verifyAuthentication({ challengeId: s.data.challenge_id, credential: credential as never }); if (error) throw error;
+    cloud.problem = ""; hold(null); lastTap = credential; await cloud.tap();
+  },
+  async tap() { if (!lastTap) return; const credential = lastTap; try { const { data } = await sb().functions.invoke("tap", { body: { credential } }); if (data?.ok) lastTap = null; } catch { /* the code is asked instead */ } },
 
   /* the second step */
   // Asks the service, not the page, so a second step added on another device counts here too. "out": this sign-in was ended elsewhere.
@@ -51,8 +67,10 @@ export const cloud = {
     const { data, error } = await sb().auth.getUser();
     if (error) return error.status === 401 || error.status === 403 || error.name === "AuthSessionMissingError" ? "out" : "unknown";
     if (!data.user?.factors?.some(f => f.status === "verified")) return "ok";
-    const l = await sb().auth.mfa.getAuthenticatorAssuranceLevel(); return l.data?.currentLevel === "aal2" ? "ok" : "code";
+    if (await cloud.coded()) return "ok";
+    const r = await sb().rpc("signed_in_fully"); return r.data === true ? "ok" : r.error && !r.status ? "unknown" : "code";
   },
+  async coded() { const l = await sb().auth.mfa.getAuthenticatorAssuranceLevel(); return l.data?.currentLevel === "aal2"; },
   async factors(): Promise<Factor[]> { const { data, error } = await sb().auth.mfa.listFactors(); if (error) throw error; return data.totp.map(f => ({ id: f.id, name: f.friendly_name || "Authenticator app", made: f.created_at })); },
   async enroll(name: string) {
     // A setup that was left halfway would block this one.
@@ -63,13 +81,13 @@ export const cloud = {
   },
   async confirm(factorId: string, code: string) { const { error } = await sb().auth.mfa.challengeAndVerify({ factorId, code }); if (error) throw error; },
   // The code may come from any of the person's authenticators.
-  async code(code: string) { let last: unknown; for (const f of await cloud.factors()) { try { return await cloud.confirm(f.id, code); } catch (e) { last = e; } } throw last ?? new Error("none"); },
+  async code(code: string) { let last: unknown; for (const f of await cloud.factors()) { try { await cloud.confirm(f.id, code); return await cloud.tap(); } catch (e) { last = e; } } throw last ?? new Error("none"); },
   async unenroll(factorId: string) { const { error } = await sb().auth.mfa.unenroll({ factorId }); if (error) throw error; await sb().auth.refreshSession(); },
   async others() { const { error } = await sb().auth.signOut({ scope: "others" }); if (error) throw error; },
 
   /* other ways in, for the same account */
   async passkeys(): Promise<Factor[]> { const { data, error } = await sb().auth.passkey.list(); if (error) throw error; return (data ?? []).map(k => ({ id: k.id, name: k.friendly_name || "Passkey", made: k.created_at })); },
-  async addPasskey() { const { error } = await sb().auth.registerPasskey(); if (error) throw error; },
+  async addPasskey() { const { data, error } = await sb().auth.registerPasskey(); if (error) throw error; try { await sb().functions.invoke("tap", { body: { do: "trust", id: data.id } }); } catch { /* its first sign-in asks for a code once */ } },
   async dropPasskey(passkeyId: string) { const { error } = await sb().auth.passkey.delete({ passkeyId }); if (error) throw error; },
   async linked(): Promise<{ provider: string; email: string }[]> { const { data, error } = await sb().auth.getUserIdentities(); if (error) throw error; return data.identities.map(i => ({ provider: i.provider, email: String(i.identity_data?.email ?? "") })); },
   async connect(provider: Provider) { const { error } = await sb().auth.linkIdentity({ provider, options: { redirectTo: back(), ...(provider === "azure" ? { scopes: "email" } : {}) } }); if (error) throw error; try { sessionStorage.setItem(JOIN, provider); } catch { /* blocked: no message afterwards */ } },
