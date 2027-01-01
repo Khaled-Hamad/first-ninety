@@ -6,7 +6,7 @@ import type { More } from "./more";
 export type Track = "manager" | "person" | "team";
 export type Meeting = { id: string; track: Track; day: number | null; name: string; goal: string; total: number; segs: { m: number; t: string; p: string[]; tip?: string }[] };
 export type Person = { id: string; name: string; role: string; start: string; kind: string; added: string; left?: boolean };
-export type Session = { id: string; tpl: string; pid: string; date: string; done: boolean; answers: Record<string, string>; notes: Record<string, string>; asked: string[] };
+export type Session = { id: string; tpl: string; pid: string; date: string; done: boolean; answers: Record<string, string>; notes: Record<string, string>; asked: string[]; extra?: { id: string; seg: number; q: string }[] };
 export type Promise_ = { id: string; text: string; by: "me" | "them"; who: string; due: string; done: string };
 export type Kpi = { id: string; name: string; unit: string; target: number | null; better: "higher" | "lower"; reads: { id: string; v: number }[]; cat?: string; owner?: string; def?: string; pillar?: string; src?: string; hist?: { p: string; v: number; d: string }[] };
 export type Kr = { id: string; name: string; from: number; now: number; target: number; unit: string; kpi?: string; owner?: string; due?: string };
@@ -18,13 +18,15 @@ export type State = {
   role: { does: string; not: string; also: string; success: string; decide: string; unclear: string; team: boolean };
   people: Person[]; sessions: Session[]; promises: Promise_[]; work: Record<string, Change>; dates: Record<string, string>;
   keys: KeyPerson[]; asks: { id: string; text: string }[]; heard: { id: string; q: string; who: string; text: string }[];
-  kpis: Kpi[]; goals: Goal[]; prefs: { lock: number; away?: number; theme: "auto" | "light" | "dark" };
+  kpis: Kpi[]; goals: Goal[]; prefs: { lock: number; away?: number; theme: "auto" | "light" | "dark"; accent?: string; dense?: boolean; slim?: boolean; toured?: boolean };
   more?: More;
 };
 export const uid = () => crypto.randomUUID().slice(0, 13);
 export const blank = (name: string, start: string, weekend: "fri" | "sat"): State => ({ v: 1, start, weekend, me: { name, role: "", team: "", boss: "" }, role: { does: "", not: "", also: "", success: "", decide: "", unclear: "", team: false }, people: [], sessions: [], promises: [], work: {}, dates: {}, keys: [], asks: [], heard: [], kpis: [], goals: [], prefs: { lock: 15, theme: "auto" } });
 
-export const MEETINGS = content.MEETINGS as Meeting[];
+// A talk outside the series. It is added here because the list of planned meetings comes from the current app.
+const CHECK: Meeting = { id: "person-check", track: "person", day: null, name: "Quick check-in", goal: "A short talk outside the usual 1:1s, about one thing.", total: 15, segs: [{ m: 15, t: "What is on their mind", p: ["What would you like to talk about?", "What would help most right now?", "What happens next, and who does it?"] }] };
+export const MEETINGS = [...content.MEETINGS as Meeting[], CHECK];
 export const meeting = (id: string) => MEETINGS.find(m => m.id === id)!;
 export const STAGES = content.STAGES, LINES = content.LINES as unknown as Record<string, [string, string]>, PHASES = content.PHASES;
 export const SITUATIONS = content.SITUATIONS as unknown as Record<string, [string, string]>;
@@ -53,7 +55,7 @@ export const stageOf = (day: number) => day < 1 ? "pre" : (STAGES.find(s => s.da
 /* meetings: the next one in each series, suggested from the plan until a date is chosen */
 export type Next = { key: string; tpl: Meeting; pid: string; date: string; set: boolean };
 export function next(S: State, track: Track, pid = ""): Next {
-  const held = S.sessions.filter(s => s.done && s.pid === pid && meeting(s.tpl)?.track === track), key = track + (pid ? "-" + pid : "");
+  const held = S.sessions.filter(s => s.done && s.pid === pid && s.tpl !== CHECK.id && meeting(s.tpl)?.track === track), key = track + (pid ? "-" + pid : "");
   const list = MEETINGS.filter(m => m.track === track && m.day), last = held.map(s => s.date).sort().at(-1), tpl = list.find(m => !held.some(s => s.tpl === m.id)) ?? null;
   const weekly = MEETINGS.find(m => m.track === track && !m.day)!, set = S.dates[key];
   // Key meetings far ahead leave room for the regular weekly one.

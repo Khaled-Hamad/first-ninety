@@ -1,0 +1,11 @@
+export type Draft = { subject: string; body: string; to?: string; start?: Date; end?: Date };
+export type CalEvent = { title: string; start: Date; mins: number; people: { email: string; name: string }[]; repeats: boolean };
+export type Cue = { who: string; at: number; text: string };
+export const LONG: number;
+export const people: (to: string) => string[];
+export const links: Record<"event" | "mail" | "meeting" | "chat" | "email", (m: Draft, kind?: string) => string>;
+export function readCalendar(text: string, now?: number, ahead?: number): { guessed: boolean; events: CalEvent[] };
+export function matchTo(e: CalEvent, who: { key: string; name: string; email: string }[]): string;
+export function readTranscript(name: string, buf: ArrayBuffer): Promise<{ cues: Cue[]; speakers: string[]; length: number }>;
+export function likely(cues: Cue[], max?: number): (Cue & { side: "own" | "ask" | "both" })[];
+export const same: (a: string, b: string) => boolean;

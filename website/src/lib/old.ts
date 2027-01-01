@@ -1,17 +1,16 @@
 // This site's records in the shape the current app uses, so its files, templates and import can work on them. The reverse of legacy-more.ts.
-import { blank, latest, type State } from "./model";
+import { blank, latest, meeting, type State } from "./model";
 import { LEAD0, frame, lead, latest as newest, rules, type Rec } from "./more";
 import { bring } from "./legacy-more";
 import { merge3 } from "./merge";
 import { today } from "./dates";
-import content from "../content.json";
 
-const TYPE: Record<string, string> = { "person-1": "discovery", "person-4": "monthly", "person-5": "quarterly" };
-const UNITS: Record<string, string> = { h: "hrs", "": "#" }, clone = <T,>(x: T): T => structuredClone(x), segs = (id: string) => content.MEETINGS.find(m => m.id === id)?.segs ?? [];
+const TYPE: Record<string, string> = { "person-1": "discovery", "person-4": "monthly", "person-5": "quarterly", "person-check": "adhoc" };
+const UNITS: Record<string, string> = { h: "hrs", "": "#" }, clone = <T,>(x: T): T => structuredClone(x), segs = (id: string) => meeting(id)?.segs ?? [];
 // A meeting's answers and notes as questions with answers, in the order of the page.
 function qa(x: State["sessions"][number]) {
   const s = segs(x.tpl), order = (k: string) => { const [a, b] = k.split(".").map(Number); return a * 1000 + b; };
-  return [...Object.entries(x.answers).filter(([, a]) => a.trim()).sort((a, b) => order(a[0]) - order(b[0])).map(([id, a]) => ({ id, q: s[+id.split(".")[0]]?.p[+id.split(".")[1]] ?? "", a })), ...Object.entries(x.notes).filter(([, t]) => t.trim()).map(([i, a]) => ({ id: "n" + i, q: "Notes: " + (s[+i]?.t ?? ""), a }))];
+  return [...Object.entries(x.answers).filter(([, a]) => a.trim()).sort((a, b) => order(a[0]) - order(b[0])).map(([id, a]) => ({ id, q: x.extra?.find(e => e.id === id)?.q ?? s[+id.split(".")[0]]?.p[+id.split(".")[1]] ?? "", a })), ...Object.entries(x.notes).filter(([, t]) => t.trim()).map(([i, a]) => ({ id: "n" + i, q: "Notes: " + (s[+i]?.t ?? ""), a }))];
 }
 export const oldId = (sid: string) => sid.startsWith("wb-") ? sid.slice(3) : "fn-" + sid;
 export function toOld(S: State): any {

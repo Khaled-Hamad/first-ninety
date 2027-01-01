@@ -8,18 +8,18 @@ toast = (m, kind) => BOX.log.push({ text: String(tx(m)), kind: kind || "ok" }); 
 choose = async () => "no"; confirmDanger = async () => true; Store.backend = "idb"; IDB.get = k => BOX.disk.get(k); IDB.set = (k, v) => BOX.disk.set(k, v); IDB.del = k => BOX.disk.del(k); applyAppearance = () => {};
 return { set(v) { S = migrate(v); setTerms(S.settings); TPL.mem = {}; }, get: () => S, blank: () => blankState(), engineer: (n, x) => newEngineer(n, x), session: (e, t) => newSession(e, t),
   files: (what, d) => buildFile(what, d), zipName: (what, d) => zipNameFor(what, d), templates: (kind, topic) => downloadTemplates(kind, topic), word: () => WORD_DOCS,
-  topics: () => IMPORT_TOPICS.map(t => ({ id: t.id, title: tx(t.title), desc: tx(t.desc), group: t.group, existing: tx(t.existing), modes: (t.modes || []).map(m => [m[0], tx(m[1])]) })), groups: () => TOPIC_GROUPS,
+  topics: () => IMPORT_TOPICS.map(t => ({ id: t.id, title: tx(t.title), desc: tx(t.desc), group: t.group, existing: tx(t.existing), modes: (t.modes || []).map(m => [m[0], tx(m[1])]) })),
   async read(file) { const s = await readUpload(file); prepareSheets(s, file.name, ""); return UI.imp; }, paste(text, topic) { const rows = parseDelimited(text); if (rows.filter(r => r.some(c => c)).length < 2) return null; prepareSheets([{ name: topic ? tx(topicById(topic).sheet) : "Pasted rows", rows }], "Pasted rows", topic || ""); return UI.imp; },
   as(i, topic) { const s = UI.imp.sheets[i]; s.an = topic ? analyseSheet(s, topic) : { topic: null, headerRow: -1 }; s.mode = s.an.topic && s.an.topic.modes ? s.an.topic.modes[0][0] : ""; s.include = !!(s.an.topic && s.an.headerRow >= 0); s.ignored = false; sortSheets(); dryRunAll(); },
   turn(i, k, v) { UI.imp.sheets[i][k] = v; sortSheets(); dryRunAll(); }, run() { ACTIONS["imp-run"](); return UI.impDone; }, drop() { UI.imp = null; }, sheets: () => UI.imp.sheets,
   /* read-only parts of its screens: charts, slides and drafts worked out from the records */
   tabs: () => RPT_TABS.map(t => [t[0], tx(t[1])]), sorts: () => RPT_SORTS.map(t => [t[0], tx(t[1])]), groups: () => groupsOf(),
-  report(tab, o) { UI.rptGroup = o.group; UI.rptWeeks = o.weeks; UI.rptSort = o.sort; UI.cardsN = 9999; UI.route = { view: "reports", tab }; return termify(RPT_VIEWS[tab](rptPeople())); },
+  report(tab, o) { Object.assign(UI, o.ui); UI.rptGroup = o.group; UI.rptWeeks = o.weeks; UI.rptSort = o.sort; UI.cardsN = 9999; UI.route = { view: "reports", tab }; return termify(RPT_VIEWS[tab](rptPeople())); },
   personal(id) { UI.route = { view: "engineer", id, tab: "report" }; return termify(ENG_TAB_VIEWS.report(engById(id))); },
   slides: () => presentSlides42().map(s => ({ k: s.k, html: termify(s.html), say: termify(s.say || "") })), period: () => ldPeriod(),
   ideas: () => ({ wins: ldSuggestWins(), risks: ldSuggestRisks(), asks: ldSuggestAsks() }), draft: () => ({ bluf: ldAutoBluf(), messages: ldAutoMessages().join("\\n") }), deliverables: () => LD_DELIV_PRESETS.map(d => ({ ...d, due: d.due() })),
   live: () => LD_LIVE.map(d => ({ ...d, ...(ldLiveMap()[d.id] || {}) })), agenda(id, type) { const e = engById(id); return termify(agendaText(e, newSession(e, type))); },
-  invite: k => { const r = inviteEvent(k); return r.err ? "" : buildIcs(r.name, [r.ev]); }, first: () => ({ topics: FIRST_TOPICS, leave: FIRST_LEAVE, prep: FIRST_MGR_PREP, after: FIRST_MGR_AFTER, team: FIRST_TEAM_PREP, mgrAgenda: FIRST_AGENDA_MGR, teamAgenda: FIRST_AGENDA_TEAM }), message: k => firstTemplate(k),
+  invite: k => { const r = inviteEvent(k); return r.err ? "" : buildIcs(r.name, [r.ev]); }, message: k => firstTemplate(k),
   brand: file => brandImport(file), unbrand: k => { S.brand = S.brand || {}; return ACTIONS["brand-del"](null, { kind: k }); }, reread: () => ACTIONS["brand-reread"](), sample: big => makeSample(big ? { big: 36 } : null) };
 `;
 export function source() {
