@@ -8,10 +8,10 @@ import { sample } from "./sample";
 type Phase = "loading" | "out" | "new" | "locked" | "open";
 type Status = { kind: "ok" | "wait" | "bad"; text: string };
 type Toast = { id: number; text: string; undo?: () => void };
-type View = { phase: Phase; S: State | null; status: Status; toast: Toast | null; email: string; recovery: string };
+type View = { phase: Phase; S: State | null; status: Status; toast: Toast | null; email: string; recovery: string; renew: boolean };
 type Cache = { user: string; rev: number | null; box: string; base: string; dirty: boolean };
 const CACHE = "manager360.cache", none: Status = { kind: "ok", text: "" };
-let view: View = { phase: "loading", S: null, status: none, toast: null, email: "", recovery: "" };
+let view: View = { phase: "loading", S: null, status: none, toast: null, email: "", recovery: "", renew: false };
 let keys: box.Keys | null = null, user = "", rev: number | null = null, base = "", boxNow = "", timer = 0, saving: Promise<void> | null = null, dirty = false, edits = 0, toastTimer = 0;
 const subs = new Set<() => void>();
 const set = (v: Partial<View>) => { view = { ...view, ...v }; subs.forEach(f => f()); };
@@ -19,7 +19,7 @@ export const useStore = () => useSyncExternalStore(f => { subs.add(f); return ()
 
 const cached = (): Cache | null => { try { const c = JSON.parse(localStorage.getItem(CACHE)!) as Cache; return c?.user === user ? c : null; } catch { return null; } };
 const cache = (b: string, baseBox: string) => { try { localStorage.setItem(CACHE, JSON.stringify({ user, rev, box: b, base: baseBox, dirty } satisfies Cache)); } catch { /* full or blocked: the copy on the server is enough */ } };
-let baseBox = "";
+let baseBox = "", recKey = ""; // the recovery key just used, kept only until a new passphrase is set or declined
 
 export const store = {
   get: () => view,
@@ -51,10 +51,14 @@ export const store = {
   async unlock(secret: string, how: "pass" | "rec") {
     const got = await box.unlock(boxNow, secret, how); keys = got.keys;
     base = baseBox === boxNow || !baseBox ? got.text : await box.open(baseBox, keys.key);
-    set({ phase: "open", S: JSON.parse(got.text), status: { kind: "ok", text: "Saved" } });
+    recKey = how === "rec" ? secret : "";
+    set({ phase: "open", S: JSON.parse(got.text), status: { kind: "ok", text: "Saved" }, renew: !!recKey });
     if (dirty) store.saveSoon(0); else void store.look();
   },
-  async lock() { if (dirty) await store.flush(); keys = null; base = ""; clearTimeout(timer); if (DEMO) return set({ phase: "out", S: null }); set({ phase: boxNow ? "locked" : "new", S: null, toast: null, recovery: "" }); },
+  // After the recovery key was used: a new passphrase without the old one.
+  async renew(next: string) { await store.changePassphrase(recKey, "rec", next); store.keepOld(); },
+  keepOld() { recKey = ""; set({ renew: false }); },
+  async lock() { if (dirty) await store.flush(); keys = null; base = recKey = ""; clearTimeout(timer); if (DEMO) return set({ phase: "out", S: null }); set({ phase: boxNow ? "locked" : "new", S: null, toast: null, recovery: "", renew: false }); },
   async signOut() { await store.lock(); if (!dirty) localStorage.removeItem(CACHE); await cloud.signOut(); user = ""; set({ phase: "out", S: null, email: "" }); },
 
   edit(f: (S: State) => void) { if (!view.S) return; const S = structuredClone(view.S); f(S); store.put(S); },
@@ -72,7 +76,7 @@ export const store = {
   sealed: async () => { await store.flush(); return boxNow; },
   async keep(name: string) { await store.flush(); await cloud.keep(name, boxNow, rev ?? 1); },
   async openVersion(id: string) { return JSON.parse(await box.open(await cloud.version(id), keys!.key)) as State; },
-  async openFile(text: string, passphrase: string) { return JSON.parse((await box.unlock(text, passphrase)).text) as State; },
+  async openFile(text: string, secret: string, how: "pass" | "rec") { return JSON.parse((await box.unlock(text, secret, how)).text) as State; },
   async changePassphrase(secret: string, how: "pass" | "rec", next: string) { await store.flush(); keys = await box.changePassphrase(boxNow, secret, how, next); dirty = true; await store.flush(); if (dirty) throw new CloudError("offline"); },
   async erase() { await cloud.erase(); localStorage.removeItem(CACHE); keys = null; boxNow = baseBox = base = ""; rev = null; dirty = false; set({ phase: "new", S: null }); }
 };

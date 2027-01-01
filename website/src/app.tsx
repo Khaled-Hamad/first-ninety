@@ -11,7 +11,7 @@ import { Meet } from "./pages/meet";
 import { Kpis } from "./pages/kpis";
 import { Keys, Learn, Role, Words } from "./pages/more";
 import { Settings } from "./pages/settings";
-import { Recovery, Setup, SignIn, Unlock } from "./pages/gate";
+import { NewPassphrase, Recovery, Setup, SignIn, Unlock } from "./pages/gate";
 import { Front } from "./pages/front";
 
 const NAV: [string, string, string][] = [["today", "Today", "home"], ["plan", "90-day plan", "plan"], ["people", "People & 1:1s", "people"], ["kpis", "KPIs & goals", "chart"], ["promises", "Promises", "check"], ["keys", "Key people", "key"], ["learn", "What I'm learning", "book"], ["role", "Your role", "role"], ["words", "Hard moments", "words"]];
@@ -29,7 +29,7 @@ export function App() {
   // A link into the sample opens the sample, so pages can be shared and reloaded.
   useEffect(() => { if (DEMO && v.phase === "out" && isApp(r)) store.demo(); }, [r, v.phase]);
   const toast = v.toast && <div className="toast" role="status" key={v.toast.id}><span>{v.toast.text}</span>{v.toast.undo && <button onClick={() => { const u = v.toast!.undo!; store.hush(); u(); }}>Undo</button>}</div>;
-  const body = v.phase === "loading" ? <div className="wait" role="status"><Logo /></div> : v.phase === "open" && v.recovery ? <Recovery k={v.recovery} /> : v.phase === "open" && v.S ? (r === "" && DEMO ? <Front /> : <Shell S={v.S} r={r} />) : v.phase === "locked" ? <Unlock /> : v.phase === "new" ? <Setup /> : r === "signin" ? <SignIn /> : <><Front />{v.status.kind === "bad" && <p className="toast" role="alert">{v.status.text}</p>}</>;
+  const body = v.phase === "loading" ? <div className="wait" role="status"><Logo /></div> : v.phase === "open" && v.recovery ? <Recovery k={v.recovery} /> : v.phase === "open" && v.renew ? <NewPassphrase /> : v.phase === "open" && v.S ? (r === "" && DEMO ? <Front /> : <Shell S={v.S} r={r} />) : v.phase === "locked" ? <Unlock /> : v.phase === "new" ? <Setup /> : r === "signin" ? <SignIn /> : <><Front />{v.status.kind === "bad" && <p className="toast" role="alert">{v.status.text}</p>}</>;
   return <>{body}{toast}</>;
 }
 function Shell({ S, r }: { S: State; r: string }) {

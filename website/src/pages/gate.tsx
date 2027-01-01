@@ -20,10 +20,10 @@ export function SignIn() {
     {sent && <button className="text" onClick={() => setAgain(false)}>Back to the email sent at {clock(sent.at)}</button>}<button className="text" onClick={() => location.assign("#")}>Back to the front page</button></>}</Shell>;
 }
 export function Setup() {
-  const { email } = useStore(), d0 = new Date().toLocaleDateString("en-CA");
+  const { email } = useStore();
   return <Shell><h1>Set up your workspace</h1><p>Your records are sealed on this device before they are saved. Nobody else can open them, including whoever runs the server.</p>
     <Form label="Create my workspace" busy="Sealing…" onSubmit={async d => { if (!d.start) return "Choose your first day."; if (d.a.length < 10) return "Use at least 10 characters. A few unrelated words work well."; if (d.a !== d.b) return "The two passphrases don't match."; try { await store.create(d.a, blank(d.name, d.start, d.weekend as "fri")); } catch (e) { return e instanceof CloudError && e.kind === "denied" ? "This address hasn't been invited to this site." : "Couldn't save. Check your connection and try again."; } }}>
-      <div className="pair"><Field label="Your name">{id => <input id={id} name="name" dir="auto" autoComplete="name" maxLength={80} />}</Field><Field label="Your first day">{id => <input id={id} name="start" type="date" defaultValue={d0} />}</Field></div><Field label="Your weekend">{id => <select id={id} name="weekend"><option value="fri">Friday and Saturday</option><option value="sat">Saturday and Sunday</option></select>}</Field><Field label="Passphrase" hint="At least 10 characters">{id => <input id={id} name="a" type="password" autoComplete="new-password" />}</Field><Field label="Repeat it">{id => <input id={id} name="b" type="password" autoComplete="new-password" />}</Field></Form>
+      <div className="pair"><Field label="Your name">{id => <input id={id} name="name" dir="auto" autoComplete="name" maxLength={80} />}</Field><Field label="Your first day">{id => <input id={id} name="start" type="date" />}</Field></div><Field label="Your weekend">{id => <select id={id} name="weekend"><option value="fri">Friday and Saturday</option><option value="sat">Saturday and Sunday</option></select>}</Field><Field label="Passphrase" hint="At least 10 characters. Nobody can reset it, so you get a recovery key next.">{id => <input id={id} name="a" type="password" autoComplete="new-password" />}</Field><Field label="Repeat it">{id => <input id={id} name="b" type="password" autoComplete="new-password" />}</Field></Form>
     <p className="muted">Signed in as {email}. <button className="text" onClick={() => void store.signOut()}>Sign out</button></p></Shell>;
 }
 export function Unlock() {
@@ -34,4 +34,10 @@ export function Unlock() {
 export function Recovery({ k }: { k: string }) {
   const [ok, setOk] = useState(false);
   return <Shell><h1>Save your recovery key</h1><p>If you forget the passphrase, this is the only other way in. Keep it in a password manager or on paper, away from this device.</p><p className="reckey">{k}</p><button className="btn" onClick={async () => store.toast(await copy(k) ? "Copied" : "Copying was blocked. Write it down instead.")}><Icon n="copy" />Copy</button><label className="check"><input type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} />I have saved it somewhere safe</label><button className="btn main" disabled={!ok} onClick={() => store.seenRecovery()}>Open my workspace</button></Shell>;
+}
+export function NewPassphrase() {
+  return <Shell><h1>Set a new passphrase</h1><p>You're in. Choose a new passphrase now if you forgot the old one. Your recovery key stays the same and keeps working.</p>
+    <Form label="Save the new passphrase" busy="Sealing…" onSubmit={async d => { if (d.a.length < 10) return "Use at least 10 characters."; if (d.a !== d.b) return "The two passphrases don't match."; try { await store.renew(d.a); store.toast("New passphrase saved"); } catch (e) { return (e as Error).message === "offline" ? "Not saved yet, because the server can't be reached. Keep this page open and try again." : "That didn't work. Try again."; } }}>
+      <Field label="New passphrase" hint="At least 10 characters">{id => <input id={id} name="a" type="password" autoComplete="new-password" autoFocus />}</Field><Field label="Repeat it">{id => <input id={id} name="b" type="password" autoComplete="new-password" />}</Field></Form>
+    <button className="text" onClick={() => store.keepOld()}>Keep the old one</button></Shell>;
 }
