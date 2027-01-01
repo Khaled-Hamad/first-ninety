@@ -2,6 +2,8 @@
 import PptxGenJS from "pptxgenjs";
 import { TONES, mix, rtl, size, type Block, type Doc, type Look } from "./doc";
 import { scale } from "../../ui/charts";
+import { load } from "../engine";
+import { office } from "./office";
 const WID = 13.333, M = .6, TOP = 1.55, END = 6.85, SPAN = WID - M * 2;
 type R = PptxGenJS.TableCell[]; type Trend = Extract<Block, { k: "trend" }>;
 export async function pptx(d: Doc, L: Look): Promise<Blob> {
@@ -29,5 +31,5 @@ export async function pptx(d: Doc, L: Look): Promise<Blob> {
     // Charts stand side by side, up to four on a slide.
     for (let i = 0; i < s.b.length; i++) { const four: Trend[] = []; while (four.length < 4 && s.b[i]?.k === "trend") four.push(s.b[i++] as Trend); if (four.length) { i--; const two = four.length > 1, high = four.length > 2 ? 2.6 : 3.6, w = two ? (SPAN - .4) / 2 : SPAN; need(Math.ceil(four.length / 2) * high); four.forEach((b, j) => chart(b, M + (j % 2) * (w + .4), y + Math.floor(j / 2) * high, w, high)); y += Math.ceil(four.length / 2) * high; } else draw(s.b[i], s.b[i + 1]); }
   }
-  return await P.write({ outputType: "blob", compression: true }) as Blob;
+  return office("a.pptx", await (await load()).tidy(await P.write({ outputType: "arraybuffer" })));
 }

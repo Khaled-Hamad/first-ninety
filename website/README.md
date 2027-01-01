@@ -8,6 +8,7 @@ A separate website version of the app, with its own backend. The live app in the
 - `npm test` for the core. `tests/ui.mjs` clicks through the sample. `tests/e2e.mjs` runs the built site against a local Postgres with PostgREST.
 - `tests/files.mjs` saves every kind of file from the sample and brings a workbook back. Documents are built once as plain blocks (`src/lib/files/books.ts`) and shown on the page, or written as Word, PowerPoint and Excel in the browser.
 - `scripts/engine.mjs` bundles the current app's own file builders, charts, Excel templates and importers (`../workbench-src/src`) as a separate script that loads only when needed. `src/lib/old.ts` turns the site's records into the app's shape and back. Run `tests/all-files.mjs` after changing either.
+- `src/lib/files/office.ts` is the last step for every PowerPoint and Word file. It gives the slides and the speaker notes a theme each, because PowerPoint refuses a file where they share one. Any new way to make a file must go through it. LibreOffice opening a file is not proof that Office will.
 - `scripts/more.mjs` and `scripts/prep.mjs` write `src/more.json` and `src/prep.json` from the app's own lists. Don't edit those two by hand.
 - Team records beyond the first 90 days sit in the optional `more` part of the records (`src/lib/more.ts`), with the current app's field names.
 - `tests/safety.mjs` checks the second step, passkeys, locking and folder backups against a local GoTrue.

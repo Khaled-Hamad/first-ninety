@@ -1,5 +1,6 @@
 // The current app's own file builders, templates and import, loaded only when one of them is used. They work on a copy of the records in the app's shape.
 import { download } from "./files/save";
+import { office } from "./files/office";
 import { fromOld, toOld } from "./old";
 import { store } from "./store";
 import type { Brand } from "./more";
@@ -22,6 +23,7 @@ const base = (p: string) => p.split("/").pop()!;
 export async function make(S: State, what: string, d: Record<string, string> = {}, say = (_: string) => {}): Promise<{ name: string; blob: Blob; n: number } | null> {
   const E = await engine(S, true); box.say = say; box.log.length = 0;
   try { const l = await E.files(what, d) as Made[] | null; if (!l?.length) throw new Error(box.log.at(-1)?.text || "There is nothing to put in this file yet.");
+    for (const f of l) f.blob = await office(f.path, f.blob);
     if (l.length === 1) return { name: base(l[0].path), blob: l[0].blob, n: 1 };
     const Z = (await import("jszip")).default, z = new Z(); for (const f of l) z.file(f.path, f.blob); return { name: E.zipName(what, d), blob: await z.generateAsync({ type: "blob", compression: "DEFLATE" }), n: l.length }; } finally { box.say = () => {}; }
 }
