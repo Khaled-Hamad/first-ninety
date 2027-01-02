@@ -1,4 +1,5 @@
 // How the site works, a one-minute tour, and the keyboard shortcuts.
+import { Art } from "../ui/art";
 import { useEffect, useLayoutEffect, useState } from "react";
 import { Dialog, Icon } from "../ui/kit";
 import { go } from "../lib/route";
@@ -14,7 +15,7 @@ const KEYS: [string, string][] = [["Ctrl K or /", "Search and commands"], ["L", 
 const Keys = () => <><dl className="keys">{KEYS.map(([k, t]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{t}</dd></div>)}</dl><h3>While you present</h3><dl className="keys">{SHOW.map(([k, t]) => <div key={k}><dt><kbd>{k}</kbd></dt><dd>{t}</dd></div>)}</dl></>;
 export const Shortcuts = ({ close }: { close: () => void }) => <Dialog title="Keyboard shortcuts" onClose={close}><Keys /></Dialog>;
 export function Guide() {
-  return <div className="page narrow"><header className="top"><div><h1>How it works</h1><p>What to use, and when</p></div><button className="btn main" onClick={() => dispatchEvent(new Event("tour"))}>Take the one-minute tour</button></header>
+  return <div className="page narrow"><header className="top"><Art n="lost" /><div><h1>How it works</h1><p>What to use, and when</p></div><button className="btn main" onClick={() => dispatchEvent(new Event("tour"))}>Take the one-minute tour</button></header>
     {SECTIONS.map(([t, l]) => <section key={t}><header className="sec"><h2>{t}</h2></header><ul className="rows">{l.map(([h, b, s]) => <li key={b} className="go"><a href={"#" + h}><span className="what"><b>{b}</b><small>{s}</small></span><Icon n="right" /></a></li>)}</ul></section>)}
     <section><header className="sec"><h2>Keyboard shortcuts</h2></header><Keys /></section>
     <section><header className="sec"><h2>Who can see what</h2></header><p className="lede">Your records are sealed on your device with your passphrase before they are saved. The server keeps the sealed copy and can't read it. Private notes, ratings and pay never go into a file you share. Turn on "Safe to share my screen" before a call, and they can't be opened at all.</p></section></div>;

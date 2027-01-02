@@ -3,7 +3,9 @@ import { useState } from "react";
 import { cell, due as sends, kind, mate, needs } from "../lib/more";
 import { Quick } from "./mate";
 import { Mix, Spark, Tag } from "../ui/charts";
-import { Face, Icon } from "../ui/kit";
+import { Face, Icon, Num } from "../ui/kit";
+import { Art } from "../ui/art";
+import { Back } from "../ui/scene";
 import { add, gap, long, soon, soonIn, today } from "../lib/dates";
 import { dayOf, fmt, goalPart, lastMet, latest, next, roleParts, tasks, team, toneOf, upcoming, weekStart, withWhom, type Meeting, type State } from "../lib/model";
 import { store } from "../lib/store";
@@ -29,12 +31,12 @@ export function Today({ S }: { S: State }) {
     <header className="top"><div><h1>{hour < 5 || hour >= 18 ? "Good evening" : hour < 12 ? "Good morning" : "Good afternoon"}{first && ", "}<bdi>{first}</bdi></h1><p>{long(t)}</p></div>{team(S).length > 0 && <button className="btn" onClick={() => setLog(true)}><Icon n="plus" />Quick note</button>}</header>{log && <Quick S={S} close={() => setLog(false)} />}
     <section className="night hero" aria-label="What comes next">
       <div className="hero-t"><div><p className="lead">{soon(n.date)}{n.date < t && !["Yesterday"].includes(soon(n.date)) ? ", still to hold" : ""}</p><h2><bdi>{n.tpl.track === "team" ? "Meet your team" : `Meet ${n.tpl.track === "manager" && !S.me.boss ? "your manager" : withWhom(S, n.tpl, n.pid)}`}</bdi></h2><p>{n.tpl.name}, {n.tpl.total} minutes. {n.tpl.goal}</p><a className="btn light" href={"#meet-" + n.key}>Open the agenda</a></div>
-        <p className="big">{ahead ? <><b>{1 - day}</b><span>{1 - day === 1 ? "day to go" : "days to go"}</span></> : late90 ? <><b>{wk}</b><span>week of {wks} in <a href={"#plan/" + q.a}>{period(S, q.a)}</a></span></> : <><b>{day}</b><span>{day === 1 ? "day in" : "days in"}</span></>}</p></div>
-      {late90 ? <>{round(S, q.a).focus && <p className="hfocus" dir="auto">{round(S, q.a).focus}</p>}<Weeks S={S} r={view} h={190} dots={[shift(S, q, -1), q, shift(S, q, 1)].filter(x => x.a > add(S.start, 30)).flatMap(x => beats(S, x)).filter(b => b.due >= view.a && b.due <= view.z).map(b => ({ d: b.due, t: b.t, done: b.done }))} /><WeeksKey dots /></> : <><Climb S={S} go={openMark(S)} /><ClimbKey /></>}
+        <p className="big">{ahead ? <><b><Num v={1 - day} /></b><span>{1 - day === 1 ? "day to go" : "days to go"}</span></> : late90 ? <><b><Num v={wk} /></b><span>week of {wks} in <a href={"#plan/" + q.a}>{period(S, q.a)}</a></span></> : <><b><Num v={day} /></b><span>{day === 1 ? "day in" : "days in"}</span></>}</p></div>
+      {late90 ? <><Back seed={11} calm tall={.5} p={gap(q.a, t) / Math.max(1, gap(q.a, q.z))} />{round(S, q.a).focus && <p className="hfocus" dir="auto">{round(S, q.a).focus}</p>}<Weeks S={S} r={view} h={190} dots={[shift(S, q, -1), q, shift(S, q, 1)].filter(x => x.a > add(S.start, 30)).flatMap(x => beats(S, x)).filter(b => b.due >= view.a && b.due <= view.z).map(b => ({ d: b.due, t: b.t, done: b.done }))} /><WeeksKey dots /></> : <><Climb S={S} go={openMark(S)} /><ClimbKey /></>}
     </section>
     <div className="two">
       <div className="stack"><section><header className="sec"><h2>{ahead ? "Before you start" : "Needs you today"}</h2><span>{items + asks.length ? `${items + asks.length} ${items + asks.length === 1 ? "item" : "items"}` : ""}</span></header>
-        {items + asks.length === 0 ? <p className="calm"><Icon n="check" /> Nothing is waiting. Your next task is on the <a href="#plan">plan</a>.</p> : <ul className="rows">
+        {items + asks.length === 0 ? <div className="calm-art"><Art n="rest" /><p><b>Nothing is waiting</b>Your next task is on the <a href="#plan">plan</a>.</p></div> : <ul className="rows">
           {asks.map(p => <li key={p.id}><span className="what"><b>{p.t}</b><small>Find out your role</small></span><a className="btn small" href="#role">Add</a></li>)}
           {owed.map(p => { const who = S.people.find(x => x.id === p.who)?.name ?? p.who; return <li key={p.id}><span className="what"><b dir="auto">{p.text}</b><small className={p.due < t ? "late" : ""}>You promised {who}{p.due < t ? `, due ${soonIn(p.due)}` : ", due today"}</small></span><button className="btn small" aria-label={`Kept: ${p.text}`} onClick={() => store.act("Promise kept", s => { s.promises.find(x => x.id === p.id)!.done = t; })}>Kept</button></li>; })}
           {theirs.map(p => <li key={p.id}><span className="what"><b dir="auto">{p.text}</b><small className={p.due < t ? "late" : ""}>{S.people.find(x => x.id === p.who)?.name ?? (p.who === "team" ? "The team" : S.me.boss || "Your manager")} promised you{p.due < t ? `, due ${soonIn(p.due)}` : ", due today"}</small></span><button className="btn small" aria-label={`Done: ${p.text}`} onClick={() => store.act("Promise kept", s => { s.promises.find(x => x.id === p.id)!.done = t; })}>Done</button></li>)}

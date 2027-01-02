@@ -1,9 +1,12 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { Icon, Logo, Face, Dialog } from "./ui/kit";
+import { Glide, Icon, Logo, Face, Dialog } from "./ui/kit";
+import { arrive } from "./ui/motion";
+import { Won, isWin } from "./ui/won";
 import { store, useStore } from "./lib/store";
 import { CLAUDE, go, useRoute } from "./lib/route";
 import { DEMO } from "./lib/cloud";
-import { QUESTIONS, dayOf, tasks, team, type State } from "./lib/model";
+import { QUESTIONS, blank, dayOf, tasks, team, type State } from "./lib/model";
+import { add, today } from "./lib/dates";
 import { Today } from "./pages/today";
 import { Plan } from "./pages/plan";
 import { TaskPage, came } from "./pages/task";
@@ -61,13 +64,13 @@ export function App() {
   useEffect(() => { const e = document.documentElement; if (theme === "auto") { if (v.S) delete e.dataset.mode; } else e.dataset.mode = theme; }, [theme, !!v.S]);
   useEffect(() => { const d = document.documentElement.dataset; for (const [k, x] of [["accent", accent], ["dense", dense ? "1" : ""], ["slim", slim ? "1" : ""]] as const) if (x) d[k] = x; else delete d[k]; }, [accent, dense, slim]);
   // A link into the sample opens the sample, so pages can be shared and reloaded.
-  useEffect(() => { if (DEMO && v.phase === "out" && isApp(r)) store.demo(new URLSearchParams(location.search).has("years") ? sampleYears() : undefined); }, [r, v.phase]);
-  const toast = v.toast && <div className="toast" role="status" key={v.toast.id}><span>{v.toast.text}</span>{v.toast.undo && <button onClick={() => { const u = v.toast!.undo!; store.hush(); u(); }}>Undo</button>}</div>;
+  useEffect(() => { if (DEMO && v.phase === "out" && isApp(r)) { const q = new URLSearchParams(location.search); store.demo(q.has("years") ? sampleYears() : q.has("new") ? blank("Sam Rivera", add(today(), +(q.get("new") || 1)), "fri") : undefined); }; }, [r, v.phase]);
+  const undo = v.toast?.undo && (() => { const u = v.toast!.undo!; store.hush(); u(); }), toast = v.toast && v.S && isWin(v.toast.text) ? <Won key={v.toast.id} S={v.S} text={v.toast.text} r={r} undo={undo} /> : v.toast && <div className="toast" role="status" key={v.toast.id}><span>{v.toast.text}</span>{undo && <button onClick={undo}>Undo</button>}</div>;
   const body = v.phase === "loading" ? <div className="wait" role="status"><Logo /></div> : v.phase === "open" && v.recovery ? <Recovery k={v.recovery} /> : v.phase === "open" && v.renew ? <NewPassphrase /> : v.phase === "open" && v.S ? (r === "" && DEMO ? <Front /> : <Shell S={v.S} r={r} />) : v.phase === "code" ? <SecondStep /> : v.phase === "locked" ? <Unlock /> : v.phase === "new" ? <Setup /> : r === "signin" ? <SignIn /> : <><Front />{v.status.kind === "bad" && <p className="toast" role="alert">{v.status.text}</p>}</>;
   return <>{body}{toast}</>;
 }
 function Shell({ S, r }: { S: State; r: string }) {
-  const { status, email } = useStore(), [find, setFind] = useState(false), [menu, setMenu] = useState(false), [quick, setQuick] = useState(false), [keys, setKeys] = useState(false), [tour, setTour] = useState(false), shy = useSafe(), at = isApp(r) ? head(r).split("-")[0] : "today", on = at === "person" || r.startsWith("meet-person") ? "people" : at === "meet" || at === "session" || at === "task" ? "plan" : at === "frame" || at === "guide" ? "settings" : at === "agendas" ? "people" : at, main = useRef<HTMLElement>(null), owed = S.promises.filter(p => !p.done && p.by === "me").length;
+  arrive(head(r).split("-")[0] || "today"); const { status, email } = useStore(), [find, setFind] = useState(false), [menu, setMenu] = useState(false), [quick, setQuick] = useState(false), [keys, setKeys] = useState(false), [tour, setTour] = useState(false), shy = useSafe(), at = isApp(r) ? head(r).split("-")[0] : "today", on = at === "person" || r.startsWith("meet-person") ? "people" : at === "meet" || at === "session" || at === "task" ? "plan" : at === "frame" || at === "guide" ? "settings" : at === "agendas" ? "people" : at, main = useRef<HTMLElement>(null), owed = S.promises.filter(p => !p.done && p.by === "me").length;
   const nav = NAV.find(n => n[0] === on), title = nav && called(S, nav[0], nav[1]);
   if (at !== "task") { came.r = r || "today"; came.name = on === "plan" && at !== "plan" ? "Back" : on === "people" && at !== "people" ? "Back" : title ?? "Back"; }
   useEffect(() => { scrollTo(0, 0); setMenu(false); if (at !== "task") document.title = `${title ?? "Settings"} · Manager360`; }, [r]);
@@ -79,7 +82,7 @@ function Shell({ S, r }: { S: State; r: string }) {
   const note = team(S).length > 0 && <button className="seek seek-note" title="Quick note" onClick={() => { setMenu(false); setQuick(true); }}><Icon n="plus" /><span>Quick note</span><kbd>L</kbd></button>, group = ([t, l]: [string, Nav[]]) => <Fragment key={t}>{t && <h2>{t}</h2>}{l.map(link)}</Fragment>;
   const write = <a href={CLAUDE} target="_blank" rel="noreferrer"><Icon n="edit" /><span>Write with Claude</span></a>;
   return <div className="shell"><a className="skip" href="#today" onClick={e => { e.preventDefault(); main.current?.focus(); }}>Skip to the page</a>
-    <aside><a className="brand" href={DEMO || !email ? "#" : "#today"}><Logo /><span>Manager360</span></a><button className="seek" title="Search" onClick={() => setFind(true)}><Icon n="search" /><span>Search</span><kbd>Ctrl K</kbd></button>{note}<nav aria-label="Main">{GROUPS.map(group)}{write}</nav>
+    <aside><a className="brand" href={DEMO || !email ? "#" : "#today"}><Logo /><span>Manager360</span></a><button className="seek" title="Search" onClick={() => setFind(true)}><Icon n="search" /><span>Search</span><kbd>Ctrl K</kbd></button>{note}<nav className="glides" aria-label="Main"><Glide on={on + S.prefs.slim} />{GROUPS.map(group)}{write}</nav>
       <footer><a href="#settings" aria-current={on === "settings" ? "page" : undefined}><Face id="me" name={S.me.name || "Me"} size={36} /><span><b><bdi>{S.me.name || "Settings"}</bdi></b><small className={"st-" + status.kind} role="status">{status.text}</small></span></a><button className="round slim-b" aria-label={S.prefs.slim ? "Open the menu" : "Make the menu narrow"} title={S.prefs.slim ? "Open the menu" : "Make the menu narrow"} onClick={() => store.edit(s => { s.prefs.slim = !s.prefs.slim; })}><Icon n={S.prefs.slim ? "right" : "left"} /></button>{email && <button className="round" aria-label="Lock" onClick={() => void store.lock()}><Icon n="lock" /></button>}</footer></aside>
     <main ref={main} tabIndex={-1} key={head(r).split("-")[0]}>{shy && <p className="shy" role="status"><Icon n="lock" />Safe to share your screen. Private notes can't be opened.<button className="text" onClick={() => safe.set(false)}>Turn it off</button></p>}{!DEMO && email && <BackupWatch />}<Page S={S} r={r} /></main>
     <nav className="dock" aria-label="Main">{NAV.slice(0, 4).map(([id, t, i]) => <a key={id} href={"#" + id} aria-current={on === id ? "page" : undefined}><Icon n={i} />{id === "plan" ? "Plan" : t.split(" ")[0]}</a>)}<button aria-expanded={menu} onClick={() => setMenu(true)}><Icon n="more" />More</button></nav>

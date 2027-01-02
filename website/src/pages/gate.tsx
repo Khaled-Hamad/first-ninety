@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Climb } from "../ui/climb";
+import { Back } from "../ui/scene";
 import { Field, Form, Icon, Logo, copy } from "../ui/kit";
 import { blank } from "../lib/model";
 import { cloud, CloudError, LinkWait, online, SENT, type Provider, type Ways } from "../lib/cloud";
@@ -7,7 +8,7 @@ import { store, useStore } from "../lib/store";
 import { sample } from "../lib/sample";
 
 const art = sample();
-const Shell = ({ children }: { children: ReactNode }) => <div className="gate"><div className="gate-l"><a className="brand" href="#"><Logo />Manager360</a><main>{children}</main></div><div className="gate-r night" aria-hidden="true"><Climb S={art} h={420} quiet /></div></div>;
+const Shell = ({ children }: { children: ReactNode }) => <div className="gate"><div className="gate-t night" aria-hidden="true"><Back seed={7} tall={.8} /></div><div className="gate-l"><a className="brand" href="#"><Logo />Manager360</a><main>{children}</main></div><div className="gate-r night" aria-hidden="true"><Climb S={art} h={420} quiet /></div></div>;
 const clock = (t: number) => new Date(t).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 const WHY = { old: "That link didn't work", google: "Google sign-in didn't finish", azure: "Microsoft sign-in didn't finish" };
 export function SignIn() {

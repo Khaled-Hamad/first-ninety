@@ -1,5 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MEETINGS, type Person, type State } from "../lib/model";
+import { Art } from "./art";
+import { useGlide } from "./motion";
 
 const P: Record<string, string> = {
   home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", plan: "M4 19c6 0 5-13 16-14M4 19h16", people: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.4-4 3-6 6.5-6s6.100 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3.200 2.600 3.500 5.500", chart: "M4 4v16h16M8 15l4-5 3 3 5-7",
@@ -17,8 +19,8 @@ export const Face = ({ id, name, size = 40 }: { id: string; name: string; size?:
 const series = MEETINGS.filter(m => m.track === "person" && m.day);
 export function Ring({ S, p, size = 76 }: { S: State; p: Person; size?: number }) {
   const r = 46, c = 2 * Math.PI * r, part = c / series.length, done = series.map(m => S.sessions.some(s => s.done && s.pid === p.id && s.tpl === m.id)), n = done.filter(Boolean).length;
-  return <span className="ring" style={{ width: size, height: size }} role="img" aria-label={`${n} of ${series.length} planned 1:1s held`}>
-    <svg viewBox="0 0 100 100">{done.map((d, i) => <circle key={i} cx="50" cy="50" r={r} className={d ? "on" : ""} strokeDasharray={`${part - 9} ${c - part + 9}`} strokeDashoffset={-i * part - 4.5} />)}</svg><Face id={p.id} name={p.name} size={size * .78} /></span>;
+  return <span className="ring" data-id={p.id} style={{ width: size, height: size }} role="img" aria-label={`${n} of ${series.length} planned 1:1s held`}>
+    <svg viewBox="0 0 100 100">{done.map((d, i) => <circle key={i} cx="50" cy="50" r={r} className={d ? "on" : ""} style={{ "--i": i } as React.CSSProperties} strokeDasharray={`${part - 9} ${c - part + 9}`} strokeDashoffset={-i * part - 4.5} />)}</svg><Face id={p.id} name={p.name} size={size * .78} /></span>;
 }
 
 export function Field({ label, hint, children }: { label: string; hint?: string; children: (id: string) => ReactNode }) { const id = useId(); return <div className="field"><label htmlFor={id}>{label}</label>{children(id)}{hint && <small>{hint}</small>}</div>; }
@@ -43,6 +45,19 @@ export function Form({ onSubmit, label, children, danger, busy, quiet }: { onSub
   return <form onSubmit={async e => { e.preventDefault(); setErr(""); const d = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, String(v).trim()])); setWait(true); const r = await onSubmit(d); if (alive.current) { setWait(false); if (r) setErr(r); } }}>
     {children}<p className="err" role="alert">{err}</p><button className={"btn " + (danger ? "danger" : quiet ? "" : "main")} disabled={wait}>{wait && busy ? busy : label}</button></form>;
 }
-export const Empty = ({ t, s, children }: { t: string; s: string; children?: ReactNode }) => <div className="empty"><h3>{t}</h3><p>{s}</p>{children}</div>;
+export const Empty = ({ t, s, art = "lost", children }: { t: string; s: string; art?: string; children?: ReactNode }) => <div className="empty"><Art n={art} big /><h3>{t}</h3><p>{s}</p>{children}</div>;
 export function useWidth<T extends HTMLElement>() { const ref = useRef<T>(null), [w, setW] = useState(0); useLayoutEffect(() => { const e = ref.current; if (!e) return; const f = () => setW(e.clientWidth); f(); const o = new ResizeObserver(f); o.observe(e); return () => o.disconnect(); }, []); return [ref, w] as const; }
 export async function copy(t: string) { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }
+
+// A number that counts up to its value. The first number in the text moves, and the rest stays as it is.
+export function Num({ v }: { v: string | number }) {
+  const t = String(v), m = /^(\D*?)(-?\d[\d,]*)(\.\d+)?(.*)$/.exec(t), to = m ? Number((m[2] + (m[3] ?? "")).replaceAll(",", "")) : 0, x = useGlide(to, 750);
+  if (!m || x === to) return <>{t}</>; const n = (m[3]?.length ?? 1) - 1; return <>{m[1]}{m[2].includes(",") ? x.toLocaleString("en", { minimumFractionDigits: Math.max(0, n), maximumFractionDigits: Math.max(0, n) }) : x.toFixed(Math.max(0, n))}{m[4]}</>;
+}
+// The mark behind what is chosen. It moves to the next choice. Put it first inside an element with the class "glides".
+export function Glide({ on, line }: { on: unknown; line?: boolean }) {
+  const ref = useRef<HTMLElement>(null), set = () => { const e = ref.current, box = e?.parentElement, a = box?.querySelector<HTMLElement>("[aria-current=page], [aria-pressed=true]"); if (!e || !box) return; if (!a) { e.style.opacity = "0"; e.classList.remove("ready"); return; } let x = 0, y = 0; for (let n: HTMLElement | null = a; n && n !== box; n = n.offsetParent as HTMLElement | null) { x += n.offsetLeft; y += n.offsetTop; } const w = a.offsetWidth, h = a.offsetHeight; e.style.opacity = "1"; e.style.width = (line ? w - 28 : w) + "px"; e.style.height = (line ? 3 : h) + "px"; e.style.transform = `translate(${line ? x + 14 : x}px, ${line ? y + h - 1 : y}px)`; if (!e.classList.contains("ready")) requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add("ready"))); };
+  useLayoutEffect(set, [on]);
+  useLayoutEffect(() => { const box = ref.current?.parentElement; if (!box) return; const o = new ResizeObserver(() => { ref.current?.classList.remove("ready"); set(); }); o.observe(box); return () => o.disconnect(); }, []);
+  return <i className="glide" ref={ref} aria-hidden="true" />;
+}

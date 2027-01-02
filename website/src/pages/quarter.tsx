@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { Icon, Text, copy } from "../ui/kit";
 import { List, Tabs } from "../ui/forms";
+import { Back } from "../ui/scene";
 import { Weeks, WeeksKey } from "../ui/weeks";
 import { add, brief, gap, nice, soonIn, today } from "../lib/dates";
 import { from, shift, type Range } from "../lib/period";
@@ -19,7 +20,7 @@ export function Quarter({ S, at, open = "" }: { S: State; at: string; open?: str
   useEffect(() => { setOn(open); if (open) setTimeout(() => document.getElementById("b-" + open)?.scrollIntoView({ block: "center" }), 60); }, [open]);
   const goals = S.goals.filter(g => g.start <= r.z && g.due >= r.a && (g.status !== "Done" || x.goals.some(q => q.g.id === g.id && q.done)));
   return <div className="page"><header className="top"><div><h1>{name}</h1><p>{brief(r.a)} to {brief(r.z)}. {R.closed ? `Closed ${nice(R.closed)}` : ahead ? "Starts " + soonIn(r.a) : over ? "Finished, and still to be closed" : `Week ${week} of ${total}`}</p></div><div className="acts">{!ahead && <a className="btn" href={resultsLink(r)}><Icon n="chart" />Results</a>}<button className="btn" onClick={async () => store.toast(await copy(asPlan(name, R.focus, l, own(S, r), goals.map(g => `${g.title}, ${Math.round(goalPart(g) * 100)}%`))) ? "The plan is copied" : "Copying was blocked")}><Icon n="copy" />Copy the plan</button></div></header><Chapters S={S} at={at} />
-    <section className="night qhero"><label htmlFor="focus">What matters most this quarter</label><Text key={r.a} id="focus" area={2} value={R.focus ?? ""} placeholder="One sentence your team could repeat" onSave={v => store.edit(s => { edit(s, r.a).focus = v; })} />{lesson && !R.focus && <p dir="auto">What you wanted to change: {lesson}</p>}<Weeks S={S} r={r} dots={l.map(b => ({ d: b.due, t: b.t, done: b.done }))} /><WeeksKey dots /></section>
+    <section className="night qhero"><Back seed={11} calm tall={.5} p={ahead ? 0 : over ? 1 : week / total} /><label htmlFor="focus">What matters most this quarter</label><Text key={r.a} id="focus" area={2} value={R.focus ?? ""} placeholder="One sentence your team could repeat" onSave={v => store.edit(s => { edit(s, r.a).focus = v; })} />{lesson && !R.focus && <p dir="auto">What you wanted to change: {lesson}</p>}<Weeks S={S} r={r} dots={l.map(b => ({ d: b.due, t: b.t, done: b.done }))} /><WeeksKey dots /></section>
     <section><header className="sec"><h2>The steps of this quarter</h2><span>{done} of {l.length} done</span></header><ul className="beats">{l.map(b => <Beat key={b.id} b={b} on={on === b.id} turn={() => setOn(on === b.id ? "" : b.id)} at={r.a} />)}</ul></section>
     <div className="two even"><Own S={S} r={r} /><section><header className="sec"><h2>Goals</h2><a href="#kpis">{goals.length ? "Update goals" : "Add a goal"}</a></header>{goals.length ? <ul className="qgoals">{goals.map(g => { const p = goalPart(g); return <li key={g.id}><div><b dir="auto">{g.title}</b><strong>{Math.round(p * 100)}%</strong></div><span className="gbar" aria-hidden="true"><i style={{ width: `${p * 100}%` }} /></span><small>{g.status === "Done" ? "Finished" : `Due ${nice(g.due)}`}</small></li>; })}</ul> : <p className="calm">No goals in this quarter yet. Three to five is enough.</p>}</section></div>
     {!ahead && <Close key={r.a} S={S} k={r.a} r={r} x={x} show={open === "close"} />}</div>;

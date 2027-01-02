@@ -1,4 +1,5 @@
 // Documents made from the records: seen here first, then saved as Word, PowerPoint or Excel. All of it happens on this device.
+import { Art } from "../ui/art";
 import { useEffect, useMemo, useState } from "react";
 import { AllFiles, BringIn, CompanyFile } from "./files";
 import { Dialog, Empty, Field, Icon, Text, copy } from "../ui/kit";
@@ -27,7 +28,7 @@ function within(S: State, r: Range | null, f: (S: State) => Doc | null | undefin
 const TABS: [string, string][] = [["", "Read & save"], ["pack", "Leadership pack"], ["files", "All files"], ["import", "Bring in from Excel"], ["look", "Company look"]];
 export function Reports({ S, tab }: { S: State; tab: string }) {
   const [r, pick] = usePeriod(), [at, id = ""] = tab.split("~"); if (at === "doc" || at === "exec") return <One S={S} k={at} id={id} />; const on = TABS.some(t => t[0] === at) ? at : "";
-  return <div className="page"><header className="top"><div><h1>Reports & files</h1><p>See it here first, then save it as Word or PowerPoint. Private notes never go in.</p></div></header><Tabs name="Reports" at={on} href={k => `#reports${k ? "/" + k : ""}`} tabs={TABS} />{["", "pack", "files"].includes(on) && <PeriodPick S={S} r={r} pick={pick} />}{on === "pack" ? <Pack S={S} r={r} /> : on === "files" ? <AllFiles S={S} r={r} /> : on === "import" ? <BringIn S={S} /> : on === "look" ? <LookTab S={S} /> : <All S={S} r={r} />}</div>;
+  return <div className="page"><header className="top"><Art n="reports" /><div><h1>Reports & files</h1><p>See it here first, then save it as Word or PowerPoint. Private notes never go in.</p></div></header><Tabs name="Reports" at={on} href={k => `#reports${k ? "/" + k : ""}`} tabs={TABS} />{["", "pack", "files"].includes(on) && <PeriodPick S={S} r={r} pick={pick} />}{on === "pack" ? <Pack S={S} r={r} /> : on === "files" ? <AllFiles S={S} r={r} /> : on === "import" ? <BringIn S={S} /> : on === "look" ? <LookTab S={S} /> : <All S={S} r={r} />}</div>;
 }
 function All({ S, r }: { S: State; r: Range | null }) {
   const l = team(r ? slice(S, r) : S), [who, setWho] = useState(l[0]?.id ?? ""), ex = ((r ? slice(S, r) : S).more?.exec ?? []) as Rec[], row = (href: string, t: string, s: string) => <li key={href} className="go"><a href={href}><span className="what"><b>{t}</b><small>{s}</small></span><Icon n="right" /></a></li>;

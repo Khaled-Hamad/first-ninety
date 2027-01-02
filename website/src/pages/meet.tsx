@@ -1,3 +1,4 @@
+import { Back } from "../ui/scene";
 import { useEffect, useState } from "react";
 import { Dialog, Empty, Field, Form, Icon, Text } from "../ui/kit";
 import { nice, soon, today } from "../lib/dates";
@@ -29,7 +30,7 @@ function Agenda({ S, m, x, pid, date, k }: { S: State; m: Meeting; x?: Session; 
   const spent = run == null ? 0 : (Date.now() - run) / 1000, before = m.segs.slice(0, at).reduce((a, s) => a + s.m, 0), full = (i: number) => !!x && (!!x.notes[i]?.trim() || Object.entries(x.answers).some(([q, v]) => q.startsWith(i + ".") && v.trim()));
   const over = run != null && spent > (before + seg.m) * 60;
   return <div className="page meet"><a className="back" href={"#" + back}><Icon n="left" />{pid ? who : m.track === "person" ? "People" : "90-day plan"}</a>
-    <header className={"night mh t-" + m.track}><div><small>{x?.done ? "Held " + nice(x.date) : soon(date)}, {m.total} minutes</small><h1><bdi>{who}</bdi>: {m.name.toLowerCase()}</h1><p>{m.goal}</p></div>
+    <header className={"night mh t-" + m.track}><Back seed={m.track === "manager" ? 5 : m.track === "team" ? 19 : 31} tall={.7} fade /><div><small>{x?.done ? "Held " + nice(x.date) : soon(date)}, {m.total} minutes</small><h1><bdi>{who}</bdi>: {m.name.toLowerCase()}</h1><p>{m.goal}</p></div>
       <div className="mh-b">{!x?.done && <>{run == null ? <button className="btn light" onClick={() => setRun(Date.now())}><Icon n="clock" />Start the clock</button> : <p className={"clock" + (over ? " over" : "")} role="timer"><b>{stamp(spent)}</b><span>of {m.total}:00</span></p>}{k && <button className="btn ghost" onClick={() => setDlg("plan")}><Icon n="cal" />Schedule</button>}</>}</div></header>
     <div className="acts wrap mtools"><button className="btn small" aria-pressed={focus} onClick={() => setFocus(!focus)}>{focus ? "Show the menu" : "Hide the menu"}</button><button className="btn small" onClick={async () => { const ok = await copy(agendaText(S, m, pid, k)); store.toast(ok ? "Agenda copied" : "Copying was blocked"); }}><Icon n="copy" />Copy the agenda</button><button className="btn small" onClick={() => print(<Sheet S={S} m={m} pid={pid} x={x} />)}>Print</button>{x && <button className="btn small" onClick={() => setDlg("send")}>Send a follow-up</button>}<button className="btn small" onClick={() => setDlg("read")}>Read a transcript</button>{k && !x?.done && <select className="mini" aria-label="Use another agenda" value={m.id} onChange={e => go(`meet-${k}~${e.target.value}`)}>{MEETINGS.filter(q => q.track === m.track).map(q => <option key={q.id} value={q.id}>{q.name}</option>)}</select>}</div>
     {k && <Topics S={S} k={k} />}

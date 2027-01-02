@@ -5,6 +5,7 @@ import { merge3 } from "./merge";
 import { dueCounts, type State } from "./model";
 import { sample } from "./sample";
 import { trace } from "./hist";
+import { morph, settle } from "../ui/motion";
 
 type Phase = "loading" | "out" | "code" | "new" | "locked" | "open";
 type Status = { kind: "ok" | "wait" | "bad"; text: string };
@@ -15,7 +16,8 @@ const CACHE = "manager360.cache", none: Status = { kind: "ok", text: "" };
 let view: View = { phase: "loading", S: null, status: none, toast: null, email: "", recovery: "", renew: false, why: "" };
 let keys: box.Keys | null = null, user = "", rev: number | null = null, base = "", boxNow = "", timer = 0, saving: Promise<void> | null = null, dirty = false, edits = 0, toastTimer = 0;
 const subs = new Set<() => void>(), locks = new Set<() => void>();
-const set = (v: Partial<View>) => { view = { ...view, ...v }; subs.forEach(f => f()); };
+// Opening the records moves from the lock screen into the page. Locking never does, so nothing stays on screen.
+const set = (v: Partial<View>) => { const opens = v.phase === "open" && view.phase !== "open" && view.phase !== "loading"; view = { ...view, ...v }; const tell = () => subs.forEach(f => f()); if (opens) morph(tell, "open"); else tell(); };
 export const useStore = () => useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f); }, () => view);
 
 const cached = (): Cache | null => { try { const c = JSON.parse(localStorage.getItem(CACHE)!) as Cache; return c?.user === user ? c : null; } catch { return null; } };
@@ -70,7 +72,7 @@ export const store = {
 
   edit(f: (S: State) => void) { if (!view.S) return; const S = structuredClone(view.S); f(S); trace(S, view.S); store.put(S); },
   // An edit that can be taken back from the message.
-  act(text: string, f: (S: State) => void) { const was = view.S!; store.edit(f); store.toast(text, () => store.put(structuredClone(was))); },
+  act(text: string, f: (S: State) => void) { const was = view.S!; settle(); store.edit(f); store.toast(text, () => store.put(structuredClone(was))); },
   put(S: State) { set({ S }); edits++; if (DEMO) return; dirty = true; set({ status: { kind: "wait", text: "Saving…" } }); store.saveSoon(900); },
   saveSoon(ms: number) { clearTimeout(timer); timer = window.setTimeout(() => void store.flush(), ms); },
   async flush() { clearTimeout(timer); while (saving) await saving; if (!dirty || !keys || !view.S) return; saving = save().finally(() => { saving = null; }); await saving; },

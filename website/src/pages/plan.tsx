@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Climb, ClimbKey } from "../ui/climb";
-import { Dialog, Field, Form, Icon, copy } from "../ui/kit";
+import { Dialog, Field, Form, Glide, Icon, copy } from "../ui/kit";
 import { CalendarIn } from "./office";
 import { gap, nice, soon, soonIn, today } from "../lib/dates";
 import { LINES, PHASES, STAGES, dayOf, onDay, stageOf, tasks, uid, upcoming, withWhom, type State, type Task } from "../lib/model";
@@ -22,7 +22,7 @@ function First90({ S }: { S: State }) {
     {over && <Close S={S} k={FIRST} r={r} x={results(S, r)} />}
     {day <= 90 && <section><header className="sec"><h2>Coming up</h2><a className="btn small" href="#agendas">All agendas</a></header><ul className="next">{upcoming(S).slice(0, 4).map(n => <li key={n.key}><a href={"#meet-" + n.key} className={"t-" + n.tpl.track}><small className={n.date < t ? "late" : ""}>{soon(n.date)}</small><b><bdi>{withWhom(S, n.tpl, n.pid)}</bdi></b><span>{n.tpl.name}, {n.tpl.total} min</span></a></li>)}</ul></section>}
     <section><header className="sec"><h2>Your work plan</h2><span>{done} of {all.length} done</span></header>
-      <div className="tabs" role="group" aria-label="Stage">{STAGES.map(s => { const l = all.filter(x => x.stage === s.id), d = l.filter(x => x.done).length; return <button key={s.id} aria-pressed={at === s.id} onClick={() => setAt(s.id)}><b>{s.name}</b><i><u style={{ width: `${l.length ? d / l.length * 100 : 0}%` }} /></i><small>{d === l.length ? "All done" : `${l.length - d} to do`}{s.id === now ? ", now" : ""}</small></button>; })}</div>
+      <div className="tabs glides" role="group" aria-label="Stage"><Glide on={at} />{STAGES.map(s => { const l = all.filter(x => x.stage === s.id), d = l.filter(x => x.done).length; return <button key={s.id} aria-pressed={at === s.id} onClick={() => setAt(s.id)}><b>{s.name}</b><i><u style={{ width: `${l.length ? d / l.length * 100 : 0}%` }} /></i><small>{d === l.length ? "All done" : `${l.length - d} to do`}{s.id === now ? ", now" : ""}</small></button>; })}</div>
       <p className="aim"><b>{stage.title}.</b> {stage.aim}</p>
       {at !== "pre" && <dl className="foci"><div className="t-manager"><dt>Your manager</dt><dd>{ph.manager}</dd></div><div className="t-person"><dt>Direct reports</dt><dd>{ph.person}</dd></div><div className="t-team"><dt>The whole team</dt><dd>{ph.team}</dd></div></dl>}
       <div className="lines">{Object.entries(LINES).map(([k, [name]]) => { const l = list.filter(x => x.line === k); return l.length > 0 && <section key={k}><h3>{name}</h3><ul className="rows">{l.map(x => <TaskRow key={x.id} S={S} x={x} />)}</ul></section>; })}</div>

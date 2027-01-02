@@ -100,8 +100,8 @@ function Details({ S, p, m }: P) {
 }
 function Private({ S, p, m }: P) {
   const shy = useSafe(), [show, setShow] = useState(false), v = m.priv, pf = Number(v.ninePerf), pt = Number(v.ninePot), name = (a: number, b: number) => (K.nineName as Record<string, string>)[`${a}-${b}`];
-  if (shy) return <Empty t="Hidden while you share your screen" s="Turn off the safe mode at the top of the page to open private notes." />;
-  if (!show) return <Empty t="Only for you" s="Retention, pay, ratings and private notes. They stay out of every file you share, and stay hidden until you ask, so you can share your screen safely."><button className="btn main" onClick={() => setShow(true)}><Icon n="lock" />Show private notes</button></Empty>;
+  if (shy) return <Empty art="lock" t="Hidden while you share your screen" s="Turn off the safe mode at the top of the page to open private notes." />;
+  if (!show) return <Empty art="lock" t="Only for you" s="Retention, pay, ratings and private notes. They stay out of every file you share, and stay hidden until you ask, so you can share your screen safely."><button className="btn main" onClick={() => setShow(true)}><Icon n="lock" />Show private notes</button></Empty>;
   return <div className="stack wide-gap veil"><button className="btn" onClick={() => setShow(false)}><Icon n="lock" />Hide again</button><Parts S={S} parts={book.PRIVATE_SECTIONS} rec={v} path={["people", p.id, "priv"]} pid={p.id} mid={t => t.startsWith("Talent") && <div className="nine" role="img" aria-label={pf && pt ? `Placed as ${name(pf, pt)}` : "Not placed yet"}>{[3, 2, 1].flatMap(b => [1, 2, 3].map(a => <span key={`${a}${b}`} className={a === pf && b === pt ? "on" : ""}>{name(a, b)}</span>))}</div>} /></div>;
 }
 

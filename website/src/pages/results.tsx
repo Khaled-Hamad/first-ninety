@@ -1,6 +1,7 @@
 // The results of any period, for the whole team or one person: seen here, compared with an earlier one, and saved as a file.
 import { useMemo, useState } from "react";
-import { Empty, Face, Icon, copy } from "../ui/kit";
+import { Empty, Face, Icon, Num, copy } from "../ui/kit";
+import { Back } from "../ui/scene";
 import { Dot, Seg } from "../ui/forms";
 import { Tag, Trend } from "../ui/charts";
 import { PeriodBar, Steps } from "../ui/period";
@@ -28,9 +29,9 @@ export function Results({ S, tab }: { S: State; tab: string }) {
   const base = [...S.people].sort((a, b) => +!!a.left - +!!b.left || a.name.localeCompare(b.name));
   return <div className="page results"><header className="top"><div><h1>Results</h1><p>Any period, for the team or one person, on screen and as a file</p></div>{base.length > 0 && <select className="mini" aria-label="About" value={who} onChange={e => pick(r, e.target.value)}><option value="">The whole team</option>{base.map(q => <option key={q.id} value={q.id}>{q.name}{q.left ? " (left)" : ""}</option>)}</select>}</header>
     <PeriodBar S={S} r={r} pick={pick} />
-    <section className="night rhero" aria-label={x.name}><header><div><p>{dates(r)}{x.running ? ", so far" : ""}</p><h2 dir="auto">{x.name}{name && <span><bdi>{name}</bdi></span>}</h2></div><Steps S={S} r={r} pick={pick} /></header>
+    <section className="night rhero" aria-label={x.name}><Back seed={23} calm tall={.4} p={x.running ? .45 : .9} /><header><div><p>{dates(r)}{x.running ? ", so far" : ""}</p><h2 dir="auto">{x.name}{name && <span><bdi>{name}</bdi></span>}</h2></div><Steps S={S} r={r} pick={pick} /></header>
       {x.ahead ? <p className="rnone">This period hasn't started yet.</p> : !x.any ? <p className="rnone">Nothing was written down in this period.{r.z < since(S) && ` Your records start on ${nice(since(S))}.`}</p> : <>
-        <dl>{x.facts.map(f => { const o = c?.x.facts.find(y => y.id === f.id), e = delta(f, o); return <div key={f.id}><dd>{show(f)}</dd><dt>{f.l}</dt>{e && <small className={e.good == null ? "" : e.good ? "up" : "down"}>{cap(e.t)}</small>}</div>; })}</dl>
+        <dl>{x.facts.map(f => { const o = c?.x.facts.find(y => y.id === f.id), e = delta(f, o); return <div key={f.id}><dd><Num v={show(f)} /></dd><dt>{f.l}</dt>{e && <small className={e.good == null ? "" : e.good ? "up" : "down"}>{cap(e.t)}</small>}</div>; })}</dl>
         <Weeks S={S} r={r} who={who} /></>}
       <footer><Seg small name="Compare with" value={vs || "none"} opts={[{ v: "prev", l: "Against the period before" }, { v: "year", l: "Against a year earlier" }, { v: "none", l: "No comparison" }]} onPick={v => { how = v === "year" || v === "prev" ? v : ""; setVs(how); }} /><p>{vs && (c ? `Compared with ${c.name}` : "There is nothing that early to compare with")}</p></footer></section>
     {x.any && <section className="take"><header className="sec"><h2>Take it with you</h2><button className="btn small" aria-expanded={paper} onClick={() => setPaper(!paper)}><Icon n="file" />{paper ? "Hide the document" : "See the document"}</button></header>

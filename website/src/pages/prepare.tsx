@@ -1,4 +1,5 @@
 // Both sides of the first 1:1s: with your manager and with your team, new joiners, the 30/60/90 steps and messages ready to send.
+import { Art } from "../ui/art";
 import { useEffect, useState } from "react";
 import P from "../prep.json";
 import { Field, Icon, Text, copy } from "../ui/kit";
@@ -29,7 +30,7 @@ function Questions({ S, groups, path }: { S: State; groups: { id: string; title:
 }
 export function Prepare({ S, tab }: { S: State; tab: string }) {
   const at = TABS.some(t => t[0] === tab) ? tab : "", V = { "": Boss, team: Team, joiners: Join, steps: Steps, messages: Messages }[at]!, d = gap(today(), S.start);
-  return <div className="page"><header className="top"><div><h1>First 1:1s</h1><p>{d > 0 ? `${d} ${d === 1 ? "day" : "days"} to prepare, and nothing here has to be finished before you start` : "Prepare them, hold them, and turn what you hear into action"}</p></div></header><Tabs name="First 1:1s" at={at} href={k => `#first${k ? "/" + k : ""}`} tabs={TABS} /><V S={S} /></div>;
+  return <div className="page"><header className="top"><Art n="first" /><div><h1>First 1:1s</h1><p>{d > 0 ? `${d} ${d === 1 ? "day" : "days"} to prepare, and nothing here has to be finished before you start` : "Prepare them, hold them, and turn what you hear into action"}</p></div></header><Tabs name="First 1:1s" at={at} href={k => `#first${k ? "/" + k : ""}`} tabs={TABS} /><V S={S} /></div>;
 }
 // One meeting as a calendar entry.
 const invite = async (S: State, k: string, title: string, on: string, time: string, mins: number, msg: string, to = "") => { if (!on) return store.toast("Choose the date first"); const start = new Date(`${on}T${/^\d\d:\d\d$/.test(time) ? time : "10:00"}`), T = msg ? (await engine(S, true)).message(msg) : null; saveIcs({ subject: title, body: T?.body ?? "", start, end: new Date(+start + mins * 6e4), to }, title); void k; };

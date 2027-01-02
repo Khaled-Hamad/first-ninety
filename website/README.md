@@ -17,6 +17,15 @@ A separate website version of the app, with its own backend. The live app in the
 - Sign-in is by invitation: add the address to `private.invites` in the database, never in this repository.
 - `claude-page/index.html` is the owner's private page on claude.ai for improving speeches, documents and articles on their own Claude plan. It is published separately, and the site only links to it. `tests/claude-page.mjs` clicks through it with a made-up answer.
 
+## Graphics and movement
+
+- `src/ui/scene.tsx` draws the landscape behind the dark panels, the figure, the flag and the goal hills. `src/ui/art.tsx` holds the small drawings for page headers and empty pages. Everything is drawn in code, so there are no image files.
+- `src/ui/motion.ts` and `src/motion.css` hold all movement. Long entrances play once per page and visit, and the landscape comes to rest after about 20 seconds. Pages opened from the keyboard change at once.
+- A panel without the 90-day line uses `<Back seed />`. Use `calm` behind numbers and charts, and `fade` where words sit on the left.
+- With "reduce motion" on, nothing moves and every value shows at once. `tests/motion.mjs` checks that, along with quick clicking and the rest state.
+- Locking never animates, so records leave the screen at once.
+- `?new=1` in the preview's address opens an empty workspace that starts in one day.
+
 ## Periods, quarters and years
 
 - `src/lib/period.ts` names and moves periods, `slice.ts` gives the records as they were in one, and `results.ts` works out what the Results page and its files show. Anything that reads the records can work on a slice without knowing about periods, inside `asOf(last day, ...)`.
