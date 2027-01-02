@@ -93,7 +93,7 @@ export const WATER = {
     }` };
 export const SKY = /* glsl */`varying vec3 vD; uniform float uStars;\n${AIR}
   float puff(vec2 p){ return texture2D(tN, p * .052).r * .62 + texture2D(tN, p * .17 + uTime * .0006).r * .28 + texture2D(tN, p * .53).r * .12; }
-  void main(){ vec3 d = normalize(vD); vec3 c = skyAt(d); float s = max(0., dot(d, uDir)); c += uSun * (pow(s, 2600.) * 9. + pow(s, 400.) * .5) * (1. - uCloud) * smoothstep(-.03, .03, d.y);
+  void main(){ vec3 d = normalize(vD); vec3 c = skyAt(d); float s = max(0., dot(d, uDir)); c += uSun * (smoothstep(.99978, .99986, s) * 4. + pow(s, 1400.) * .55 + pow(s, 160.) * .28) * (1. - uCloud) * smoothstep(-.03, .03, d.y);
     c += vec3(.5, .6, 1.) * uStars * .05 * smoothstep(.45, .75, texture2D(tN, d.xz * .5 + d.y * .3).r) * smoothstep(.1, .5, d.y);
     if (d.y > .0) { vec2 p = d.xz / (d.y + .16) * 2.6 + uTime * .0035; float cover = mix(.6, .3, uCloud), n = puff(p), k = smoothstep(cover, cover + .17, n), l = puff(p + uDir.xz * .55), lit = clamp(.62 + (n - l) * 3.4 - (n - cover) * 1.5, 0., 1.); vec3 dark = mix(uMid, uLow, .45) * .82, bright = mix(uLow, vec3(1.), .35) * (.55 + .45 * length(uSun)) + uSun * (.18 + pow(s, 5.) * .5); c = mix(c, mix(dark, bright, lit * (1. - uCloud * .45)), k * .92 * smoothstep(.03, .2, d.y)); 
       float ci = smoothstep(.5, .85, texture2D(tN, p * vec2(.03, .11) + .3).r) * .28 * (1. - uCloud); c = mix(c, bright, ci * smoothstep(.1, .4, d.y)); }

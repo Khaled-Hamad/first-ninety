@@ -2,12 +2,13 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { still, useGlide } from "./motion";
 import { useWidth } from "./kit";
+import { partOf, useHour } from "./hour";
 
 // The same seed always gives the same mountains.
 const rand = (seed: number) => () => { seed = seed * 16807 % 2147483647; return (seed - 1) / 2147483646; };
 const n1 = (v: number) => v.toFixed(1);
 // Warm in the morning and evening, clear by day, moonlit at night.
-const light = (h = new Date().getHours()) => h >= 5 && h < 10 ? { glow: "#ff9a76", sun: "#ffd2a8", stars: .45 } : h >= 10 && h < 17 ? { glow: "#6fa4ff", sun: "#fff0cf", stars: .3 } : h >= 17 && h < 20 ? { glow: "#f0719a", sun: "#ffc08f", stars: .7 } : { glow: "#7f9dff", sun: "#e6edff", stars: 1 };
+const LIGHT = { dawn: { glow: "#ff9a76", sun: "#ffd2a8", stars: .2 }, day: { glow: "#9cc8ff", sun: "#fff0cf", stars: 0 }, dusk: { glow: "#f0719a", sun: "#ffc08f", stars: .7 } , night: { glow: "#7f9dff", sun: "#e6edff", stars: 1 } };
 function peaks(w: number, h: number, seed: number, step: number, low: number, high: number) {
   const r = rand(seed), p: number[][] = [[-60, h - low * h * .6]]; let x = -60 + step * .5, up = true;
   while (x < w + 90) { const t = Math.max(0, Math.min(1, x / w)), top = low + (high - low) * (.2 + .8 * t ** 1.3); p.push([x, h - h * (up ? top * (.76 + r() * .3) : top * (.42 + r() * .16))]); x += step * (.38 + r() * .36); up = !up; }
@@ -20,7 +21,7 @@ function hills(w: number, h: number, seed: number, low: number, high: number) { 
 
 // p is how far along things are: the sun climbs with it. near is the slope in front, where there is one.
 export function Scene({ w, h, p = .4, seed = 7, land, slope, tall = .5, calm, fade, sun }: { w: number; h: number; sun?: number; p?: number; seed?: number; land?: string; slope?: (x: number) => number; tall?: number; calm?: boolean; fade?: boolean }) {
-  const id = useId().replace(/[^\w]/g, ""), ref = useRef<SVGSVGElement>(null), c = light(), r = rand(seed * 31), small = w < 560, rise = useGlide(p, 1300, -.35);
+  const id = useId().replace(/[^\w]/g, ""), ref = useRef<SVGSVGElement>(null), c = LIGHT[partOf(useHour())], r = rand(seed * 31), small = w < 560, rise = useGlide(p, 1300, -.35);
   const far = peaks(w, h, seed * 17 + 3, small ? 110 : 190, tall * .42, tall * (slope ? .74 : .98)), mid = peaks(w, h, seed * 29 + 5, small ? 90 : 150, tall * .3, tall * .66), sx = w * (sun ?? (slope ? small ? .76 : .7 : fade ? w > 620 ? .735 : .9 : small ? .8 : .78)), rad = Math.max(13, Math.min(34, h * .075, w * .05)), sy = slope ? slope(sx) + rad * (.55 - 2.5 * rise) : fade && w <= 620 ? 34 + h * .1 * (1 - rise) : h - h * tall * (.72 + .3 * rise), stars = Array.from({ length: Math.min(70, Math.round(w * h / 7000)) }, (_, i) => ({ x: r() * w, y: r() * h * .62, r: .5 + r() * 1, o: .25 + r() * .6, t: i % 5 }));
   // The layers lean a little with the pointer, the near ones more.
   useEffect(() => { const s = ref.current, host = s?.closest<HTMLElement>(".night"); if (!s || !host || still() || !matchMedia("(hover: hover) and (pointer: fine)").matches) return; const l = [...s.querySelectorAll<SVGGElement>("[data-z]")]; let f = 0; const go = (x: number, y: number) => { cancelAnimationFrame(f); f = requestAnimationFrame(() => { for (const e of l) e.style.transform = `translate(${(-x * +e.dataset.z!).toFixed(1)}px, ${(-y * +e.dataset.z! * .4).toFixed(1)}px)`; }); }, move = (e: PointerEvent) => { const b = host.getBoundingClientRect(); go((e.clientX - b.left) / b.width - .5, (e.clientY - b.top) / b.height - .5); }, out = () => go(0, 0); host.addEventListener("pointermove", move, { passive: true }); host.addEventListener("pointerleave", out); return () => { cancelAnimationFrame(f); host.removeEventListener("pointermove", move); host.removeEventListener("pointerleave", out); }; }, [w > 0]);

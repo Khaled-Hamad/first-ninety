@@ -1,5 +1,6 @@
 // The 3D world behind the pages. This file is small and always loaded: it decides whether this device gets the world,
 // fetches the rest when there is a moment, and ties pages, records and the camera together. Without it the site is as before.
+import { useHour } from "../ui/hour";
 import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import type { World } from "./scene";
 import type { State } from "../lib/model";
@@ -37,6 +38,7 @@ async function start(canvas: HTMLCanvasElement) {
 export function WorldHost({ S, pose, focus, first }: { S: State | null; pose: string; focus?: string; first?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null), on = useWorld(), ready = useReady(), was = useRef({ pose: "", S: null as State | null });
   useLayoutEffect(mark);
+  const hour = useHour(); useEffect(() => { w?.wake(2500); }, [hour]);
   useEffect(() => { if (!on || !ref.current || w) return; const c = ref.current; let live = true; const go = () => { loading ??= start(c).then(() => { mark(); tell(); }, e => { console.warn("3D is off:", e); failed = true; loading = null; mark(); tell(); }); }; const t = setTimeout(() => live && go(), 60); return () => { live = false; clearTimeout(t); }; }, [on, life]);
   useEffect(() => () => { if (w) drop(); }, []);
   // The records as shapes. Locking takes them out at once.
