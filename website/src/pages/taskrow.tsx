@@ -4,7 +4,7 @@ import { GUIDES } from "../lib/guides";
 import { steps, type State, type Task } from "../lib/model";
 
 // The page a task was opened from, so Back goes there.
-export const came = { r: "today", name: "Today" };
+export const came = { r: "home", name: "Home" };
 
 // A row opens the task. Completing it happens on the task's own page.
 export function TaskRow({ S, x }: { S: State; x: Task }) {

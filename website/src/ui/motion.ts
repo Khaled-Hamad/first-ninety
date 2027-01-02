@@ -21,8 +21,8 @@ if (typeof addEventListener === "function" && typeof document !== "undefined") {
 }
 
 /* going from page to page */
-const ORDER = ["today", "plan", "people", "kpis", "promises", "results", "skills", "leave", "health", "insights", "wrap", "lead", "reports", "year", "first", "keys", "learn", "role", "me", "words", "settings"];
-const head = (r: string) => r.split("/")[0].split("-")[0] || "today", deep = (r: string) => /^(person|task|meet|session|agendas|frame|guide)/.test(r);
+const ORDER = ["home", "today", "plan", "people", "kpis", "promises", "results", "skills", "leave", "health", "insights", "wrap", "lead", "reports", "year", "first", "keys", "learn", "role", "me", "words", "settings"];
+const head = (r: string) => r.split("/")[0].split("-")[0] || "home", deep = (r: string) => /^(person|task|meet|session|agendas|frame|guide)/.test(r);
 const PANEL = "main :is(.hero, .slim, .rhero, .qhero, .strip, .mh), .gate-r, .gate-t";
 const near = (e: Element | null | undefined) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.height > 0 && r.bottom > 40 && r.top < innerHeight - 40; };
 type Doc = Document & { startViewTransition?: (f: () => void) => { finished: Promise<void>; ready: Promise<void>; updateCallbackDone: Promise<void> } };

@@ -5,6 +5,7 @@ import { merge3 } from "./merge";
 import { dueCounts, type State } from "./model";
 import { sample } from "./sample";
 import { trace } from "./hist";
+import { forgetOutside } from "./outside";
 import { morph, settle } from "../ui/motion";
 
 type Phase = "loading" | "out" | "code" | "new" | "locked" | "open";
@@ -68,7 +69,7 @@ export const store = {
   uid: () => user, rev: () => rev,
   // What is being typed is handed over first. A slow network doesn't hold the lock open: the sealed copy is already on this device.
   async lock(why = "") { (document.activeElement as HTMLElement | null)?.blur?.(); if (dirty) await Promise.race([store.flush(), new Promise(ok => setTimeout(ok, 3000))]); keys = null; base = recKey = ""; clearTimeout(timer); locks.forEach(f => f()); if (DEMO) return set({ phase: "out", S: null }); set({ phase: boxNow ? "locked" : "new", S: null, toast: null, recovery: "", renew: false, why }); },
-  async signOut() { await store.lock(); if (!dirty) localStorage.removeItem(CACHE); await cloud.signOut(); user = ""; set({ phase: "out", S: null, email: "" }); },
+  async signOut() { await store.lock(); if (!dirty) localStorage.removeItem(CACHE); forgetOutside(); await cloud.signOut(); user = ""; set({ phase: "out", S: null, email: "" }); },
 
   edit(f: (S: State) => void) { if (!view.S) return; const S = structuredClone(view.S); f(S); trace(S, view.S); store.put(S); },
   // An edit that can be taken back from the message.
@@ -89,7 +90,7 @@ export const store = {
   async openVersion(id: string) { return JSON.parse(await box.open(await cloud.version(id), keys!.key)) as State; },
   async openFile(text: string, secret: string, how: "pass" | "rec") { return JSON.parse((await box.unlock(text, secret, how)).text) as State; },
   async changePassphrase(secret: string, how: "pass" | "rec", next: string) { await store.flush(); keys = await box.changePassphrase(boxNow, secret, how, next); dirty = true; await store.flush(); if (dirty) throw new CloudError("offline"); },
-  async erase() { await cloud.erase(); localStorage.removeItem(CACHE); keys = null; boxNow = baseBox = base = ""; rev = null; dirty = false; set({ phase: "new", S: null }); }
+  async erase() { await cloud.erase(); localStorage.removeItem(CACHE); forgetOutside(); keys = null; boxNow = baseBox = base = ""; rev = null; dirty = false; set({ phase: "new", S: null }); }
 };
 // Another device may have changed the passphrase. The records' own key is the same, so the newer seal is taken over.
 const adopt = (b: string) => { const p = box.parse(b); keys = { key: keys!.key, pass: p.pass, rec: p.rec }; };

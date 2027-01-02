@@ -17,6 +17,14 @@ A separate website version of the app, with its own backend. The live app in the
 - Sign-in is by invitation: add the address to `private.invites` in the database, never in this repository.
 - `claude-page/index.html` is the owner's private page on claude.ai for improving speeches, documents and articles on their own Claude plan. It is published separately, and the site only links to it. `tests/claude-page.mjs` clicks through it with a made-up answer.
 
+## Home
+
+The site opens on Home: the weather, four numbers, a currency converter, the plan and goals, KPIs, 1:1s, and one true line for every other page. Home is for looking, Today is for working through the list.
+- `src/lib/glance.ts` and `src/lib/now.ts` hold what Home says, `src/pages/home.tsx`, `src/ui/sky.tsx`, `src/ui/money.tsx` and `src/home.css` how it looks. Today uses `now.ts` too, so both always count the same.
+- `src/lib/outside.ts` is the only place that asks other services: `api.open-meteo.com` (weather, free for non-commercial use, CC BY 4.0) and `open.er-api.com` (daily reference rates, free with a link). Both credits must stay on the page, and both hosts must stay in `connect-src` in `vercel.json`. The requests carry a city's rounded position or nothing. They see the visitor's internet address and the site's address, which Settings says.
+- Answers are kept in `localStorage` (`manager360.outside`), weather for up to six hours and rates until newer ones come. Signing out removes them. The city is `prefs.city` in the sealed records, `"off"` hides the weather, and nothing means Cairo. Cities are a list in the site (`src/lib/cities.ts`), so looking for one sends nothing.
+- The preview page can't reach other sites and shows made-up numbers, labelled as such. Checks: `tests/outside.test.ts`, `tests/home.mjs <built site>`.
+
 ## Graphics and movement
 
 - `src/ui/scene.tsx` draws the landscape behind the dark panels, the figure, the flag and the goal hills. `src/ui/art.tsx` holds the small drawings for page headers and empty pages. Everything is drawn in code, so there are no image files.
@@ -39,5 +47,5 @@ A separate website version of the app, with its own backend. The live app in the
 - A dialog never loses typing: closing with text that isn't saved asks first. Boxes that save by themselves carry `data-auto` and don't ask. On a phone the top edge of a sheet can be pulled down. Search, and anything opened from the keyboard, appears without movement.
 - On a phone, a save that failed or is waiting for a connection shows at the top of every page (`.unsent`), because the menu that says it is hidden.
 - On touch screens a control is at least 40 px high, with its hit area extended where it looks smaller.
-- Pages other than Today load on their own (`src/lib/late.tsx`). While the passphrase is typed or the workspace is open, everything else follows in the background, so it all works offline and in a tab that outlives a new version. A new page belongs in the list at the top of `src/app.tsx`. Style sheets are only named in `src/main.tsx`. Check: `tests/late.mjs <built site>`.
+- Pages other than Home and Today load on their own (`src/lib/late.tsx`). While the passphrase is typed or the workspace is open, everything else follows in the background, so it all works offline and in a tab that outlives a new version. A new page belongs in the list at the top of `src/app.tsx`. Style sheets are only named in `src/main.tsx`. Check: `tests/late.mjs <built site>`.
 - Insights leaves out measures without data and lists them by name (`src/lib/prune.ts`). A real zero stays.
