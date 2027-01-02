@@ -28,7 +28,7 @@ export const useWorld = () => { useSyncExternalStore(f => { subs.add(f); return 
 export const useReady = () => { useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f); }, () => version, () => version); return w; };
 
 async function start(canvas: HTMLCanvasElement) {
-  const { World } = await import("./scene"), fine = matchMedia("(pointer: fine)").matches, big = innerWidth > 900, tier = fine && big && (navigator.hardwareConcurrency ?? 4) >= 6 ? "high" : (navigator.hardwareConcurrency ?? 4) >= 4 ? "mid" : "low";
+  const { World } = await import("./scene"), fine = matchMedia("(pointer: fine)").matches, big = innerWidth > 900, test = new URLSearchParams(location.search).get("tier"), tier = test === "high" || test === "mid" || test === "low" ? test : fine && big && (navigator.hardwareConcurrency ?? 4) >= 6 ? "high" : (navigator.hardwareConcurrency ?? 4) >= 4 ? "mid" : "low";
   const x = new World(canvas, tier, choice !== "on"); x.onSlow = () => { failed = true; if (choice !== "on") keep(SLOW, "1"); drop(); tell(); }; x.onLost = () => { if (++life > 3) failed = true; drop(); if (document.visibilityState === "visible") tell(); else document.addEventListener("visibilitychange", tell, { once: true }); }; x.still = still(); const h = new URLSearchParams(location.search).get("hour"); if (h) x.fixedHour = +h;
   try { await x.build(); } catch (e) { x.end(); throw e; } w = x;
 }
