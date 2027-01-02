@@ -1,5 +1,5 @@
 // The first page: the weather, where things stand, and the way to every other page. Work itself happens on Today and on the pages behind each part.
-import { useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Art } from "../ui/art";
 import { Mix, Spark, Tag } from "../ui/charts";
 import { Dialog, Icon, Num, useWidth } from "../ui/kit";
@@ -18,21 +18,27 @@ import { ahead as later, now, rows } from "../lib/now";
 import { store } from "../lib/store";
 import { glance, many, rest } from "../lib/glance";
 import { Folk } from "./today";
+import { HomeSpots, Turn } from "../world/pages";
+import { useReady, useWorld } from "../world/host";
 
 const deg = (v: number) => `${Math.round(v) || 0}°`;
 
 function Panel({ S, v }: { S: State; v: Weather | null }) { const [ref, w] = useWidth<HTMLDivElement>(), h = ref.current?.clientHeight ?? 0, day = dayOf(S), p = after90(S) ? .7 : Math.max(.12, Math.min(1, day / 90)); return <div className="sc-box" ref={ref} aria-hidden="true">{w > 0 && <><Scene w={w} h={h} seed={23} sun={w < 620 ? .84 : .64} p={p} tall={w < 620 ? .4 : .56} />{v && <Sky k={sky(v.code).k} w={w} h={h} />}</>}</div>; }
-function Top({ S }: { S: State }) {
+function Top({ S, children }: { S: State; children: ReactNode }) {
   const id = S.prefs.city ?? "cairo", off = id === "off", { v, state, again } = useWeather(id), [pick, setPick] = useState(false), city = cityOf(id).name, N = now(S), t = today(), day = dayOf(S), hour = new Date().getHours(), who = S.me.name.split(" ")[0], q = from(S, "quarter"), n = N.n, meet = n.tpl.track === "team" ? "the whole team" : n.tpl.track === "manager" && !S.me.boss ? "your manager" : withWhom(S, n.tpl, n.pid);
+  const three = useWorld(), w3 = useReady(); useEffect(() => { w3?.weather(v ? sky(v.code).k : "clear"); }, [v?.code, w3]);
   const place = day < 1 ? `Your first day is ${day === 0 ? "tomorrow" : `in ${1 - day} days`}.` : day === 1 ? "Today is your first day." : after90(S) ? `Week ${Math.floor(gap(q.a, t) / 7) + 1} of ${Math.ceil((gap(q.a, q.z) + 1) / 7)} in ${period(S, q.a)}.` : `Day ${day} of your first 90.`;
   const w = v && sky(v.code), mins = v ? Math.round((Date.now() - v.at) / 6e4) : 0;
-  return <section className="night hero hq" aria-label="Today at a glance"><Panel S={S} v={v} />
+  const hours = !off && <div className="hq-f">{v ? <><ol aria-label="The next hours">{v.hours.map(h => <li key={h.t}><small>{h.t}</small><Wx k={sky(h.code).k} day={h.day} /><span className="sr">{sky(h.code).t}</span><b>{deg(h.c)}</b></li>)}<li className="tmr"><small>Tomorrow</small><Wx k={sky(v.next.code).k} /><span className="sr">{sky(v.next.code).t}</span><b>{deg(v.next.max)}<i> {deg(v.next.min)}</i></b></li></ol><p className="src">{DEMO ? "Made-up weather for the preview" : <>{mins < 2 ? "Updated just now" : mins < 60 ? `Updated ${mins} minutes ago` : `Updated ${many(Math.round(mins / 60), "hour")} ago`}. <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather data by Open-Meteo.com</a></>}</p></> : null}</div>;
+  const top = <section className="night hero hq" aria-label="Today at a glance" data-stage="">{three ? <><HomeSpots S={S} /><Turn /></> : <Panel S={S} v={v} />}
     <div className="hq-t"><div className="hq-hi"><p className="lead">{long(t)}</p><h1>{hour < 5 || hour >= 18 ? "Good evening" : hour < 12 ? "Good morning" : "Good afternoon"}{who && <>, <bdi>{who}</bdi></>}</h1>
         <p className="hq-say">{place} {n.date < t ? <>Your meeting with <bdi>{meet}</bdi> is still to hold.</> : <>You meet <bdi>{meet}</bdi> {/^(today|tomorrow)$/.test(soonIn(n.date)) ? "" : "on "}{soonIn(n.date)}, for {n.tpl.total} minutes.</>}</p><p className="acts"><a className="btn light" href="#today">{day < 1 ? "See what to prepare" : "Open today's list"}</a><a className="btn ghost" href={"#meet-" + n.key}>Open the agenda</a></p></div>
       <div className={"hq-w" + (off ? " off" : "")}>{off ? <button className="btn ghost" onClick={() => setPick(true)}>Show the weather</button> : v && w ? <><p className="hq-deg"><span className="sr">{city}: </span>{deg(v.c)}</p><p className="hq-sky"><Wx k={w.k} day={v.light} /><b>{w.t}</b></p><p>High {deg(v.max)}, low {deg(v.min)}<br />Feels like {deg(v.feels)}. {v.wet >= 20 ? `Rain ${v.wet}%` : `Wind ${Math.round(v.wind)} km/h`}</p></> : <><p className="hq-deg none">–°</p><p className="hq-sky" role="status">{state === "bad" ? "The weather couldn't be loaded" : "Loading the weather…"}</p>{state === "bad" && <p><button className="text" onClick={again}>Try again</button></p>}</>}
         {!off && <button className="hq-city" onClick={() => setPick(true)} aria-label={`${city}. Change the city`}><Icon n="pin" />{city}<Icon n="below" /></button>}</div></div>
-    {!off && <div className="hq-f">{v ? <><ol aria-label="The next hours">{v.hours.map(h => <li key={h.t}><small>{h.t}</small><Wx k={sky(h.code).k} day={h.day} /><span className="sr">{sky(h.code).t}</span><b>{deg(h.c)}</b></li>)}<li className="tmr"><small>Tomorrow</small><Wx k={sky(v.next.code).k} /><span className="sr">{sky(v.next.code).t}</span><b>{deg(v.next.max)}<i> {deg(v.next.min)}</i></b></li></ol><p className="src">{DEMO ? "Made-up weather for the preview" : <>{mins < 2 ? "Updated just now" : mins < 60 ? `Updated ${mins} minutes ago` : `Updated ${many(Math.round(mins / 60), "hour")} ago`}. <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Weather data by Open-Meteo.com</a></>}</p></> : null}</div>}
+    {!three && hours}
     {pick && <Dialog title="Weather" onClose={() => setPick(false)}><div className="field"><label htmlFor="city">City</label><select id="city" value={id} onChange={e => { const c = e.target.value; store.edit(s => { s.prefs.city = c; }); setPick(false); }}>{PLACES.map(p => <optgroup key={p.g} label={p.g}>{p.l.map(c => <option key={c.id} value={c.id}>{c.name}</option>)}</optgroup>)}<option value="off">Don't show the weather</option></select></div><p className="muted">Only the position of the city is sent to the weather service. Your location is never read.</p></Dialog>}</section>;
+  // In the landscape the hours lie on the sheet, under the four numbers.
+  return <>{top}{children}{three && hours && <section className="hours">{hours}</section>}</>;
 }
 
 /* four numbers, each a way in */
@@ -57,7 +63,7 @@ function Ways({ S }: { S: State }) {
 function Numbers({ S }: { S: State }) { const order = ["bad", "watch", "none", "good"]; return <section><header className="sec"><h2>KPIs</h2><a href="#kpis">{S.kpis.length ? "See all" : "Add a KPI"}</a></header>{S.kpis.length ? <><Mix list={S.kpis} /><ul className="krows">{[...S.kpis].sort((a, b) => order.indexOf(toneOf(a)) - order.indexOf(toneOf(b))).slice(0, 4).map(k => <li key={k.id}><a href="#kpis"><span><b dir="auto">{k.name}</b><Tag t={toneOf(k)} /></span><Spark k={k} /><strong>{fmt(latest(k), k.unit)}</strong></a></li>)}</ul></> : <p className="calm">Once you know which numbers you are judged on, add three to five of them. They show here with their targets.</p>}</section>; }
 
 export function Home({ S }: { S: State }) {
-  return <div className="page home"><Top S={S} /><Glance S={S} />
+  return <div className="page home"><Top S={S}><Glance S={S} /></Top>
     <div className="two"><Next S={S} /><Money /></div>
     <Ways S={S} />
     <div className="two"><Numbers S={S} /><Folk S={S} /></div>

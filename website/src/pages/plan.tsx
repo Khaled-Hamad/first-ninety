@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Climb, ClimbKey } from "../ui/climb";
 import { Dialog, Field, Form, Glide, Icon, copy } from "../ui/kit";
 import { CalendarIn } from "./office";
@@ -11,18 +11,21 @@ import { FIRST, chapters, current } from "../lib/rounds";
 import { from, start90 } from "../lib/period";
 import { results } from "../lib/results";
 import { Chapters, Close, Quarter } from "./quarter";
+import { PinSpots, Turn } from "../world/pages";
+import { useReady, useWorld } from "../world/host";
 
 export function Plan({ S, tab = "" }: { S: State; tab?: string }) { const [k, open] = tab.split("~"), at = chapters(S).includes(k) ? k : /^\d{4}-\d\d-\d\d$/.test(k) ? from(S, "quarter", k).a : current(S); return at === FIRST ? <First90 S={S} /> : <Quarter key={at} S={S} at={at} open={open} />; }
 function First90({ S }: { S: State }) {
   const r = start90(S), over = dayOf(S) > 69;
+  const three = useWorld(), w3 = useReady(), [show, setShow] = useState(-1); useEffect(() => { w3?.open(show); }, [w3, show]);
   const day = dayOf(S), now = stageOf(day), [at, setAt] = useState(now), [edit, setEdit] = useState(false), [cal, setCal] = useState(false), all = tasks(S), list = all.filter(t => t.stage === at), stage = STAGES.find(s => s.id === at)!, t = today(), ph = PHASES[Math.max(0, STAGES.indexOf(stage) - 1)], done = all.filter(x => x.done).length;
   return <div className="page">
-    <header className="top"><div><h1>90-day plan</h1><p>{day < 1 ? `You start ${soon(S.start) === "Tomorrow" ? "tomorrow" : "on " + nice(S.start)}` : day > 90 ? "Your first 90 days are complete" : `Day ${day}, ${90 - day} to go`}</p></div><div className="acts"><button className="btn" onClick={() => setCal(true)}>Bring in your calendar</button><a className="btn" href="#settings"><Icon n="cal" />Day 1: {nice(S.start)}</a></div></header><Chapters S={S} at={FIRST} />
-    <section className="night slim"><Climb S={S} h={220} go={openMark(S)} /><ClimbKey /></section>
+    <header className="top"><div><h1>90-day plan</h1><p>{day < 1 ? `You start ${soon(S.start) === "Tomorrow" ? "tomorrow" : "on " + nice(S.start)}` : day > 90 ? "Your first 90 days are complete" : `Day ${day}, ${90 - day} to go`}</p></div><div className="acts"><button className="btn" onClick={() => setCal(true)}>Bring in your calendar</button><a className="btn" href="#settings"><Icon n="cal" />Day 1: {nice(S.start)}</a></div>{three && <div className="floors" role="group" aria-label="Open the mountain at a stage">{STAGES.slice(1).map((s, i) => { const l = all.filter(x => x.stage === s.id), d = l.filter(x => x.done).length; return <button key={s.id} aria-pressed={show === i} onClick={() => { setShow(show === i ? -1 : i); setAt(s.id); }}><b>{s.name}</b><small>{l.length && d === l.length ? "All done" : `${d} of ${l.length} done`}</small></button>; }).reverse()}</div>}{three && <><PinSpots S={S} /><Turn /></>}</header><Chapters S={S} at={FIRST} />
+    {!three && <section className="night slim"><Climb S={S} h={220} go={openMark(S)} /><ClimbKey /></section>}
     {over && <Close S={S} k={FIRST} r={r} x={results(S, r)} />}
     {day <= 90 && <section><header className="sec"><h2>Coming up</h2><a className="btn small" href="#agendas">All agendas</a></header><ul className="next">{upcoming(S).slice(0, 4).map(n => <li key={n.key}><a href={"#meet-" + n.key} className={"t-" + n.tpl.track}><small className={n.date < t ? "late" : ""}>{soon(n.date)}</small><b><bdi>{withWhom(S, n.tpl, n.pid)}</bdi></b><span>{n.tpl.name}, {n.tpl.total} min</span></a></li>)}</ul></section>}
     <section><header className="sec"><h2>Your work plan</h2><span>{done} of {all.length} done</span></header>
-      <div className="tabs glides" role="group" aria-label="Stage"><Glide on={at} />{STAGES.map(s => { const l = all.filter(x => x.stage === s.id), d = l.filter(x => x.done).length; return <button key={s.id} aria-pressed={at === s.id} onClick={() => setAt(s.id)}><b>{s.name}</b><i><u style={{ width: `${l.length ? d / l.length * 100 : 0}%` }} /></i><small>{d === l.length ? "All done" : `${l.length - d} to do`}{s.id === now ? ", now" : ""}</small></button>; })}</div>
+      <div className="tabs glides" role="group" aria-label="Stage"><Glide on={at} />{STAGES.map(s => { const l = all.filter(x => x.stage === s.id), d = l.filter(x => x.done).length; return <button key={s.id} aria-pressed={at === s.id} onClick={() => { setAt(s.id); setShow(STAGES.indexOf(s) - 1); }}><b>{s.name}</b><i><u style={{ width: `${l.length ? d / l.length * 100 : 0}%` }} /></i><small>{d === l.length ? "All done" : `${l.length - d} to do`}{s.id === now ? ", now" : ""}</small></button>; })}</div>
       <p className="aim"><b>{stage.title}.</b> {stage.aim}</p>
       {at !== "pre" && <dl className="foci"><div className="t-manager"><dt>Your manager</dt><dd>{ph.manager}</dd></div><div className="t-person"><dt>Direct reports</dt><dd>{ph.person}</dd></div><div className="t-team"><dt>The whole team</dt><dd>{ph.team}</dd></div></dl>}
       <div className="lines">{Object.entries(LINES).map(([k, [name]]) => { const l = list.filter(x => x.line === k); return l.length > 0 && <section key={k}><h3>{name}</h3><ul className="rows">{l.map(x => <TaskRow key={x.id} S={S} x={x} />)}</ul></section>; })}</div>

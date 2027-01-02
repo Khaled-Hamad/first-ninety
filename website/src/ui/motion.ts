@@ -29,6 +29,7 @@ type Doc = Document & { startViewTransition?: (f: () => void) => { finished: Pro
 let busy = 0;
 export function morph(apply: () => void, way: string, person = "") {
   const d = document as Doc, root = document.documentElement, t = performance.now();
+  if (root.dataset.world) { root.dataset.enter = "world"; root.dataset.way = way; return apply(); } // the camera moves instead of the page
   if (still() || !d.startViewTransition || document.visibilityState === "hidden" || t - last.key < 900 || t - last.swipe < 900) { delete root.dataset.enter; return apply(); }
   const named: HTMLElement[] = [], name = (e: Element | null | undefined, n: string) => { if (near(e)) { (e as HTMLElement).style.viewTransitionName = n; named.push(e as HTMLElement); } }, clear = () => { for (const e of named.splice(0)) e.style.viewTransitionName = ""; };
   // The dark panel and a person's ring travel between pages. Everything else slides with its page.

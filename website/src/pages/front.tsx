@@ -9,11 +9,14 @@ import { store } from "../lib/store";
 import { go } from "../lib/route";
 import { Back } from "../ui/scene";
 import { useEffect, useRef } from "react";
+import { useWorld } from "../world/host";
+import { Journey } from "../world/journey";
 // The parts of the page come in as they are scrolled to.
 function useReveal() { const ref = useRef<HTMLDivElement>(null); useEffect(() => { const l = [...ref.current!.querySelectorAll(".reveal")], all = () => l.forEach(e => e.classList.add("in")); if (typeof IntersectionObserver === "undefined") return all(); const o = new IntersectionObserver(s => { for (const x of s) if (x.isIntersecting) { x.target.classList.add("in"); o.unobserve(x.target); } }, { rootMargin: "0px 0px -12% 0px" }); l.forEach(e => o.observe(e)); addEventListener("beforeprint", all); return () => { o.disconnect(); removeEventListener("beforeprint", all); }; }, []); return ref; }
 const S = sample(), k = S.kpis[0];
 // On the website, the sample opens as the separate demo page would: in memory only.
-export function Front() {
+export function Front() { return useWorld() ? <Journey /> : <Flat />; }
+function Flat() {
   const look = () => { store.demo(); go("home"); };
   return <div className="front" ref={useReveal()}><header className="night fh"><nav><a className="brand" href="#"><Logo />Manager360</a><a className="btn ghost" href="#signin">Sign in</a></nav>
     <div className="fh-t"><h1>Your first 90 days as a manager, and every quarter after.</h1><div><p>One clear step at a time. Every 1:1 has an agenda. Every promise has a date. Every number has a target. All of it private to you.</p><p className="acts">{DEMO ? <><button className="btn light" onClick={look}>Open the sample workspace</button><button className="btn ghost" onClick={() => { store.demo(sampleYears()); go("home"); }}>The same team two years later</button></> : <><a className="btn light" href="#signin">Sign in</a><button className="btn ghost" onClick={look}>Look around first</button></>}</p></div></div>

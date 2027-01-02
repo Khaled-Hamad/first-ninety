@@ -10,5 +10,6 @@ import "./style.css";
 import "./motion.css";
 import "./home.css";
 import "./polish.css";
+import "./world/world.css";
 createRoot(document.getElementById("root")!).render(<App />);
 if (!DEMO && import.meta.env.PROD && "serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js");

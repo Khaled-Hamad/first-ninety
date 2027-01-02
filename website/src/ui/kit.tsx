@@ -13,7 +13,7 @@ export const Icon = ({ n }: { n: string }) => <svg className="ic" viewBox="0 0 2
 export const Logo = () => <svg className="logo" viewBox="0 0 512 512" aria-hidden="true"><rect width="512" height="512" rx="116" fill="#1f6fe5" /><g fill="none" stroke="#fff" strokeWidth="54" strokeLinecap="round"><path d="M256 374V300a62 62 0 0 1 124 0v74" strokeOpacity=".6" /><path d="M132 374V300a62 62 0 0 1 124 0v74" /></g><g fill="#fff"><circle cx="194" cy="158" r="36" /><circle cx="318" cy="158" r="36" fillOpacity=".6" /></g></svg>;
 
 export const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map(x => Array.from(x)[0]).join("").toUpperCase() || "?";
-const hue = (id: string) => [212, 168, 268, 24, 334, 192, 48, 300][[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 8];
+export const hue = (id: string) => [212, 168, 268, 24, 334, 192, 48, 300][[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % 8];
 export const Face = ({ id, name, size = 40 }: { id: string; name: string; size?: number }) => <span className="face" style={{ "--h": hue(id), width: size, height: size, fontSize: size * .36 } as React.CSSProperties} aria-hidden="true">{initials(name)}</span>;
 
 // The ring has one arc for each of the five planned 1:1s. Held ones are filled.

@@ -17,6 +17,8 @@ import { after90, beats, round } from "../lib/rounds";
 import { from, shift } from "../lib/period";
 import { period } from "../lib/more";
 import { Weeks, WeeksKey } from "../ui/weeks";
+import { PinSpots } from "../world/pages";
+import { useWorld } from "../world/host";
 
 const Quick = late(part(() => import("./mate")), m => m.Quick, true);
 export const openMark = (S: State) => (m: Meeting) => { const done = S.sessions.find(s => s.done && s.tpl === m.id); go(m.track === "person" ? "people" : done ? "session-" + done.id : "meet-" + m.track); };
@@ -27,18 +29,19 @@ export function Folk({ S }: { S: State }) { const t = today(), l = team(S), a = 
   return <section><header className="sec"><h2>1:1s this week</h2>{l.length > 0 && <span>{met} of {l.length} held</span>}</header>
     {l.length ? <ul className="faces">{l.map(p => { const ok = (lastMet(S, p.id) ?? "") >= a, at = next(S, "person", p.id).date, late = at < t; return <li key={p.id}><a href={"#person-" + p.id} className={ok ? "ok" : late ? "over" : ""}><Face id={p.id} name={p.name} size={52} /><b><bdi>{p.name.split(" ")[0]}</bdi></b><small>{ok ? "Held" : late ? `${gap(at, t)} ${gap(at, t) === 1 ? "day" : "days"} late` : at <= end ? soon(at) : "Next week"}</small></a></li>; })}</ul> : <p className="calm">Add the people who report to you, and each gets a planned series of 1:1s. <a href="#people">Add people</a></p>}</section>; }
 export function Today({ S }: { S: State }) {
-  const [log, setLog] = useState(false), notes = logged(S), away = out(S), send = sends(S)[0];
+  const three = useWorld(), [log, setLog] = useState(false), notes = logged(S), away = out(S), send = sends(S)[0];
   const t = today(), day = dayOf(S), am = firstMorning(S), { n, asks, owed, theirs, team: ask2, steps, due, week, count: items } = now(S), ahead = day < 1, late90 = after90(S), q = from(S, "quarter"), view = { a: add(weekStart(S), -49), z: add(weekStart(S), 41) }, wk = Math.floor(gap(q.a, t) / 7) + 1, wks = Math.ceil((gap(q.a, q.z) + 1) / 7);
   const soonList = week.length > 0 && <section><header className="sec"><h2>The next seven days</h2></header><ul className="soon">{week.map((x, i) => <li key={x.k}><small>{week[i - 1]?.d === x.d ? "" : soon(x.d)}</small><a href={x.h}><b dir="auto">{x.t}</b><span>{x.s}</span></a></li>)}</ul></section>;
   // Before the first day there is little to put beside the list, so the week goes there.
   const beside = ahead && !am && !away.length && !send?.due && !notes.length;
   return <div className="page">
     <header className="top"><div><h1>Today</h1><p>{long(t)}</p></div>{team(S).length > 0 && <button className="btn" onClick={() => setLog(true)}><Icon n="plus" />Quick note</button>}</header>{log && <Quick S={S} close={() => setLog(false)} />}
-    <section className="night hero" aria-label="What comes next">
+    <section className="night hero" aria-label="What comes next" data-stage="">
       <div className="hero-t"><div><p className="lead">{soon(n.date)}{n.date < t && !["Yesterday"].includes(soon(n.date)) ? ", still to hold" : ""}</p><h2><bdi>{n.tpl.track === "team" ? "Meet your team" : `Meet ${n.tpl.track === "manager" && !S.me.boss ? "your manager" : withWhom(S, n.tpl, n.pid)}`}</bdi></h2><p>{n.tpl.name}, {n.tpl.total} minutes. {n.tpl.goal}</p><a className="btn light" href={"#meet-" + n.key}>Open the agenda</a></div>
         <p className="big">{ahead ? <><b><Num v={1 - day} /></b><span>{1 - day === 1 ? "day to go" : "days to go"}</span></> : late90 ? <><b><Num v={wk} /></b><span>week of {wks} in <a href={"#plan/" + q.a}>{period(S, q.a)}</a></span></> : <><b><Num v={day} /></b><span>{day === 1 ? "day in" : "days in"}</span></>}</p></div>
-      {late90 ? <><Back seed={11} calm tall={.5} p={gap(q.a, t) / Math.max(1, gap(q.a, q.z))} />{round(S, q.a).focus && <p className="hfocus" dir="auto">{round(S, q.a).focus}</p>}<Weeks S={S} r={view} h={190} dots={[shift(S, q, -1), q, shift(S, q, 1)].filter(x => x.a > add(S.start, 30)).flatMap(x => beats(S, x)).filter(b => b.due >= view.a && b.due <= view.z).map(b => ({ d: b.due, t: b.t, done: b.done }))} /><WeeksKey dots /></> : <><Climb S={S} go={openMark(S)} /><ClimbKey /></>}
+      {three ? <>{late90 && round(S, q.a).focus && <p className="hfocus" dir="auto">{round(S, q.a).focus}</p>}<PinSpots S={S} near={day < 1 ? 8 : 14} /></> : late90 ? <><Back seed={11} calm tall={.5} p={gap(q.a, t) / Math.max(1, gap(q.a, q.z))} />{round(S, q.a).focus && <p className="hfocus" dir="auto">{round(S, q.a).focus}</p>}<Weeks S={S} r={view} h={190} dots={[shift(S, q, -1), q, shift(S, q, 1)].filter(x => x.a > add(S.start, 30)).flatMap(x => beats(S, x)).filter(b => b.due >= view.a && b.due <= view.z).map(b => ({ d: b.due, t: b.t, done: b.done }))} /><WeeksKey dots /></> : <><Climb S={S} go={openMark(S)} /><ClimbKey /></>}
     </section>
+    {three && late90 && <section className="night slim"><Weeks S={S} r={view} h={190} dots={[shift(S, q, -1), q, shift(S, q, 1)].filter(x => x.a > add(S.start, 30)).flatMap(x => beats(S, x)).filter(b => b.due >= view.a && b.due <= view.z).map(b => ({ d: b.due, t: b.t, done: b.done }))} /><WeeksKey dots /></section>}
     <div className="two">
       <div className="stack"><section><header className="sec"><h2>{ahead ? "Before you start" : "Needs you today"}</h2><span>{items ? `${items} ${items === 1 ? "item" : "items"}` : ""}</span></header>
         {items === 0 ? <div className="calm-art"><Art n="rest" /><p><b>Nothing is waiting</b>Your next task is on the <a href="#plan">plan</a>.</p></div> : <ul className="rows">
