@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { MEETINGS, type Person, type State } from "../lib/model";
 import { Art } from "./art";
-import { useGlide } from "./motion";
+import { byKey, still, useGlide } from "./motion";
 
 const P: Record<string, string> = {
   home: "M4 11l8-7 8 7v9h-5v-6H9v6H4z", plan: "M4 19c6 0 5-13 16-14M4 19h16", people: "M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c.4-4 3-6 6.5-6s6.100 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3.200 2.600 3.500 5.500", chart: "M4 4v16h16M8 15l4-5 3 3 5-7",
@@ -30,22 +30,33 @@ export function Text({ value, onSave, area, ...rest }: { value: string; onSave: 
   useEffect(() => { if (value !== live.current.sent && live.current.v === live.current.sent) { live.current.v = live.current.sent = value; setV(value); } }, [value]);
   const send = () => { clearTimeout(timer.current); const l = live.current; if (l.v !== l.sent) { l.sent = l.v; l.onSave(l.v); } };
   useEffect(() => send, []);
-  const p = { ...rest, dir: "auto", value: v, onBlur: send, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { live.current.v = e.target.value; setV(e.target.value); clearTimeout(timer.current); timer.current = window.setTimeout(send, 500); } };
+  const p = { ...rest, "data-auto": "1", dir: "auto", value: v, onBlur: send, onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => { live.current.v = e.target.value; setV(e.target.value); clearTimeout(timer.current); timer.current = window.setTimeout(send, 500); } };
   return area ? <textarea rows={area} {...p} /> : <input type="text" autoComplete="off" {...p} />;
 }
 
-export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
-  const ref = useRef<HTMLDialogElement>(null), id = useId();
+// What has been typed into a form and would be lost by closing. Boxes that save by themselves carry data-auto.
+const unsaved = (d: HTMLElement) => [...d.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("form textarea, form input")].some(e => e.dataset.typed && !e.dataset.auto && !!e.value.trim());
+// On a phone this is a sheet: the top edge can be pulled down to close it.
+export function Dialog({ title, onClose, children, wide, instant }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean; instant?: boolean }) {
+  const ref = useRef<HTMLDialogElement>(null), id = useId(), [ask, setAsk] = useState(false), drag = useRef<{ y: number; at: [number, number][] } | null>(null), gone = useRef(false), [calm] = useState(() => instant || byKey()), sheet = () => matchMedia("(max-width: 860px)").matches && !instant;
   useLayoutEffect(() => { const d = ref.current!; if (!d.open) d.showModal(); if (matchMedia("(hover: hover)").matches) d.querySelector<HTMLElement>(".dlg > :not(header) :is(input:not([type=checkbox], [type=radio], [type=file]), textarea, select), .dlg > input")?.focus(); return () => d.close(); }, []);
-  return <dialog ref={ref} className={wide ? "wide" : ""} aria-labelledby={id} onCancel={e => { e.preventDefault(); onClose(); }} onPointerDown={e => { if (e.target === ref.current) onClose(); }}>
-    <div className="dlg"><header><h2 id={id}>{title}</h2><button type="button" className="round" aria-label="Close" onClick={onClose}><Icon n="x" /></button></header>{children}</div></dialog>;
+  // from: how far down the sheet already is.
+  const leave = (from = 0) => { const d = ref.current; if (!d || gone.current) return; if (unsaved(d)) { back(); return setAsk(true); } quit(from); };
+  const quit = (from = 0) => { const d = ref.current; if (!d || gone.current) return; gone.current = true; if (still() || byKey() || instant) return onClose(); d.classList.add("bye"); const a = d.animate(sheet() ? [{ transform: `translateY(${from}px)` }, { transform: "translateY(100%)" }] : [{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.98)" }], { duration: sheet() ? 220 : 130, easing: "cubic-bezier(.32, .72, 0, 1)", fill: "forwards" }); a.onfinish = a.oncancel = onClose; };
+  const back = () => { const d = ref.current!; if (!d.style.transform) return; const from = d.style.transform; d.style.transform = ""; if (!still()) d.animate([{ transform: from }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.32, .72, 0, 1)" }); };
+  const pull = { onPointerDown: (e: React.PointerEvent<HTMLElement>) => { if (!sheet() || e.pointerType === "mouse" || drag.current || (e.target as Element).closest("button")) return; e.currentTarget.setPointerCapture(e.pointerId); ref.current!.style.animation = "none"; drag.current = { y: e.clientY, at: [[e.timeStamp, 0]] }; },
+    onPointerMove: (e: React.PointerEvent) => { const g = drag.current; if (!g) return; const y = e.clientY - g.y; g.at = [...g.at.slice(-4), [e.timeStamp, y]]; ref.current!.style.transform = `translateY(${y > 0 ? y : y * .12}px)`; },
+    onPointerUp: () => { const g = drag.current; if (!g) return; drag.current = null; const [t0, y0] = g.at[0], [t1, y1] = g.at.at(-1)!, v = (y1 - y0) / Math.max(1, t1 - t0); if (y1 > 8 && y1 + v * 180 > ref.current!.offsetHeight * .38) leave(y1); else back(); }, onPointerCancel: () => { drag.current = null; back(); } };
+  return <dialog ref={ref} className={[wide && "wide", instant && "instant", calm && "calm-in"].filter(Boolean).join(" ")} aria-labelledby={id} onInput={e => { const t = e.target as HTMLElement; if (t.matches("textarea, input:not([type=checkbox], [type=radio], [type=file], [type=date], [type=time], [type=search])")) t.dataset.typed = "1"; }} onCancel={e => { if (e.target !== ref.current) return; e.preventDefault(); leave(); }} onPointerDown={e => { if (e.target === ref.current) leave(); }}>
+    <div className="dlg"><header {...pull}><h2 id={id}>{title}</h2><button type="button" className="round" aria-label="Close" onClick={() => leave()}><Icon n="x" /></button></header>{children}
+      {ask && <div className="keep" role="alert"><p>Close without saving what you wrote?</p><button type="button" className="btn small" autoFocus onClick={() => setAsk(false)}>Keep writing</button><button type="button" className="btn small danger" onClick={() => quit()}>Close anyway</button></div>}</div></dialog>;
 }
 export function Form({ onSubmit, label, children, danger, busy, quiet }: { onSubmit: (d: Record<string, string>) => void | string | Promise<void | string>; label: string; children: ReactNode; danger?: boolean; busy?: string; quiet?: boolean }) {
   const [err, setErr] = useState(""), [wait, setWait] = useState(false), alive = useRef(true); useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   return <form onSubmit={async e => { e.preventDefault(); setErr(""); const d = Object.fromEntries([...new FormData(e.currentTarget)].map(([k, v]) => [k, String(v).trim()])); setWait(true); const r = await onSubmit(d); if (alive.current) { setWait(false); if (r) setErr(r); } }}>
     {children}<p className="err" role="alert">{err}</p><button className={"btn " + (danger ? "danger" : quiet ? "" : "main")} disabled={wait}>{wait && busy ? busy : label}</button></form>;
 }
-export const Empty = ({ t, s, art = "lost", children }: { t: string; s: string; art?: string; children?: ReactNode }) => <div className="empty"><Art n={art} big /><h3>{t}</h3><p>{s}</p>{children}</div>;
+export const Empty = ({ t, s, art = "lost", children }: { t: string; s: string; art?: string; children?: ReactNode }) => <div className="empty"><Art n={art} big /><h2>{t}</h2><p>{s}</p>{children}</div>;
 export function useWidth<T extends HTMLElement>() { const ref = useRef<T>(null), [w, setW] = useState(0); useLayoutEffect(() => { const e = ref.current; if (!e) return; const f = () => setW(e.clientWidth); f(); const o = new ResizeObserver(f); o.observe(e); return () => o.disconnect(); }, []); return [ref, w] as const; }
 export async function copy(t: string) { try { await navigator.clipboard.writeText(t); return true; } catch { return false; } }
 

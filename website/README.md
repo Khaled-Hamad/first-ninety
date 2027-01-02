@@ -32,3 +32,10 @@ A separate website version of the app, with its own backend. The live app in the
 - `src/lib/hist.ts` keeps what is overwritten in place (goal progress, KPI targets, skill levels, closing dates). It runs after every edit and only adds `more.hist`, so older records open unchanged. What was not recorded is shown as missing, never guessed.
 - `src/lib/rounds.ts` holds the steps of a quarter. From day 91 the plan, Today and the reminders follow it. The first 90 days stay as a closed part of the plan.
 - A made-up team two years in: add `?years` to the preview's address, or search for "two years later". `tests/periods.test.ts` and `tests/periods.mjs` use it. Five years of records take about 70 KB packed, and the limit is 8 MB.
+
+## Details that hold everywhere
+
+`src/polish.css` loads last: fields, folding rows, sheets, touch sizes, contrast.
+- A dialog never loses typing: closing with text that isn't saved asks first. Boxes that save by themselves carry `data-auto` and don't ask. On a phone the top edge of a sheet can be pulled down. Search, and anything opened from the keyboard, appears without movement.
+- On a phone, a save that failed or is waiting for a connection shows at the top of every page (`.unsent`), because the menu that says it is hidden.
+- On touch screens a control is at least 40 px high, with its hit area extended where it looks smaller.

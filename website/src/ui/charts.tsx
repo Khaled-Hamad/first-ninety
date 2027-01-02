@@ -16,7 +16,7 @@ export function Trend({ k }: { k: Kpi }) {
   if (none) return <div className="plot none" ref={ref}><p>Add the first number to start the line.</p></div>;
   return <div className="plot" ref={ref}>{w > 0 && <svg width={w} height={h} role="img" tabIndex={0} aria-label={`${k.name}: ${r.length} results, latest ${fmt(latest(k), k.unit)}. Use the arrow keys to read each one.`} onPointerMove={seek} onPointerDown={seek} onPointerLeave={() => setAt(null)} onBlur={() => setAt(null)} onKeyDown={e => { const n = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0; if (n) { e.preventDefault(); setAt(Math.max(0, Math.min(r.length - 1, (at ?? r.length) + n))); } }}>
     <defs><linearGradient id="kp" x1="0" y1="0" x2="0" y2="1"><stop stopColor="var(--blue)" stopOpacity=".2" /><stop offset="1" stopColor="var(--blue)" stopOpacity="0" /></linearGradient></defs>
-    {k.target != null && <rect className="zone" x={L} width={w - L - R} y={up ? T : ty} height={Math.max(0, up ? ty - T : h - B - ty)} />}
+    {k.target != null && <rect className="zone" x={L} width={Math.max(0, w - L - R)} y={up ? T : ty} height={Math.max(0, up ? ty - T : h - B - ty)} />}
     {ticks.map(v => <g key={v}><line className="grid" x1={L} x2={w - R} y1={y(v)} y2={y(v)} /><text x={L - 10} y={y(v) + 4} textAnchor="end">{v.toLocaleString("en")}</text></g>)}
     <path className="area" d={`${line}L${tip[0]} ${h - B}L${pts[0]?.[0] ?? L} ${h - B}Z`} fill="url(#kp)" /><path className="line" d={line} pathLength={1} />
     {k.target != null && <><line className="aim" x1={L} x2={w - R} y1={ty} y2={ty} /><text className="aim-t" x={L + 8} y={up ? ty - 8 : ty + 18}>Target {fmt(k.target, k.unit)}</text></>}

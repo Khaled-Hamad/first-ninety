@@ -3,6 +3,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 
 const quiet = typeof matchMedia === "function" ? matchMedia("(prefers-reduced-motion: reduce)") : null;
+// Opened from the keyboard, so it should be there at once.
+export const byKey = () => performance.now() - last.key < 400;
 export const still = () => !quiet || quiet.matches;
 
 // The long version of an entrance plays once per page and visit. After that the page is simply there.
