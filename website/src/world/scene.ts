@@ -19,14 +19,14 @@ export class World {
   private discs!: InstancedMesh; private bodies!: InstancedMesh; private heads!: InstancedMesh; private rings!: InstancedMesh; private pins!: InstancedMesh; private sticks!: InstancedMesh; private stones!: InstancedMesh; private lamps!: InstancedMesh; private flags!: InstancedMesh; private me = new Group(); private top = new Group(); private range: Mesh[] = [];
   private anchors = new Map<string, Vector3>(); private spots = new Set<Spot>(); private lit = new Map<string, number>(); private hot = ""; private grow = { people: 0, kpis: 0, pins: 0 }; private o = new Object3D(); private flare = 0;
   private post: { rt: WebGLRenderTarget; a: WebGLRenderTarget; b: WebGLRenderTarget; quad: Mesh; cam: OrthographicCamera; s: Scene; pick: ShaderMaterial; blur: ShaderMaterial; mix: ShaderMaterial } | null = null;
-  private frames: number[] = []; onSlow: () => void = () => {}; onDay: (d: number) => void = () => {}; fixedHour: number | null = null; still = false;
+  private frames: number[] = []; onSlow: () => void = () => {}; onLost: () => void = () => {}; onDay: (d: number) => void = () => {}; fixedHour: number | null = null; still = false;
 
   constructor(private canvas: HTMLCanvasElement, tier: Tier, strict: boolean) {
     this.small = tier !== "high"; this.tier = tier;
     this.r = new WebGLRenderer({ canvas, antialias: tier !== "low", alpha: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: strict }); this.r.outputColorSpace = SRGBColorSpace; this.r.toneMapping = NoToneMapping; this.r.shadowMap.enabled = tier !== "low"; this.r.shadowMap.type = PCFShadowMap; this.r.shadowMap.autoUpdate = false;
     canvas.addEventListener("webglcontextlost", this.lost); this.hour = this.want.hour = hourNow(); this.goal = { wide: 1.25, ...poses.gate }; this.cur = { ...this.goal };
   }
-  private lost = (e: Event) => { e.preventDefault(); if (!this.dead) this.onSlow(); };
+  private lost = (e: Event) => { e.preventDefault(); if (!this.dead) this.onLost(); };
 
   /* building, in steps so the page stays quick */
   async build() {
@@ -186,7 +186,7 @@ export class World {
     this.raf = 0; if (this.dead) return; const raw = this.last ? now - this.last : 16; this.last = now; const dt = Math.min(.05, raw / 1000), u = this.u, g = this.goal; let busy = 0;
     if (raw < 400) this.watch(raw);
     // the camera: every part is a spring, so a new page can take over at any moment
-    const c = this.cur; c.az = near(c.az, g.az); c.ta = near(c.ta, g.ta); for (const k of ["ta", "tr", "ty", "az", "el", "size", "sx", "sy", "wide", "py"] as const) busy += this.spring(k, g[k] ?? (k === "py" ? .17 : 1.25), dt, this.still ? 60 : 3.6 * (g.pace ?? 1));
+    const c = this.cur; c.az = near(c.az, g.az); c.ta = near(c.ta, g.ta); for (const k of ["ta", "tr", "ty", "az", "el", "size", "sx", "sy", "wide", "py", "side"] as const) busy += this.spring(k, g[k] ?? (k === "py" ? .17 : k === "side" ? 1 : 1.25), dt, this.still ? 60 : 3.6 * (g.pace ?? 1));
     const d = this.drag; if (!d.on) { d.a += d.va * dt; d.va *= Math.exp(-dt * 3.2); busy += Math.abs(d.va); } const m = this.mouse; m.sx += (m.x - m.sx) * Math.min(1, dt * 3); m.sy += (m.y - m.sy) * Math.min(1, dt * 3);
     const go = (x: number, to: number, w: number) => { const n = x + (to - x) * (1 - Math.exp(-dt * w)); return Math.abs(to - n) < .002 ? to : n; }, was = [u.uDay.value, u.uBuild.value, ...u.uGap.value.toArray(), this.grow.people, this.grow.kpis, this.grow.pins].join();
     const B = u.uBuild.value; u.uBuild.value = B < this.want.build ? Math.min(this.want.build, B + dt * Math.max(14, Math.min(64, (this.want.build - B) * 1.6))) : go(B, this.want.build, 5); if (B > 20 || this.want.build < 20) u.uDay.value = go(u.uDay.value, this.want.day, this.want.day > u.uDay.value ? 1.9 : 4); u.uSeal.value = go(u.uSeal.value, this.want.seal, 3); const gv = u.uGap.value; gv.set(go(gv.x, this.want.gap[0], 4), go(gv.y, this.want.gap[1], 4), go(gv.z, this.want.gap[2], 4), 0);
@@ -203,7 +203,7 @@ export class World {
   private eye = new Vector3(); private aimAt = new Vector3();
   private aim() {
     const c = this.cur, v = this.view, p = this.cam, tx = Math.sin(c.ta) * c.tr, tz = Math.cos(c.ta) * c.tr, sl = Math.min(1, v.scroll / Math.max(1, v.stage)), az = c.az + this.drag.a + this.mouse.sx * -.09 + Math.sin(this.time * .11) * .025, el = Math.max(.03, Math.min(1.54, c.el + this.drag.e + this.mouse.sy * .035 + sl * .12));
-    const free = v.w - v.left, wide = free / v.stage, tan = Math.tan(p.fov * Math.PI / 360), need = Math.max(c.size, c.size * (c.wide ?? 1.25) / Math.max(.4, wide)), dist = need / 2 / tan * (v.h / v.stage);
+    const free = v.w - v.left, wide = free / v.stage, tan = Math.tan(p.fov * Math.PI / 360), need = Math.max(c.size, c.size * (c.wide ?? 1.25) * (wide > 1.3 ? c.side ?? 1 : 1) / Math.max(.4, wide)), dist = need / 2 / tan * (v.h / v.stage);
     this.aimAt.set(tx, c.ty, tz); this.eye.set(tx + Math.sin(az) * Math.cos(el) * dist, c.ty + Math.sin(el) * dist, tz + Math.cos(az) * Math.cos(el) * dist);
     // never inside a hillside
     const r = Math.hypot(this.eye.x, this.eye.z), floor = (r < 24 ? Math.max(-4, height(this.eye.x, this.eye.z)) * DH : 0) + .55; if (this.eye.y < floor) this.eye.y = floor;

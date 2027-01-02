@@ -34,6 +34,16 @@ The site opens on Home: the weather, four numbers, a currency converter, the pla
 - Locking never animates, so records leave the screen at once.
 - `?new=1` in the preview's address opens an empty workspace that starts in one day.
 
+## The 3D landscape
+
+- `src/world/` holds one landscape, drawn with three.js, that every page shares. A mountain has 90 layers, one for each day. Layers behind you are white paper, today glows and the rest is dark. Meetings are pins on the layer of their day. The team, the KPIs, the goals and the promises stand around it, and each finished quarter adds a mountain on the horizon.
+- `host.tsx` is small and always loaded. It decides whether a device gets the landscape, fetches `scene.ts` with three.js as a file of its own (about 150 kB packed), and measures how much of the window is free. `poses.ts` says where the camera stands for each page. `view.ts` turns the records into shapes and passes on ids and numbers, never names.
+- Everything 3D in the style sheet hangs on `<html data-world>`. Without it the site is the flat one, unchanged. That happens with "3D landscape" switched off in Settings, without real graphics, with data saving on, with under 3 GB of memory, or after the picture stayed slow. Before that it first draws fewer pixels and then drops the shadows.
+- With "reduce motion" on, the landscape is a still picture. Otherwise it comes to rest about 26 seconds after the last movement. Locking takes the records and labels out at once.
+- A page that wants the open stage puts `data-stage` on its top part. What follows lies on the sheet.
+- To try things: `?3d=on` or `?3d=off`, and `?hour=6` for the light of another hour. `tests/world.mjs` needs a build for `http://localhost:5600`. It runs on software graphics, so it can't say how fast a real device is.
+- three.js is under the MIT licence, kept in `public/licences.txt`.
+
 ## Periods, quarters and years
 
 - `src/lib/period.ts` names and moves periods, `slice.ts` gives the records as they were in one, and `results.ts` works out what the Results page and its files show. Anything that reads the records can work on a slice without knowing about periods, inside `asOf(last day, ...)`.

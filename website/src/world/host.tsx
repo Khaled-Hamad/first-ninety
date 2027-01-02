@@ -20,6 +20,8 @@ export const world = {
   get on() { return able(); }, get w() { return w; }, get choice() { return choice; }, get slow() { return !!mem(SLOW); },
   choose(c: Choice) { choice = c; failed = false; keep(KEY, c === "auto" ? "" : c); keep(SLOW, ""); if (c === "off") drop(); tell(); }
 };
+// A phone takes the graphics away from a page in the background. The world then starts again on a fresh canvas.
+let life = 0;
 function drop() { w?.end(); w = null; loading = null; mark(); }
 const mark = () => { const d = document.documentElement.dataset; if (able()) d.world = w ? "on" : "soon"; else delete d.world; };
 export const useWorld = () => { useSyncExternalStore(f => { subs.add(f); return () => subs.delete(f); }, () => version, () => version); return able(); };
@@ -27,7 +29,7 @@ export const useReady = () => { useSyncExternalStore(f => { subs.add(f); return 
 
 async function start(canvas: HTMLCanvasElement) {
   const { World } = await import("./scene"), fine = matchMedia("(pointer: fine)").matches, big = innerWidth > 900, tier = fine && big && (navigator.hardwareConcurrency ?? 4) >= 6 ? "high" : (navigator.hardwareConcurrency ?? 4) >= 4 ? "mid" : "low";
-  const x = new World(canvas, tier, choice !== "on"); x.onSlow = () => { failed = true; if (choice !== "on") keep(SLOW, "1"); drop(); tell(); }; x.still = still(); const h = new URLSearchParams(location.search).get("hour"); if (h) x.fixedHour = +h;
+  const x = new World(canvas, tier, choice !== "on"); x.onSlow = () => { failed = true; if (choice !== "on") keep(SLOW, "1"); drop(); tell(); }; x.onLost = () => { if (++life > 3) failed = true; drop(); if (document.visibilityState === "visible") tell(); else document.addEventListener("visibilitychange", tell, { once: true }); }; x.still = still(); const h = new URLSearchParams(location.search).get("hour"); if (h) x.fixedHour = +h;
   try { await x.build(); } catch (e) { x.end(); throw e; } w = x;
 }
 
@@ -35,7 +37,7 @@ async function start(canvas: HTMLCanvasElement) {
 export function WorldHost({ S, pose, focus, first }: { S: State | null; pose: string; focus?: string; first?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null), on = useWorld(), ready = useReady(), was = useRef({ pose: "", S: null as State | null });
   useLayoutEffect(mark);
-  useEffect(() => { if (!on || !ref.current || w) return; const c = ref.current; let live = true; const go = () => { loading ??= start(c).then(() => { mark(); tell(); }, e => { console.warn("3D is off:", e); failed = true; loading = null; mark(); tell(); }); }; const t = setTimeout(() => live && go(), 60); return () => { live = false; clearTimeout(t); }; }, [on]);
+  useEffect(() => { if (!on || !ref.current || w) return; const c = ref.current; let live = true; const go = () => { loading ??= start(c).then(() => { mark(); tell(); }, e => { console.warn("3D is off:", e); failed = true; loading = null; mark(); tell(); }); }; const t = setTimeout(() => live && go(), 60); return () => { live = false; clearTimeout(t); }; }, [on, life]);
   useEffect(() => () => { if (w) drop(); }, []);
   // The records as shapes. Locking takes them out at once.
   useLayoutEffect(() => { if (!ready) return; const open = !!S && !was.current.S; was.current.S = S; ready.set(S ? look(S) : null); if (open && first !== false) ready.pulse(); }, [ready, S]);
@@ -48,7 +50,7 @@ export function WorldHost({ S, pose, focus, first }: { S: State | null; pose: st
     addEventListener("resize", size); addEventListener("scroll", roll, { passive: true }); q.addEventListener("change", calm); for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up]] as const) addEventListener(n, f, { passive: true }); size();
     return () => { o.disconnect(); removeEventListener("resize", size); removeEventListener("scroll", roll); q.removeEventListener("change", calm); for (const [n, f] of [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up]] as const) removeEventListener(n, f); };
   }, [ready]);
-  return on ? <div className="world" aria-hidden="true"><canvas ref={ref} /><i className="w-veil" /></div> : null;
+  return on ? <div className="world" aria-hidden="true"><canvas ref={ref} key={life} /><i className="w-veil" /></div> : null;
 }
 // The stage is the open part at the top of a page. What follows it lies on a sheet over the world.
 const STAGE = "[data-stage], main .page > .top, main .page > .who";
