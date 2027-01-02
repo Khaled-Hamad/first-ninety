@@ -1,15 +1,15 @@
 // Where the camera stands for each page. ta, tr, ty: what it looks at (direction from the middle, distance, height).
 // az, el: from where. size: how much of the world fits in the height of the stage. sx, sy: where the subject stands, from the middle of the free space.
 import { SPOT } from "./terrain";
-export type Pose = { ta: number; tr: number; ty: number; az: number; el: number; size: number; sx: number; sy: number; wide?: number; gap?: [number, number, number]; seal?: number; build?: number; at?: "me"; pace?: number };
-const P = SPOT.people, K = SPOT.kpis, G = SPOT.goals, L = SPOT.promises, p = (o: Partial<Pose>): Pose => ({ ta: 0, tr: 0, ty: 3.6, az: 0, el: .26, size: 20, sx: .14, sy: .04, ...o });
+export type Pose = { ta: number; tr: number; ty: number; az: number; el: number; size: number; sx: number; sy: number; wide?: number; py?: number; gap?: [number, number, number]; seal?: number; build?: number; at?: "me"; pace?: number };
+const P = SPOT.people, K = SPOT.kpis, G = SPOT.goals, L = SPOT.promises, p = (o: Partial<Pose>): Pose => ({ ta: 0, tr: 0, ty: 3.6, az: 0, el: .26, size: 20, sx: .14, sy: .04, py: .17, ...o });
 export const poses: Record<string, Pose> = {
   gate: p({ az: -.5, el: .2, size: 17, ty: 4, sx: .2, build: 110, pace: .7 }),
-  home: p({ az: .1, el: .27, size: 18.6, ty: 3.6, sx: .15, sy: .03, wide: 1.4 }),
+  home: p({ az: .1, el: .3, size: 21.5, ty: 3.4, sx: .13, sy: .0, wide: 1.45, py: .13 }),
   today: p({ at: "me", ty: 1.1, az: .2, el: .2, size: 7.4, sx: .15, sy: .1, wide: .9 }),
-  plan: p({ az: .1, el: .17, size: 16, ty: 5.6, sx: .08, sy: .03, gap: [.55, .55, .55], wide: 1 }),
+  plan: p({ az: .1, el: .17, size: 17, ty: 5.6, sx: .08, sy: .05, gap: [.55, .55, .55], wide: 1, py: .05 }),
   people: p({ ta: P.a, tr: P.r, ty: .85, az: P.a * .9, el: .2, size: 4.4, sx: .19, sy: .02, wide: 2.1 }),
-  person: p({ ta: P.a, tr: P.r, ty: .75, az: -.12, el: .12, size: 2.5, sx: .2, sy: .04, wide: .8 }),
+  person: p({ ta: P.a, tr: P.r, ty: .75, az: -.12, el: .12, size: 2.6, sx: .24, sy: .05, wide: 1.5, py: .13 }),
   kpis: p({ ta: K.a + .05, tr: K.r, ty: 1.15, az: K.a * .8, el: .17, size: 4.2, sx: .2, sy: .01, wide: 1.9 }),
   promises: p({ ta: L.a, tr: L.r, ty: 2, az: L.a + .75, el: .05, size: 6, sx: .16, sy: .02, wide: 1 }),
   results: p({ az: .3, el: 1.42, size: 24, ty: 2, sx: .2, sy: .05, wide: 1 }),

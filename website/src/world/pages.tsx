@@ -10,9 +10,9 @@ const Tip = ({ t, s }: { t: string; s?: string }) => <><b dir="auto">{t}</b>{s &
 /** Home: the places around the mountain, each with the one number that matters. */
 export function HomeSpots({ S }: { S: State }) {
   const l = team(S), a = weekStart(S), met = l.filter(p => (lastMet(S, p.id) ?? "") >= a).length, on = S.kpis.filter(k => toneOf(k) === "good").length, open = S.promises.filter(p => !p.done), day = dayOf(S);
-  return <Spots name="Places"><Spot id="top" href="#plan" cls="place"><Tip t={after90(S) ? "Quarter plan" : "90-day plan"} s={day < 1 ? "Not started yet" : after90(S) ? "See the steps" : day >= 90 ? "Day 90" : `${90 - day} days to the top`} /></Spot>
+  return <Spots name="Places"><Spot id="top" href="#plan" cls="place far"><Tip t={after90(S) ? "Quarter plan" : "90-day plan"} s={day < 1 ? "Not started yet" : after90(S) ? "See the steps" : day >= 90 ? "Day 90" : `${90 - day} days to the top`} /></Spot>
     <Spot id="people" href="#people" cls="place"><Tip t="People" s={l.length ? `${met} of ${l.length} met this week` : "Add your team"} /></Spot><Spot id="kpis" href="#kpis" cls="place"><Tip t="KPIs" s={S.kpis.length ? `${on} of ${S.kpis.length} on target` : "Add the first one"} /></Spot>
-    <Spot id="promises" href="#promises" cls="place"><Tip t="Promises" s={open.length ? `${open.length} open` : "None open"} /></Spot>{S.goals.length > 0 && <Spot id="goals" href="#kpis" cls="place"><Tip t="Goals" s={`${Math.round(S.goals.reduce((n, g) => n + goalPart(g), 0) / S.goals.length * 100)}% done`} /></Spot>}
+    <Spot id="promises" href="#promises" cls="place far"><Tip t="Promises" s={open.length ? `${open.length} open` : "None open"} /></Spot>{S.goals.length > 0 && <Spot id="goals" href="#kpis" cls="place far"><Tip t="Goals" s={`${Math.round(S.goals.reduce((n, g) => n + goalPart(g), 0) / S.goals.length * 100)}% done`} /></Spot>}
     {day >= 1 && <Spot id="me" href="#today" cls="you"><b>You are here</b></Spot>}</Spots>;
 }
 /** The 90 days: every meeting is a pin on the layer of its day. */

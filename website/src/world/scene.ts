@@ -122,9 +122,9 @@ export class World {
   }
   /** Opens the mountain at one stage: 0 to 3, or -1 for the whole. */
   open(stage: number) { this.want.gap = stage < 0 ? [.55, .55, .55, 0] : [...[0, 1, 2].map(i => i === stage - 1 || i === stage ? 1.25 : .28), 0]; this.wake(); }
-  tell(k: Partial<{ day: number; build: number; seal: number; hour: number | null }>) { if (k.day != null) this.want.day = k.day; if (k.build != null) this.want.build = k.build; if (k.seal != null) this.want.seal = k.seal; if (k.hour !== undefined) this.fixedHour = k.hour; this.wake(); }
+  tell(k: Partial<{ day: number; build: number; seal: number; hour: number | null }>) { if (k.day != null) this.want.day = k.day; if (k.build != null) this.want.build = k.build; if (k.seal != null) this.want.seal = k.seal; if (k.hour !== undefined) this.fixedHour = k.hour; if (this.still) { if (k.day != null) this.u.uDay.value = k.day; if (this.discs) { this.place(); this.dirty(); } } this.wake(); }
   /** Between two places on the front page, by scrolling. */
-  between(a: string, b: string, t: number) { const p = poses[a], q = poses[b], g = { ...p } as unknown as Record<string, number>, x = t * t * (3 - 2 * t); for (const k of ["ta", "tr", "ty", "az", "el", "size", "sx", "sy"] as const) { const to = k === "ta" || k === "az" ? near(q[k], p[k]) : q[k]; g[k] = p[k] + (to - p[k]) * x; } g.size *= 1 + Math.sin(x * Math.PI) * .25; g.wide = (p.wide ?? 1.25) + ((q.wide ?? 1.25) - (p.wide ?? 1.25)) * x; g.pace = 1.5; this.goal = g as unknown as Pose; this.want.seal = (p.seal ?? 0) + ((q.seal ?? 0) - (p.seal ?? 0)) * x; this.want.build = 110; this.want.gap = [0, 0, 0, 0]; if (this.first || this.still) { this.cur = { ...this.goal }; this.first = false; } this.wake(); }
+  between(a: string, b: string, t: number) { const p = poses[a], q = poses[b], g = { ...p } as unknown as Record<string, number>, x = t * t * (3 - 2 * t); for (const k of ["ta", "tr", "ty", "az", "el", "size", "sx", "sy", "py"] as const) { const from = p[k] ?? 0, to = k === "ta" || k === "az" ? near(q[k], p[k]) : q[k] ?? 0; g[k] = from + (to - from) * x; } g.size *= 1 + Math.sin(x * Math.PI) * .25; g.wide = (p.wide ?? 1.25) + ((q.wide ?? 1.25) - (p.wide ?? 1.25)) * x; g.pace = 1.5; this.goal = g as unknown as Pose; this.want.seal = (p.seal ?? 0) + ((q.seal ?? 0) - (p.seal ?? 0)) * x; this.want.build = 110; this.want.gap = [0, 0, 0, 0]; if (this.first || this.still) { this.cur = { ...this.goal }; this.first = false; } if (this.still) { this.u.uBuild.value = 110; this.u.uSeal.value = this.want.seal; this.u.uGap.value.set(0, 0, 0, 0); this.grow = { people: 1, kpis: 1, pins: 1 }; } this.wake(); }
   /** The weather outside, as Home knows it. */
   weather(k: string) { const c = ({ clear: 0, part: .1, cloud: .55, fog: .6, rain: .7, snow: .6, storm: .85 } as Record<string, number>)[k] ?? 0; this.want.cloud = c; this.want.wet = k === "rain" || k === "storm" ? 1 : 0; this.want.snow = k === "snow" ? 1 : 0; this.wake(); }
   /** The first time: the layers settle one after another. */
@@ -186,7 +186,7 @@ export class World {
     this.raf = 0; if (this.dead) return; const raw = this.last ? now - this.last : 16; this.last = now; const dt = Math.min(.05, raw / 1000), u = this.u, g = this.goal; let busy = 0;
     if (raw < 400) this.watch(raw);
     // the camera: every part is a spring, so a new page can take over at any moment
-    const c = this.cur; c.az = near(c.az, g.az); c.ta = near(c.ta, g.ta); for (const k of ["ta", "tr", "ty", "az", "el", "size", "sx", "sy", "wide"] as const) busy += this.spring(k, g[k] ?? 1.25, dt, this.still ? 60 : 3.6 * (g.pace ?? 1));
+    const c = this.cur; c.az = near(c.az, g.az); c.ta = near(c.ta, g.ta); for (const k of ["ta", "tr", "ty", "az", "el", "size", "sx", "sy", "wide", "py"] as const) busy += this.spring(k, g[k] ?? (k === "py" ? .17 : 1.25), dt, this.still ? 60 : 3.6 * (g.pace ?? 1));
     const d = this.drag; if (!d.on) { d.a += d.va * dt; d.va *= Math.exp(-dt * 3.2); busy += Math.abs(d.va); } const m = this.mouse; m.sx += (m.x - m.sx) * Math.min(1, dt * 3); m.sy += (m.y - m.sy) * Math.min(1, dt * 3);
     const go = (x: number, to: number, w: number) => { const n = x + (to - x) * (1 - Math.exp(-dt * w)); return Math.abs(to - n) < .002 ? to : n; }, was = [u.uDay.value, u.uBuild.value, ...u.uGap.value.toArray(), this.grow.people, this.grow.kpis, this.grow.pins].join();
     const B = u.uBuild.value; u.uBuild.value = B < this.want.build ? Math.min(this.want.build, B + dt * Math.max(14, Math.min(64, (this.want.build - B) * 1.6))) : go(B, this.want.build, 5); if (B > 20 || this.want.build < 20) u.uDay.value = go(u.uDay.value, this.want.day, this.want.day > u.uDay.value ? 1.9 : 4); u.uSeal.value = go(u.uSeal.value, this.want.seal, 3); const gv = u.uGap.value; gv.set(go(gv.x, this.want.gap[0], 4), go(gv.y, this.want.gap[1], 4), go(gv.z, this.want.gap[2], 4), 0);
@@ -209,7 +209,7 @@ export class World {
     const r = Math.hypot(this.eye.x, this.eye.z), floor = (r < 24 ? Math.max(-4, height(this.eye.x, this.eye.z)) * DH : 0) + .55; if (this.eye.y < floor) this.eye.y = floor;
     p.position.copy(this.eye); p.up.set(0, 1, 0); p.lookAt(this.aimAt); p.aspect = v.w / v.h; p.near = Math.max(.2, dist * .03); p.far = 260; p.updateProjectionMatrix();
     // The subject stands in the free part of the window: right of the menu, in the middle of the stage.
-    const sx = v.left + free * (.5 + (wide > 1 ? c.sx : 0)), sy = v.stage * (.5 + (wide > 1 ? c.sy : Math.max(c.sy, .17))) - v.scroll * .55; p.setViewOffset(v.w, v.h, v.w / 2 - sx, v.h / 2 - sy, v.w, v.h); p.updateMatrixWorld();
+    const sx = v.left + free * (.5 + (wide > 1 ? c.sx : 0)), sy = v.stage * (.5 + (wide > 1 ? c.sy : (c.py ?? .17))) - v.scroll * .55; p.setViewOffset(v.w, v.h, v.w / 2 - sx, v.h / 2 - sy, v.w, v.h); p.updateMatrixWorld();
   }
   private draw() {
     const q = this.post, r = this.r; if (!q) return r.render(this.scene, this.cam);
@@ -218,7 +218,7 @@ export class World {
   }
   private p = new Vector3();
   private label() {
-    const v = this.view; for (const s of this.spots) { const a = this.anchors.get(s.id), e = s.el; if (!a) { e.dataset.off = "1"; continue; } const p = this.p.copy(a).project(this.cam), x = (p.x + 1) / 2 * v.w, y = (1 - p.y) / 2 * v.h, off = p.z > 1 || x < v.left + 8 || x > v.w - 8 || y < 30 || y > v.stage - v.scroll - 6 || this.hidden(a); if (off) e.dataset.off = "1"; else delete e.dataset.off; e.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`; }
+    const v = this.view; for (const s of this.spots) { const a = this.anchors.get(s.id), e = s.el; if (!a) { e.dataset.off = "1"; continue; } const p = this.p.copy(a).project(this.cam), x = (p.x + 1) / 2 * v.w, y = (1 - p.y) / 2 * v.h, high = Math.max(y, 88), off = p.z > 1 || x < v.left + 8 || x > v.w - 8 || y < 16 || y > v.stage - v.scroll - 6 || this.hidden(a); if (off) e.dataset.off = "1"; else delete e.dataset.off; e.style.transform = `translate(${x.toFixed(1)}px, ${high.toFixed(1)}px)`; }
   }
   // Is a hillside between the camera and this point?
   private hidden(a: Vector3) { if (Math.hypot(a.x, a.z) < .5) return false; for (let i = 1; i < 14; i++) { const t = i / 16 * Math.min(1, 14 / this.eye.distanceTo(a)), x = a.x + (this.eye.x - a.x) * t, y = a.y + (this.eye.y - a.y) * t, z = a.z + (this.eye.z - a.z) * t; const h = height(x, z); if (h > 0 && h * DH + (this.u.uGap.value.x + this.u.uGap.value.y + this.u.uGap.value.z > .1 ? -9 : 0) > y + .05) return true; } return false; }
