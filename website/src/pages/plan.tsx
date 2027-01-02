@@ -6,7 +6,7 @@ import { gap, nice, soon, soonIn, today } from "../lib/dates";
 import { LINES, PHASES, STAGES, dayOf, onDay, stageOf, tasks, uid, upcoming, withWhom, type State, type Task } from "../lib/model";
 import { store } from "../lib/store";
 import { openMark } from "./today";
-import { TaskRow } from "./task";
+import { TaskRow } from "./taskrow";
 import { FIRST, chapters, current } from "../lib/rounds";
 import { from, start90 } from "../lib/period";
 import { results } from "../lib/results";

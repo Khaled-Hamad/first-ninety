@@ -8,35 +8,40 @@ import { DEMO } from "./lib/cloud";
 import { QUESTIONS, blank, dayOf, tasks, team, type State } from "./lib/model";
 import { add, today } from "./lib/dates";
 import { Today } from "./pages/today";
-import { Plan } from "./pages/plan";
-import { TaskPage, came } from "./pages/task";
-import { People, PersonPage, PromisesPage } from "./pages/people";
-import { Agendas, Meet } from "./pages/meet";
-import { Prepare } from "./pages/prepare";
-import { Kpis } from "./pages/kpis";
-import { Keys, Learn, Role, Words } from "./pages/more";
-import { Settings } from "./pages/settings";
+import { came } from "./pages/taskrow";
 import { BackupWatch } from "./pages/security";
 import { useAutoLock } from "./lib/lock";
 import { NewPassphrase, Recovery, SecondStep, Setup, SignIn, Unlock } from "./pages/gate";
 import { Front } from "./pages/front";
-import { Skills } from "./pages/skills";
-import { FramePage } from "./pages/frame";
-import { Leave } from "./pages/leave";
-import { Quick } from "./pages/mate";
-import { Health } from "./pages/health";
-import { Lead } from "./pages/lead";
-import { Wrap } from "./pages/wrap";
-import { Me, Year } from "./pages/year";
-import { Reports } from "./pages/reports";
-import { Guide, Shortcuts, Tour } from "./pages/guide";
 import { safe, useSafe } from "./lib/safe";
-import { Insights } from "./pages/insights";
-import { Results } from "./pages/results";
 import { after90, chapters, duties } from "./lib/rounds";
 import { code, nameOf, ready } from "./lib/period";
 import { period } from "./lib/more";
 import { isYears, sampleYears } from "./lib/sample-years";
+import { bringAll, late, part } from "./lib/late";
+
+const planP = part(() => import("./pages/plan")), Plan = late(planP, m => m.Plan);
+const taskP = part(() => import("./pages/task")), TaskPage = late(taskP, m => m.TaskPage);
+const peopleP = part(() => import("./pages/people")), People = late(peopleP, m => m.People), PersonPage = late(peopleP, m => m.PersonPage), PromisesPage = late(peopleP, m => m.PromisesPage);
+const meetP = part(() => import("./pages/meet")), Agendas = late(meetP, m => m.Agendas), Meet = late(meetP, m => m.Meet);
+const prepareP = part(() => import("./pages/prepare")), Prepare = late(prepareP, m => m.Prepare);
+const kpisP = part(() => import("./pages/kpis")), Kpis = late(kpisP, m => m.Kpis);
+const moreP = part(() => import("./pages/more")), Keys = late(moreP, m => m.Keys), Learn = late(moreP, m => m.Learn), Role = late(moreP, m => m.Role), Words = late(moreP, m => m.Words);
+const settingsP = part(() => import("./pages/settings")), Settings = late(settingsP, m => m.Settings);
+const skillsP = part(() => import("./pages/skills")), Skills = late(skillsP, m => m.Skills);
+const frameP = part(() => import("./pages/frame")), FramePage = late(frameP, m => m.FramePage);
+const leaveP = part(() => import("./pages/leave")), Leave = late(leaveP, m => m.Leave);
+const mateP = part(() => import("./pages/mate")), Quick = late(mateP, m => m.Quick, true);
+const healthP = part(() => import("./pages/health")), Health = late(healthP, m => m.Health);
+const leadP = part(() => import("./pages/lead")), Lead = late(leadP, m => m.Lead);
+const wrapP = part(() => import("./pages/wrap")), Wrap = late(wrapP, m => m.Wrap);
+const yearP = part(() => import("./pages/year")), Me = late(yearP, m => m.Me), Year = late(yearP, m => m.Year);
+const reportsP = part(() => import("./pages/reports")), Reports = late(reportsP, m => m.Reports);
+const guideP = part(() => import("./pages/guide")), Guide = late(guideP, m => m.Guide), Shortcuts = late(guideP, m => m.Shortcuts, true), Tour = late(guideP, m => m.Tour, true);
+const insightsP = part(() => import("./pages/insights")), Insights = late(insightsP, m => m.Insights);
+const resultsP = part(() => import("./pages/results")), Results = late(resultsP, m => m.Results);
+// What only some buttons need. It comes last, and not at all when the device asks to save data.
+const files = () => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData ? [] : [() => import("./lib/engine").then(m => m.load()), () => import("./lib/files/xlsx"), () => import("./lib/files/docx"), () => import("./lib/files/pptx"), () => import("./lib/files/team-book"), () => import("pptxgenjs"), () => import("jszip"), () => import("docx")];
 
 type Nav = [string, string, string];
 const GROUPS: [string, Nav[]][] = [["", [["today", "Today", "home"], ["plan", "90-day plan", "plan"], ["people", "People & 1:1s", "people"], ["kpis", "KPIs & goals", "chart"], ["promises", "Promises", "check"], ["results", "Results", "bars"]]],
@@ -61,6 +66,8 @@ function Page({ S, r }: { S: State; r: string }) {
 export function App() {
   const v = useStore(), r = useRoute(), theme = v.S?.prefs.theme ?? "auto", { accent = "", dense, slim } = v.S?.prefs ?? {};
   useEffect(() => { void store.start(); }, []);
+  // The rest of the site follows once there is a moment, also while the passphrase is being typed.
+  useEffect(() => { if (v.phase !== "locked" && v.phase !== "open") return; const t = setTimeout(() => void bringAll(files()), 700); return () => clearTimeout(t); }, [v.phase]);
   useEffect(() => { const e = document.documentElement; if (theme === "auto") { if (v.S) delete e.dataset.mode; } else e.dataset.mode = theme; }, [theme, !!v.S]);
   useEffect(() => { const d = document.documentElement.dataset; for (const [k, x] of [["accent", accent], ["dense", dense ? "1" : ""], ["slim", slim ? "1" : ""]] as const) if (x) d[k] = x; else delete d[k]; }, [accent, dense, slim]);
   // A link into the sample opens the sample, so pages can be shared and reloaded.

@@ -8,7 +8,7 @@ import { store } from "../lib/store";
 import { go } from "../lib/route";
 import { forget, frame, idpDone, mate, pulse, scoreTone } from "../lib/more";
 import { Seg } from "../ui/forms";
-import { Known } from "./prepare";
+import { Known } from "./known";
 import { MateTab, Mood, PersonTabs, PTABS, Quick, Said } from "./mate";
 import { MyLeave } from "./leave";
 import { Joiners } from "./first";

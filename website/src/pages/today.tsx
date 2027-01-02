@@ -1,7 +1,7 @@
 import { Climb, ClimbKey } from "../ui/climb";
 import { useState } from "react";
 import { cell, due as sends, kind, mate, needs } from "../lib/more";
-import { Quick } from "./mate";
+import { late, part } from "../lib/late";
 import { Mix, Spark, Tag } from "../ui/charts";
 import { Face, Icon, Num } from "../ui/kit";
 import { Art } from "../ui/art";
@@ -11,12 +11,13 @@ import { dayOf, fmt, goalPart, lastMet, latest, next, roleParts, tasks, team, to
 import { store } from "../lib/store";
 import { go } from "../lib/route";
 import { firstMorning } from "../lib/guides";
-import { TaskRow } from "./task";
+import { TaskRow } from "./taskrow";
 import { FIRST, after90, beats, duties, round } from "../lib/rounds";
 import { from, shift } from "../lib/period";
 import { period } from "../lib/more";
 import { Weeks, WeeksKey } from "../ui/weeks";
 
+const Quick = late(part(() => import("./mate")), m => m.Quick, true);
 export const openMark = (S: State) => (m: Meeting) => { const done = S.sessions.find(s => s.done && s.tpl === m.id); go(m.track === "person" ? "people" : done ? "session-" + done.id : "meet-" + m.track); };
 // What was written down since the week began, newest first.
 function logged(S: State) { const a = weekStart(S); return team(S).flatMap(p => { const m = mate(S, p.id), to = "#person-" + p.id, f = (l: any[], t: (x: any) => string, s: string, h = to) => l.filter(x => x.date >= a && t(x)).map(x => ({ k: s + x.id, d: x.date as string, t: t(x), s: `${p.name}. ${s}`, h })); return [...f(m.impact, x => x.title, "Something good", to + "/growth"), ...f(m.checks, x => [x.energy && x.energy + " workload", x.win].filter(Boolean).join(", "), "Check-in"), ...f(m.feedback, x => x.behavior, "Feedback"), ...f(m.blockers, x => x.text, "In their way")]; }).sort((x, y) => y.d.localeCompare(x.d)).slice(0, 6); }

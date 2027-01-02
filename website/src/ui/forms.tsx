@@ -1,5 +1,4 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import "../more.css";
 import { Glide, Dialog, Field, Form, Icon, Text } from "./kit";
 import { nice } from "../lib/dates";
 import { BOOK, frame, into, peek, put, rows, tier, mate, type Opt, type Part, type Rec, type Spec } from "../lib/more";

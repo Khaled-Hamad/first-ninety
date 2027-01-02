@@ -39,3 +39,5 @@ A separate website version of the app, with its own backend. The live app in the
 - A dialog never loses typing: closing with text that isn't saved asks first. Boxes that save by themselves carry `data-auto` and don't ask. On a phone the top edge of a sheet can be pulled down. Search, and anything opened from the keyboard, appears without movement.
 - On a phone, a save that failed or is waiting for a connection shows at the top of every page (`.unsent`), because the menu that says it is hidden.
 - On touch screens a control is at least 40 px high, with its hit area extended where it looks smaller.
+- Pages other than Today load on their own (`src/lib/late.tsx`). While the passphrase is typed or the workspace is open, everything else follows in the background, so it all works offline and in a tab that outlives a new version. A new page belongs in the list at the top of `src/app.tsx`. Style sheets are only named in `src/main.tsx`. Check: `tests/late.mjs <built site>`.
+- Insights leaves out measures without data and lists them by name (`src/lib/prune.ts`). A real zero stays.

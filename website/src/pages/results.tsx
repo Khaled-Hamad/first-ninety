@@ -7,20 +7,20 @@ import { Tag, Trend } from "../ui/charts";
 import { PeriodBar, Steps } from "../ui/period";
 import { Weeks } from "../ui/weeks";
 import { Paper, Save } from "./reports";
-import { code, dates, from, read, shift, type Against, type Range, type Unit } from "../lib/period";
+import { code, dates, from, read, shift, start90, type Against, type Range, type Unit } from "../lib/period";
 import { compared, delta, held, results, show, since, type Results as R } from "../lib/results";
 import { PARTS, book, document as doc, partsFor, pledges, sent, word } from "../lib/files/period-results";
 import { asText, look } from "../lib/files/doc";
 import { asks, lead, risks } from "../lib/more";
 import { fmt, type State } from "../lib/model";
-import { nice, today } from "../lib/dates";
+import { nice, soonIn, today } from "../lib/dates";
 import { go } from "../lib/route";
 import { store } from "../lib/store";
 
 export const resultsLink = (r: Range, who = "") => `#results/${code(r)}${who ? "~" + who : ""}`;
 let how: Against = "prev", chosen: string[] | null = null;
-// In the first days of a quarter there is nothing to see yet, so the one before is shown.
-const start = (S: State) => { const q = from(S, "quarter"), b = shift(S, q, -1); return !results(S, q).kpis.some(k => k.n) && !results(S, q).people.some(p => p.held) && results(S, b).any ? b : q; };
+// Until the first 90 days are over they are what counts. After that it is the quarter, or the one before while there is nothing to see yet.
+const start = (S: State) => { const f = start90(S); if (today() <= f.z) return f; const q = from(S, "quarter"), b = shift(S, q, -1); return !results(S, q).kpis.some(k => k.n) && !results(S, q).people.some(p => p.held) && results(S, b).any ? b : q; };
 const cap = (t: string) => t.replace(/^./, c => c.toUpperCase());
 export function Results({ S, tab }: { S: State; tab: string }) {
   const [p, w = ""] = tab.split("~"), who = S.people.some(x => x.id === w) ? w : "", r = read(p) ?? start(S), [vs, setVs] = useState<Against>(how), [parts, setParts] = useState(chosen ?? PARTS.filter(x => x[2]).map(x => x[0])), [paper, setPaper] = useState(false);
@@ -30,7 +30,7 @@ export function Results({ S, tab }: { S: State; tab: string }) {
   return <div className="page results"><header className="top"><div><h1>Results</h1><p>Any period, for the team or one person, on screen and as a file</p></div>{base.length > 0 && <select className="mini" aria-label="About" value={who} onChange={e => pick(r, e.target.value)}><option value="">The whole team</option>{base.map(q => <option key={q.id} value={q.id}>{q.name}{q.left ? " (left)" : ""}</option>)}</select>}</header>
     <PeriodBar S={S} r={r} pick={pick} />
     <section className="night rhero" aria-label={x.name}><Back seed={23} calm tall={.4} p={x.running ? .45 : .9} /><header><div><p>{dates(r)}{x.running ? ", so far" : ""}</p><h2 dir="auto">{x.name}{name && <span><bdi>{name}</bdi></span>}</h2></div><Steps S={S} r={r} pick={pick} /></header>
-      {x.ahead ? <p className="rnone">This period hasn't started yet.</p> : !x.any ? <p className="rnone">Nothing was written down in this period.{r.z < since(S) && ` Your records start on ${nice(since(S))}.`}</p> : <>
+      {x.ahead ? <p className="rnone">{r.a === S.start && code(r) === code(start90(S)) ? `Your first 90 days start ${soonIn(r.a)}. What you write down from then on adds up here.` : "This period hasn't started yet."}</p> : !x.any ? <p className="rnone">Nothing was written down in this period.{r.z < since(S) && ` Your records start on ${nice(since(S))}.`}</p> : <>
         <dl>{x.facts.map(f => { const o = c?.x.facts.find(y => y.id === f.id), e = delta(f, o); return <div key={f.id}><dd><Num v={show(f)} /></dd><dt>{f.l}</dt>{e && <small className={e.good == null ? "" : e.good ? "up" : "down"}>{cap(e.t)}</small>}</div>; })}</dl>
         <Weeks S={S} r={r} who={who} /></>}
       <footer><Seg small name="Compare with" value={vs || "none"} opts={[{ v: "prev", l: "Against the period before" }, { v: "year", l: "Against a year earlier" }, { v: "none", l: "No comparison" }]} onPick={v => { how = v === "year" || v === "prev" ? v : ""; setVs(how); }} /><p>{vs && (c ? `Compared with ${c.name}` : "There is nothing that early to compare with")}</p></footer></section>
